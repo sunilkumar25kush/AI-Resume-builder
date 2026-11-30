@@ -238,6 +238,20 @@ const templates: TemplateCard[] = [
     primaryColor: "#8B151B",
     theme: "light",
   },
+  {
+    id: "doodle",
+    name: "Doodle Scrapbook",
+    category: "portfolio",
+    badge: "PREMIUM ★",
+    isPremium: true,
+    desc: "Handmade notebook atelier with organic ballpoint ink doodles, warm parchment & matte slate contrast, and device mockups.",
+    previewUrl: "/portfolio-templates/doodle",
+    accentColor: "#5A65B8",
+    accent: "Handmade Ink",
+    portfolioTemplateId: "doodle",
+    primaryColor: "#5A65B8",
+    theme: "dark",
+  },
 
   // 6 Real Resume Templates (Exact matches to TemplatePicker T3, T1, T4, T8, T2, T5)
   {

@@ -55,6 +55,17 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateItem[] = [
     description: "Brutalist display typography with giant watermark and staggered vibrant gradient project cards.",
   },
   {
+    id: "doodle",
+    name: "Doodle Scrapbook",
+    tier: "Premium",
+    category: "creative",
+    tags: ["Creative", "Portfolio", "Interactive"],
+    defaultLikes: 58,
+    primaryColor: "#5A65B8",
+    theme: "dark",
+    description: "Handmade notebook atelier with organic ballpoint ink doodles, warm parchment & matte slate contrast, and device mockups.",
+  },
+  {
     id: "minimal",
     name: "One-Page Résumé",
     tier: "Free",

@@ -42,6 +42,32 @@ const PortfolioExportModal = lazy(() =>
 );
 
 
+const TEMPLATE_DEFAULT_COLORS: Record<string, string> = {
+  spotlight: "#e3141f",
+  poster: "#e11d2a",
+  devport: "#06b6d4",
+  creative: "#8b5cf6",
+  modern: "#8b5cf6",
+  developer: "#f59e0b",
+  minimal: "#10b981",
+  executive: "#10b981",
+  editorial: "#8B151B",
+  doodle: "#5A65B8",
+};
+
+const TEMPLATE_DEFAULT_THEMES: Record<string, "light" | "dark" | "system"> = {
+  doodle: "dark",
+  devport: "dark",
+  creative: "dark",
+  modern: "dark",
+  developer: "dark",
+  spotlight: "light",
+  poster: "dark",
+  editorial: "light",
+  minimal: "light",
+  executive: "light",
+};
+
 const PRESET_FONTS = [
   { id: "Inter", label: "Inter" },
   { id: "Roboto", label: "Roboto" },
@@ -229,6 +255,10 @@ export default function PortfolioPreviewPage() {
           }
         } else if (templateId) {
           const validTemplateId = resolveSafeTemplateId(templateId);
+          const defaultTheme = TEMPLATE_DEFAULT_THEMES[validTemplateId] || "light";
+          const defaultColor = TEMPLATE_DEFAULT_COLORS[validTemplateId] || "#e3141f";
+          const defaultFont = validTemplateId === "doodle" ? "Playfair" : "Inter";
+
           // Only fetch user portfolios when authenticated so unauthenticated visitors never trigger 401
           if (authStatus === "authenticated") {
             try {
@@ -236,28 +266,40 @@ export default function PortfolioPreviewPage() {
               if (isMounted && list && list.length > 0) {
                 setPortfolio(list[0]);
                 setPreviewTemplate(validTemplateId);
-                setPreviewTheme(list[0].design?.theme || "light");
-                setPreviewColor(list[0].design?.primaryColor || "#e3141f");
-                setPreviewFont(list[0].design?.fontFamily || "Inter");
+                setPreviewTheme(validTemplateId === list[0].design?.template ? (list[0].design?.theme || defaultTheme) : defaultTheme);
+                setPreviewColor(validTemplateId === list[0].design?.template ? (list[0].design?.primaryColor || defaultColor) : defaultColor);
+                setPreviewFont(validTemplateId === list[0].design?.template ? (list[0].design?.fontFamily || defaultFont) : defaultFont);
               } else if (isMounted) {
                 setPortfolio(DEFAULT_DEMO_PORTFOLIO);
                 setPreviewTemplate(validTemplateId);
+                setPreviewTheme(defaultTheme);
+                setPreviewColor(defaultColor);
+                setPreviewFont(defaultFont);
               }
             } catch {
               if (isMounted) {
                 setPortfolio(DEFAULT_DEMO_PORTFOLIO);
                 setPreviewTemplate(validTemplateId);
+                setPreviewTheme(defaultTheme);
+                setPreviewColor(defaultColor);
+                setPreviewFont(defaultFont);
               }
             }
           } else if (isMounted) {
             setPortfolio(DEFAULT_DEMO_PORTFOLIO);
             setPreviewTemplate(validTemplateId);
+            setPreviewTheme(defaultTheme);
+            setPreviewColor(defaultColor);
+            setPreviewFont(defaultFont);
           }
         } else {
           // Fallback to default demo
           if (isMounted) {
             setPortfolio(DEFAULT_DEMO_PORTFOLIO);
-            setPreviewTemplate(resolveSafeTemplateId(initialQueryTemplate));
+            const resolved = resolveSafeTemplateId(initialQueryTemplate);
+            setPreviewTemplate(resolved);
+            setPreviewTheme(TEMPLATE_DEFAULT_THEMES[resolved] || "light");
+            setPreviewColor(TEMPLATE_DEFAULT_COLORS[resolved] || "#e3141f");
           }
         }
       } catch (err) {
@@ -277,19 +319,14 @@ export default function PortfolioPreviewPage() {
 
   const handleTemplateChange = (newTemplate: PortfolioTemplateId) => {
     setPreviewTemplate(newTemplate);
-    const templateColors: Record<string, string> = {
-      spotlight: "#e3141f",
-      poster: "#e11d2a",
-      devport: "#06b6d4",
-      creative: "#8b5cf6",
-      modern: "#8b5cf6",
-      developer: "#f59e0b",
-      minimal: "#10b981",
-      executive: "#10b981",
-      editorial: "#8B151B",
-    };
-    if (templateColors[newTemplate]) {
-      setPreviewColor(templateColors[newTemplate]);
+    if (TEMPLATE_DEFAULT_COLORS[newTemplate]) {
+      setPreviewColor(TEMPLATE_DEFAULT_COLORS[newTemplate]);
+    }
+    if (TEMPLATE_DEFAULT_THEMES[newTemplate]) {
+      setPreviewTheme(TEMPLATE_DEFAULT_THEMES[newTemplate]);
+    }
+    if (newTemplate === "doodle") {
+      setPreviewFont("Playfair");
     }
     const newParams = new URLSearchParams(searchParams);
     newParams.set("template", newTemplate);
