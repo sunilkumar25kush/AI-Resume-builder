@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { ChevronRight, Gauge, Loader2, RefreshCw, Sparkles, Trash2 } from "lucide-react";
+import { ChevronRight, Gauge, RefreshCw, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "@/lib/toast";
 
 import { getApiErrorMessage } from "@/api/client";
 import { optimizationsApi } from "@/api/optimizations";
 import { EmptyState } from "@/components/common/EmptyState";
+import { Ring, TextDots } from "@/components/loading-ui";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -132,17 +133,21 @@ export default function OptimizationsPage() {
 
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs text-muted-foreground">
-              {running ? "AI is reviewing — this can take 30–120 seconds…" : "Powered by Google Gemini"}
+              {running ? (
+                <TextDots className="font-medium text-primary">AI is thinking and reviewing (30–120s)</TextDots>
+              ) : (
+                "Powered by Google Gemini"
+              )}
             </p>
             <Button onClick={() => void onRun()} disabled={!canRun}>
               {running ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+                <Ring className="mr-2 h-4 w-4" aria-hidden />
               ) : error ? (
                 <RefreshCw className="mr-2 h-4 w-4" aria-hidden />
               ) : (
                 <Gauge className="mr-2 h-4 w-4" aria-hidden />
               )}
-              {running ? "Analyzing…" : error ? "Retry analysis" : "Run analysis"}
+              {running ? <TextDots>Thinking</TextDots> : error ? "Retry analysis" : "Run analysis"}
             </Button>
           </div>
         </CardContent>

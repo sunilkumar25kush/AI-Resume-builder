@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useFormContext } from "react-hook-form";
-import { CheckCircle2, Loader2, Sparkles } from "lucide-react";
+import { CheckCircle2, Sparkles } from "lucide-react";
 import { toast } from "@/lib/toast";
 
 import { aiApi, type AiSuggestion } from "@/api/ai";
 import { getApiErrorMessage } from "@/api/client";
+import { Ring, TextDots } from "@/components/loading-ui";
 import { EMPTY_PROJECT, splitSkills, type EditFormValues } from "@/components/resumes/editorForm";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -174,9 +175,16 @@ export function AiSuggestPanel({ resumeId, onApplied }: AiSuggestPanelProps) {
           )}
 
           <Button type="button" onClick={run} disabled={busy || !canRun}>
-            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
-            {busy ? "Analyzing with AI…" : "Get suggestions"}
+            {busy ? <Ring className="mr-2 h-4 w-4" aria-hidden /> : null}
+            {busy ? <TextDots>Thinking</TextDots> : "Get suggestions"}
           </Button>
+
+          {busy ? (
+            <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2.5 text-xs text-primary">
+              <Ring className="h-4 w-4 shrink-0" aria-hidden />
+              <TextDots>AI is thinking and analyzing your resume against the job description</TextDots>
+            </div>
+          ) : null}
 
           {suggestions ? (
             <ul className="flex flex-col gap-2">

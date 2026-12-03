@@ -1,5 +1,6 @@
 import { AlertCircle, CheckCircle2, Download, ExternalLink, FileDown, Gauge, Lightbulb, Loader2, PenLine, RefreshCw, Sparkles, WandSparkles } from "lucide-react";
 
+import { Ring, TextDots } from "@/components/loading-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -75,9 +76,11 @@ export function StepAnalysis({
   if (analyzing) {
     return (
       <div className="flex flex-col items-center gap-4 py-8 text-center" aria-busy="true" aria-label="Running AI analysis">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden />
+        <Ring className="h-8 w-8 text-primary" aria-hidden />
         <div className="flex flex-col gap-1">
-          <p className="text-sm font-medium">Analyzing resume against job description…</p>
+          <p className="text-sm font-medium">
+            <TextDots>Thinking & analyzing resume against job description</TextDots>
+          </p>
           <p className="text-xs text-muted-foreground">Evaluating ATS keywords, skills match, and bullet impact (takes 15–45s)</p>
         </div>
         <Skeleton className="h-4 w-3/4 max-w-sm" />
@@ -359,13 +362,13 @@ export function StepGenerate({
 
       <Button type="button" size="lg" onClick={onGenerate} disabled={generating} className="w-full sm:w-auto">
         {generating ? (
-          <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />
+          <Ring className="mr-1.5 h-4 w-4" aria-hidden />
         ) : error ? (
           <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden />
         ) : (
           <WandSparkles className="mr-1.5 h-4 w-4" aria-hidden />
         )}
-        {generating ? "Generating with AI…" : error ? "Retry generation" : "Generate resume"}
+        {generating ? <TextDots>Thinking & generating with AI</TextDots> : error ? "Retry generation" : "Generate resume"}
       </Button>
     </div>
   );

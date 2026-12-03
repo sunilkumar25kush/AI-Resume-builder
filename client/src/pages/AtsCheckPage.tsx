@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { CheckCircle2, FileSearch, FileText, Gauge, Loader2, Sparkles, UploadCloud, XCircle } from "lucide-react";
+import { CheckCircle2, FileSearch, FileText, Gauge, Sparkles, UploadCloud, XCircle } from "lucide-react";
 import { toast } from "@/lib/toast";
 
 import { atsApi, type AtsReport } from "@/api/ats";
 import { getApiErrorMessage } from "@/api/client";
 import { resumesApi } from "@/api/resumes";
+import { Ring, TextDots } from "@/components/loading-ui";
 import { ScoreRing } from "@/components/resumes/ScoreRing";
 import { UploadDropzone } from "@/components/resumes/UploadDropzone";
 import { Badge } from "@/components/ui/badge";
@@ -332,8 +333,8 @@ export default function AtsCheckPage() {
             >
               {checking ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                  Scanning ATS compatibility…
+                  <Ring className="h-4 w-4" aria-hidden />
+                  <TextDots>Thinking & scanning ATS compatibility</TextDots>
                 </>
               ) : (
                 <>

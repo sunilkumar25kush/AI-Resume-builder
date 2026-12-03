@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { FileText, Loader2, Pencil, ScanSearch, Trash2, ChevronRight } from "lucide-react";
+import { FileText, Pencil, ScanSearch, Trash2, ChevronRight } from "lucide-react";
 import { toast } from "@/lib/toast";
 
 import { getApiErrorMessage } from "@/api/client";
 import { jdsApi } from "@/api/jds";
 import { RenameDialog } from "@/components/common/RenameDialog";
 import { EmptyState } from "@/components/common/EmptyState";
+import { Ring, TextDots } from "@/components/loading-ui";
 import { UploadDropzone } from "@/components/resumes/UploadDropzone";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -98,8 +99,8 @@ export default function JDsPage() {
           <div className="flex items-center justify-between gap-3">
             <span className="text-xs text-muted-foreground">{text.length.toLocaleString()} / {MAX_TEXT.toLocaleString()}</span>
             <Button onClick={() => void onParseText()} disabled={!canParse}>
-              {parsing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : <ScanSearch className="mr-2 h-4 w-4" aria-hidden />}
-              {parsing ? "Parsing…" : "Parse"}
+              {parsing ? <Ring className="mr-2 h-4 w-4" aria-hidden /> : <ScanSearch className="mr-2 h-4 w-4" aria-hidden />}
+              {parsing ? <TextDots>Thinking</TextDots> : "Parse"}
             </Button>
           </div>
         </CardContent>

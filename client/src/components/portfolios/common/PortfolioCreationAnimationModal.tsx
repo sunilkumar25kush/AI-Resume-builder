@@ -9,6 +9,7 @@ import {
   Layers,
   Sparkles,
 } from "lucide-react";
+import { Ring, TextDots } from "@/components/loading-ui";
 
 export interface PortfolioCreationAnimationModalProps {
   isOpen: boolean;
@@ -162,7 +163,7 @@ export function PortfolioCreationAnimationModal({
             </div>
 
             <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-pink-400">
-              Generating Your Portfolio
+              <TextDots>AI Thinking & Generating</TextDots>
             </h3>
             <p className="mt-1 text-xs sm:text-sm text-neutral-400 font-mono">
               Applying <span className="text-cyan-400 font-semibold">{templateName}</span> template & AI intelligence
@@ -233,14 +234,15 @@ export function PortfolioCreationAnimationModal({
                         {step.label}
                       </p>
                       {isCurrent && (
-                        <span className="flex h-2 w-2 relative">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75" />
-                          <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-500" />
-                        </span>
+                        <Ring className="h-3.5 w-3.5 text-cyan-400" aria-hidden />
                       )}
                     </div>
                     <p className="mt-0.5 text-[11px] text-neutral-400 line-clamp-1">
-                      {isCurrent && statusMessage ? statusMessage : step.detail}
+                      {isCurrent ? (
+                        <TextDots>{(statusMessage || step.detail).replace(/\.+$/, "")}</TextDots>
+                      ) : (
+                        step.detail
+                      )}
                     </p>
                   </div>
                 </div>
@@ -255,7 +257,7 @@ export function PortfolioCreationAnimationModal({
               <span>LIVE AI PIPELINE TELEMETRY</span>
             </div>
             <p className="text-cyan-300/90 truncate">
-              &gt; {TELEMETRY_LOGS[logIndex]}
+              &gt; <TextDots>{TELEMETRY_LOGS[logIndex].replace(/\.+$/, "")}</TextDots>
             </p>
           </div>
         </motion.div>

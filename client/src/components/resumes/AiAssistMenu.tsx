@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Loader2, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { toast } from "@/lib/toast";
 
 import { getApiErrorMessage } from "@/api/client";
 import { ASSIST_ACTION_LABELS, aiApi, type AssistAction, type AssistSection } from "@/api/ai";
+import { Ring, TextDots } from "@/components/loading-ui";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -45,8 +46,8 @@ export function AiAssistMenu({ section, getContent, onResult, label = "AI assist
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button type="button" variant="ghost" size="sm" className="gap-1.5 text-primary" aria-label={`AI assist — ${label}`}>
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Sparkles className="h-4 w-4" aria-hidden />}
-          {!compact ? label : null}
+          {busy ? <Ring className="h-4 w-4" aria-hidden /> : <Sparkles className="h-4 w-4" aria-hidden />}
+          {busy ? <TextDots>Thinking</TextDots> : !compact ? label : null}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align={align} className="w-48">

@@ -1,6 +1,7 @@
 import { useRef, useState, type DragEvent } from "react";
-import { CloudUpload, FileText, Loader2 } from "lucide-react";
+import { CloudUpload, FileText } from "lucide-react";
 
+import { Ring, TextDots } from "@/components/loading-ui";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 
@@ -71,11 +72,11 @@ export function UploadDropzone({
         }}
       />
       <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-        {uploading ? <Loader2 className="h-7 w-7 animate-spin" aria-hidden /> : <CloudUpload className="h-7 w-7" aria-hidden />}
+        {uploading ? <Ring className="h-7 w-7" aria-hidden /> : <CloudUpload className="h-7 w-7" aria-hidden />}
       </span>
       <div className="flex flex-col gap-1">
         <p className="font-medium">
-          {uploading ? "Uploading and parsing…" : dragging ? "Drop it here" : (copyTitle ?? "Drag & drop your resume")}
+          {uploading ? <TextDots>Uploading and parsing</TextDots> : dragging ? "Drop it here" : (copyTitle ?? "Drag & drop your resume")}
         </p>
         <p className="text-sm text-muted-foreground">
           {copyHint ?? "or click to browse — PDF or DOCX, up to 10 MB"}

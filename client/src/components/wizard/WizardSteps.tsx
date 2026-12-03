@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { CheckCircle2, ClipboardList, FileText, Loader2, ScanSearch, X } from "lucide-react";
+import { CheckCircle2, ClipboardList, FileText, ScanSearch, X } from "lucide-react";
 import { toast } from "@/lib/toast";
 
 import { getApiErrorMessage } from "@/api/client";
 import { jdsApi } from "@/api/jds";
 import { resumesApi } from "@/api/resumes";
+import { Ring, TextDots } from "@/components/loading-ui";
 import { UploadDropzone } from "@/components/resumes/UploadDropzone";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -283,8 +284,8 @@ export function StepJd({
             aria-label="Job description text"
           />
           <Button type="button" onClick={() => void onPaste()} disabled={busy || !text.trim()}>
-            {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden /> : null}
-            {busy ? "Parsing…" : "Parse job description"}
+            {busy ? <Ring className="mr-1.5 h-4 w-4" aria-hidden /> : null}
+            {busy ? <TextDots>Thinking</TextDots> : "Parse job description"}
           </Button>
         </TabsContent>
 

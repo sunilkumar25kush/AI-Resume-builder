@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/select";
 import { githubReadmeApi } from "@/api/githubReadme";
 import { getApiErrorMessage } from "@/api/client";
+import { Ring, TextDots } from "@/components/loading-ui";
 import { useGithubReadmeStore } from "@/stores/githubReadme";
 import { useResumesStore } from "@/stores/resumes";
 import { useAuthStore } from "@/stores/auth";
@@ -574,8 +575,8 @@ export function CreateReadmeDialog({
                 Cancel
               </Button>
               <Button onClick={handleGenerateAi} disabled={loading} className="gap-2 cursor-pointer shadow-sm">
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                <span>Generate README with AI</span>
+                {loading ? <Ring className="h-4 w-4" aria-hidden /> : <Sparkles className="h-4 w-4" />}
+                <span>{loading ? <TextDots>Thinking & generating README</TextDots> : "Generate README with AI"}</span>
               </Button>
             </DialogFooter>
           </TabsContent>

@@ -5,7 +5,6 @@ import {
   ExternalLink,
   Eye,
   FileText,
-  Loader2,
   Sparkles,
   UploadCloud,
   X,
@@ -14,6 +13,7 @@ import { toast } from "@/lib/toast";
 
 import { getApiErrorMessage } from "@/api/client";
 import { portfoliosApi } from "@/api/portfolios";
+import { Ring, TextDots } from "@/components/loading-ui";
 import { UploadDropzone } from "@/components/resumes/UploadDropzone";
 import { Button } from "@/components/ui/button";
 import {
@@ -445,8 +445,8 @@ export default function CreatePortfolioDialog({
             {submitting && (
               <div className="space-y-2 rounded-xl bg-primary/5 border border-primary/20 p-3">
                 <div className="flex items-center gap-2 text-xs font-medium text-primary">
-                  <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden />
-                  <span>{submittingStatus || "Processing document..."}</span>
+                  <Ring className="h-4 w-4 shrink-0" aria-hidden />
+                  <TextDots>{(submittingStatus || "AI is thinking").replace(/\.+$/, "")}</TextDots>
                 </div>
                 {uploadProgress !== null && uploadProgress > 0 && uploadProgress < 100 && (
                   <Progress value={uploadProgress} className="h-1.5" />
@@ -462,8 +462,8 @@ export default function CreatePortfolioDialog({
             <Button onClick={handleCreateSubmit} disabled={submitting} className="w-full sm:w-auto">
               {submitting ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-                  Generating...
+                  <Ring className="mr-2 h-4 w-4" aria-hidden />
+                  <TextDots>Thinking</TextDots>
                 </>
               ) : (
                 "Generate Portfolio"

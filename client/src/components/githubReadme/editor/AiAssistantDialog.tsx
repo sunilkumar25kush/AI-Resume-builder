@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   Sparkles,
-  Loader2,
   FileText,
   Briefcase,
   Wand2,
@@ -23,6 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Ring, TextDots } from "@/components/loading-ui";
 import { githubReadmeApi } from "@/api/githubReadme";
 import { toast } from "@/lib/toast";
 import type { GithubReadme, AiAssistReadmeInput } from "@/types";
@@ -221,13 +221,20 @@ export function AiAssistantDialog({
               />
             </div>
 
+            {loading && (
+              <div className="flex items-center gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2.5 text-xs font-medium text-primary">
+                <Ring className="h-4 w-4 shrink-0" aria-hidden />
+                <TextDots>AI is thinking and crafting README improvements</TextDots>
+              </div>
+            )}
+
             <DialogFooter className="pt-2">
               <Button variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
                 Cancel
               </Button>
               <Button onClick={handleRunAi} disabled={loading} className="gap-2">
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                <span>Run AI Assistant</span>
+                {loading ? <Ring className="h-4 w-4" aria-hidden /> : <Sparkles className="h-4 w-4" />}
+                <span>{loading ? <TextDots>Thinking</TextDots> : "Run AI Assistant"}</span>
               </Button>
             </DialogFooter>
           </div>

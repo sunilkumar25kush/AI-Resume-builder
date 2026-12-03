@@ -6,6 +6,7 @@ import { toast } from "@/lib/toast";
 import { getApiErrorMessage } from "@/api/client";
 import { optimizationsApi } from "@/api/optimizations";
 import { resumesApi } from "@/api/resumes";
+import { Ring, TextDots } from "@/components/loading-ui";
 import { DesignChoiceDialog } from "@/components/resumes/DesignChoiceDialog";
 import { ScoreRing } from "@/components/resumes/ScoreRing";
 import { Badge } from "@/components/ui/badge";
@@ -291,13 +292,13 @@ export default function OptimizeResultPage() {
           </div>
           <Button onClick={() => void onGenerate()} disabled={generating} className="shrink-0">
             {generating ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+              <Ring className="mr-2 h-4 w-4" aria-hidden />
             ) : generateError ? (
               <RefreshCw className="mr-2 h-4 w-4" aria-hidden />
             ) : (
               <Sparkles className="mr-2 h-4 w-4" aria-hidden />
             )}
-            {generating ? "Generating…" : generateError ? "Retry generation" : "Generate"}
+            {generating ? <TextDots>Thinking</TextDots> : generateError ? "Retry generation" : "Generate"}
           </Button>
         </CardContent>
       </Card>
