@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { ArrowLeft, Globe, Loader2, Sparkles } from "lucide-react";
+import { ArrowLeft, Globe, Sparkles } from "lucide-react";
 
 import { portfoliosApi } from "@/api/portfolios";
 import { getApiErrorMessage } from "@/api/client";
+import { PageLoader } from "@/components/common/PageLoader";
 import { PortfolioRenderer } from "@/components/portfolios/PortfolioRenderer";
 import { PortfolioSeo } from "@/components/portfolios/common/PortfolioSeo";
 import { Button } from "@/components/ui/button";
@@ -45,14 +46,7 @@ export default function PublicPortfolioPage() {
   }, [slug]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-white dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100">
-        <div className="flex flex-col items-center gap-3 text-neutral-500">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          <p className="text-sm font-medium">Loading portfolio...</p>
-        </div>
-      </div>
-    );
+    return <PageLoader fullScreen label="Loading portfolio" />;
   }
 
   if (error || !portfolio) {

@@ -27,6 +27,7 @@ import {
   CopyPlus,
 } from "lucide-react";
 import { toast } from "@/lib/toast";
+import { PageLoader } from "@/components/common/PageLoader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -465,11 +466,7 @@ export function GithubReadmeEditorPage() {
     sectionsList.find((s) => s.id === selectedSectionId) || sectionsList[0] || null;
 
   if (loading && !activeReadme) {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
+    return <PageLoader fullScreen label="Loading README editor" />;
   }
 
   const username = doc.profile?.githubUsername || "octocat";

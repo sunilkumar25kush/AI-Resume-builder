@@ -11,7 +11,6 @@ import {
   GraduationCap,
   Layers,
   Layout,
-  Loader2,
   Monitor,
   Palette,
   Smartphone,
@@ -22,6 +21,7 @@ import { toast } from "@/lib/toast";
 
 import { portfoliosApi } from "@/api/portfolios";
 import { getApiErrorMessage } from "@/api/client";
+import { PageLoader } from "@/components/common/PageLoader";
 import { CertificationsEditor } from "@/components/portfolios/editor/CertificationsEditor";
 import { DesignControls } from "@/components/portfolios/editor/DesignControls";
 import { EducationEditor } from "@/components/portfolios/editor/EducationEditor";
@@ -261,14 +261,7 @@ export default function PortfolioEditorPage() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-neutral-950">
-        <div className="flex flex-col items-center gap-3 text-neutral-500">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-          <p className="text-sm font-medium">Loading portfolio editor...</p>
-        </div>
-      </div>
-    );
+    return <PageLoader fullScreen label="Loading portfolio editor" />;
   }
 
   if (error || !portfolio) {

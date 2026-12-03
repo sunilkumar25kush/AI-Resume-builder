@@ -6,7 +6,6 @@ import {
   Eye,
   FileText,
   Globe,
-  Loader2,
   MousePointerClick,
   Pause,
   Play,
@@ -17,6 +16,7 @@ import { useInView } from "framer-motion";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { MorphingInfinity } from "@/components/loading-ui";
 import sampleResume from "@/templates/sampleResume.json";
 import type { Portfolio, PortfolioTemplateId } from "@/types/portfolio";
 
@@ -787,7 +787,7 @@ export function LandingShowcase() {
 function PreviewLoadingState() {
   return (
     <div className="w-full h-full min-h-[400px] flex flex-col items-center justify-center gap-3 text-muted-foreground">
-      <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      <MorphingInfinity className="h-10 w-10 text-primary" />
       <span className="text-xs font-mono">Compiling live template preview...</span>
     </div>
   );

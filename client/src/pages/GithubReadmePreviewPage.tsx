@@ -8,7 +8,6 @@ import {
   Eye,
   FileCode,
   Laptop,
-  Loader2,
   Moon,
   Pencil,
   Send,
@@ -16,6 +15,7 @@ import {
   Sun,
 } from "lucide-react";
 import { toast } from "@/lib/toast";
+import { PageLoader } from "@/components/common/PageLoader";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useGithubReadmeStore } from "@/stores/githubReadme";
@@ -122,11 +122,7 @@ export function GithubReadmePreviewPage() {
   };
 
   if (loading && !doc) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
+    return <PageLoader fullScreen label="Loading README preview" />;
   }
 
   const profile = doc?.profile || { name: "Developer", githubUsername: "octocat" };

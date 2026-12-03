@@ -14,6 +14,7 @@ import { toast } from "@/lib/toast";
 
 import { getApiErrorMessage } from "@/api/client";
 import { portfoliosApi } from "@/api/portfolios";
+import { PageLoader } from "@/components/common/PageLoader";
 import { PortfolioRenderer } from "@/components/portfolios/PortfolioRenderer";
 import { TEMPLATE_METADATA, VALID_TEMPLATE_IDS } from "@/components/portfolios/templates/registry";
 import { Badge } from "@/components/ui/badge";
@@ -360,12 +361,11 @@ export default function PortfolioPreviewPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-neutral-950 text-white">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="h-8 w-8 animate-spin text-rose-500" />
-          <p className="text-sm font-medium text-neutral-300">Loading portfolio preview...</p>
-        </div>
-      </div>
+      <PageLoader
+        fullScreen
+        label="Loading portfolio preview"
+        className="bg-neutral-950 text-white"
+      />
     );
   }
 

@@ -1,4 +1,5 @@
 import { Component, Suspense, type ErrorInfo, type ReactNode } from "react";
+import { MorphingInfinity } from "@/components/loading-ui";
 import { ThemeWrapper } from "@/components/portfolios/common/ThemeWrapper";
 import { getPortfolioTemplate } from "@/components/portfolios/templates/registry";
 import type { Portfolio } from "@/types/portfolio";
@@ -116,8 +117,8 @@ export function PortfolioRenderer({
       <RendererErrorBoundary templateName={String(activeTemplateId)}>
         <Suspense
           fallback={
-            <div className="flex h-full w-full min-h-[400px] items-center justify-center bg-neutral-950 text-neutral-600 animate-pulse">
-              <div className="h-8 w-8 rounded-full border-2 border-neutral-700 border-t-primary animate-spin" />
+            <div className="flex h-full w-full min-h-[400px] items-center justify-center bg-neutral-950 text-primary">
+              <MorphingInfinity className="h-10 w-10" />
             </div>
           }
         >
