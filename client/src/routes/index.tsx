@@ -90,6 +90,14 @@ function LandingRoute() {
   );
 }
 
+function NotFoundRoute() {
+  return (
+    <Suspense fallback={<PageLoader fullScreen />}>
+      <NotFoundPage />
+    </Suspense>
+  );
+}
+
 function RootGate() {
   const status = useAuthStore((state) => state.status);
   const hasPersistedUser = useAuthStore((state) => state.user !== null);
@@ -232,7 +240,6 @@ export const router = createBrowserRouter([
         path: "/github-readme/:id/edit",
         element: <GithubReadmeEditorPage />,
       },
-      { path: "*", element: <NotFoundPage /> },
     ],
   },
   {
@@ -271,5 +278,9 @@ export const router = createBrowserRouter([
         ),
       },
     ],
+  },
+  {
+    path: "*",
+    element: <NotFoundRoute />,
   },
 ]);
