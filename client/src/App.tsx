@@ -1,6 +1,7 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { RouterProvider } from "react-router";
 
+import { WebsiteSplashLoader } from "@/components/common/WebsiteSplashLoader";
 import { Toaster } from "@/components/ui/sonner";
 import { router } from "@/routes";
 import { useAuthStore } from "@/stores/auth";
@@ -10,6 +11,17 @@ import { useThemeStore } from "@/stores/theme";
 export default function App() {
   const theme = useThemeStore((state) => state.theme);
   const authStatus = useAuthStore((state) => state.status);
+
+  // Show the first-load website loading screen once per initial website visit/load
+  // (never during internal navigation, and skipped on headless print routes).
+  const [showSplash, setShowSplash] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return !window.location.pathname.startsWith("/print/");
+  });
+
+  const handleSplashDone = useCallback(() => {
+    setShowSplash(false);
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
@@ -32,6 +44,7 @@ export default function App() {
   return (
     <>
       <RouterProvider router={router} />
+      {showSplash && <WebsiteSplashLoader onDone={handleSplashDone} />}
       <Toaster position="top-center" richColors closeButton />
     </>
   );

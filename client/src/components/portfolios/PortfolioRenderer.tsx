@@ -1,5 +1,5 @@
 import { Component, Suspense, type ErrorInfo, type ReactNode } from "react";
-import { MorphingInfinity } from "@/components/loading-ui";
+import { Ring } from "@/components/loading-ui";
 import { ThemeWrapper } from "@/components/portfolios/common/ThemeWrapper";
 import { getPortfolioTemplate } from "@/components/portfolios/templates/registry";
 import type { Portfolio } from "@/types/portfolio";
@@ -118,7 +118,7 @@ export function PortfolioRenderer({
         <Suspense
           fallback={
             <div className="flex h-full w-full min-h-[400px] items-center justify-center bg-neutral-950 text-primary">
-              <MorphingInfinity className="h-10 w-10" />
+              <Ring className="h-8 w-8" />
             </div>
           }
         >
