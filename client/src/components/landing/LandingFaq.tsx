@@ -34,7 +34,7 @@ const faqs: FaqItem[] = [
       "You paste a job description or select an existing target role. The system extracts hard technical skills, tools, required certifications, and core competencies. It then suggests measurable bullet points and rephrased achievements tailored to those exact requirements while preserving your true experience.",
   },
   {
-    question: "Can I connect a custom web slug to my live portfolio?",
+    question: "Can I use a custom domain or URL slug for my portfolio?",
     answer:
       "Yes. You can claim a unique handle such as /p/yourname immediately. You can update your custom slug, toggle public indexation, configure Open Graph social preview cards, and customize SEO titles directly from your portfolio settings.",
   },

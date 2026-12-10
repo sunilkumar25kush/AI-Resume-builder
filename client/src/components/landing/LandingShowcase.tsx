@@ -417,7 +417,7 @@ export function LandingShowcase() {
     <section
       id="templates"
       ref={containerRef}
-      className="py-20 sm:py-28 px-4 sm:px-6 max-w-7xl mx-auto scroll-mt-20"
+      className="w-full min-w-0 py-20 sm:py-28 px-4 sm:px-6 max-w-7xl mx-auto scroll-mt-20"
     >
       {/* Section Header */}
       <div className="max-w-[680px] mx-auto text-center mb-10 sm:mb-14">
@@ -433,7 +433,7 @@ export function LandingShowcase() {
         </p>
 
         {/* Category Switcher Tabs */}
-        <div className="mt-8 inline-flex items-center gap-1 p-1 rounded-xl bg-muted border border-border/80">
+        <div className="mt-8 inline-flex max-w-full flex-wrap justify-center items-center gap-1 p-1 rounded-xl bg-muted border border-border/80">
           <button
             type="button"
             onClick={() => handleTabChange("portfolio")}
@@ -463,7 +463,7 @@ export function LandingShowcase() {
 
       {/* Embedded Live Preview Frame (Theater Device Window) */}
       <div
-        className="mb-12 rounded-3xl border border-border/90 bg-card dark:bg-[#151515] p-3 sm:p-5 shadow-2xl relative overflow-hidden ring-1 ring-border/50"
+        className="w-full min-w-0 mb-12 rounded-3xl border border-border/90 bg-card dark:bg-[#151515] p-3 sm:p-5 shadow-2xl relative overflow-hidden ring-1 ring-border/50"
       >
         {/* Device Window Chrome Bar */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 px-1 border-b border-border/70 text-xs">
@@ -581,7 +581,7 @@ export function LandingShowcase() {
           {/* Interactive State Feedback Indicator */}
           <div className="flex items-center gap-2">
             {isInteracting ? (
-              <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold text-[11px]">
+              <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-semibold text-[11px]">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-ping inline-block" />
                 <span>Inner Scroll Active (Esc to lock)</span>
               </span>
@@ -669,7 +669,7 @@ export function LandingShowcase() {
         </div>
 
         {/* Template Selector Rail (Clickable Pills) */}
-        <div className="mt-4 pt-3 border-t border-border/60 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+        <div className="mt-4 pt-3 border-t border-border/60 max-w-6xl mx-auto w-full flex flex-wrap items-center gap-2">
           <span className="text-[11px] font-mono text-muted-foreground shrink-0 mr-1">
             Active Template:
           </span>
