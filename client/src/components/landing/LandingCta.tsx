@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { ArrowRight, CheckCircle2, ShieldCheck, Zap } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { REQUIRE_AUTH } from "@/constants";
 
 export function LandingCta() {
   return (
@@ -29,7 +30,7 @@ export function LandingCta() {
               size="lg"
               className="h-11 px-6 rounded-xl text-base font-semibold bg-primary text-primary-foreground hover:opacity-90 active:scale-95 transition-all shadow-md group"
             >
-              <Link to="/register" className="flex items-center gap-2">
+              <Link to={REQUIRE_AUTH ? "/register" : "/dashboard"} className="flex items-center gap-2">
                 <span>Start building free</span>
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Link>

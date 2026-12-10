@@ -3,6 +3,7 @@ import { ArrowRight, CheckCircle2, Code2, ExternalLink, FileText, Gauge, Globe, 
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { REQUIRE_AUTH } from "@/constants";
 
 export function LandingHero() {
   return (
@@ -19,9 +20,7 @@ export function LandingHero() {
       <h1
         className="hero-rise [animation-delay:80ms] max-w-[680px] mx-auto text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.08] [text-wrap:balance] bg-gradient-to-r from-black to-[#666666] dark:from-white dark:to-[#9B9B9B] bg-clip-text text-transparent"
       >
-        Build an interview winning resume
-        <br className="hidden sm:inline" />
-        and live portfolio in minutes
+        Build an interview-winning resume and live portfolio in minutes
       </h1>
 
       {/* Subheading capped at 680px */}
@@ -41,7 +40,7 @@ export function LandingHero() {
           size="lg"
           className="w-full sm:w-auto h-11 px-5 rounded-xl text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90 active:scale-95 transition-all shadow-sm"
         >
-          <Link to="/register" className="flex items-center justify-center gap-2">
+          <Link to={REQUIRE_AUTH ? "/register" : "/dashboard"} className="flex items-center justify-center gap-2">
             <span>Start building free</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
@@ -64,15 +63,15 @@ export function LandingHero() {
         className="hero-fade [animation-delay:320ms] mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground font-medium"
       >
         <span className="flex items-center gap-1.5">
-          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
           Zero credit card required
         </span>
         <span className="flex items-center gap-1.5">
-          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
           Instant PDF and Word export
         </span>
         <span className="flex items-center gap-1.5">
-          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
           Deterministic ATS validation
         </span>
       </div>
@@ -92,7 +91,7 @@ export function LandingHero() {
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className="text-[10px] text-emerald-600 border-emerald-500/30">
+            <Badge variant="outline" className="text-[10px] text-emerald-700 dark:text-emerald-400 border-emerald-600/30 dark:border-emerald-500/30">
               ATS Score 96%
             </Badge>
             <Badge variant="outline" className="text-[10px] text-primary border-primary/30 hidden sm:inline-flex">
@@ -120,7 +119,7 @@ export function LandingHero() {
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-600 font-semibold text-xs border border-emerald-500/20">
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-semibold text-xs border border-emerald-600/25">
                   <Gauge className="h-3.5 w-3.5" />
                   <span>96/100</span>
                 </div>
@@ -153,10 +152,10 @@ export function LandingHero() {
             {/* Keyword Match Tags */}
             <div className="pt-3 border-t border-border/60 flex flex-wrap items-center gap-1.5 text-[11px]">
               <span className="text-muted-foreground font-medium mr-1">ATS Keywords:</span>
-              <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 font-medium">TypeScript</span>
-              <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 font-medium">React 19</span>
-              <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 font-medium">Node.js</span>
-              <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 font-medium">Distributed Systems</span>
+              <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-medium">TypeScript</span>
+              <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-medium">React 19</span>
+              <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-medium">Node.js</span>
+              <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-medium">Distributed Systems</span>
             </div>
           </div>
 

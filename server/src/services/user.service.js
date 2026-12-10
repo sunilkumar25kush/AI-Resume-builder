@@ -1,6 +1,7 @@
 import { existsSync, unlinkSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+import { GUEST_EXPLORER_EMAIL } from "../constants/index.js";
 import User from "../models/User.js";
 import { ApiError } from "../utils/ApiError.js";
 import {
@@ -14,7 +15,10 @@ async function updateProfile(userId, data) {
   if (!user) throw ApiError.notFound("User not found");
 
   if (data.name !== undefined) user.name = data.name;
-  if (data.email !== undefined && data.email) user.email = data.email.toLowerCase().trim();
+  // Preserve the shared guest account's lookup email when auth is temporarily disabled.
+  if (data.email !== undefined && data.email && user.email !== GUEST_EXPLORER_EMAIL) {
+    user.email = data.email.toLowerCase().trim();
+  }
   if (data.phone !== undefined) user.phone = data.phone;
   if (data.location !== undefined) user.location = data.location;
   if (data.targetJobTitle !== undefined) user.targetJobTitle = data.targetJobTitle;

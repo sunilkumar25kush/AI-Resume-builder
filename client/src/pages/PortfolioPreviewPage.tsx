@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ColorPresetPicker } from "@/components/portfolios/common/ColorPresetPicker";
 import { ThemeModeToggle } from "@/components/portfolios/common/ThemeModeToggle";
+import { REQUIRE_AUTH } from "@/constants";
 import { useAuthStore } from "@/stores/auth";
 import type { Portfolio, PortfolioDesignSettings, PortfolioTemplateId } from "@/types/portfolio";
 
@@ -260,8 +261,8 @@ export default function PortfolioPreviewPage() {
           const defaultColor = TEMPLATE_DEFAULT_COLORS[validTemplateId] || "#e3141f";
           const defaultFont = validTemplateId === "doodle" ? "Playfair" : "Inter";
 
-          // Only fetch user portfolios when authenticated so unauthenticated visitors never trigger 401
-          if (authStatus === "authenticated") {
+          // Fetch user portfolios when authenticated or in open-access mode
+          if (authStatus === "authenticated" || !REQUIRE_AUTH) {
             try {
               const list = await portfoliosApi.list();
               if (isMounted && list && list.length > 0) {

@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 
 import { authApi } from "@/api/auth";
 import { setUnauthorizedHandler } from "@/api/client";
+import { REQUIRE_AUTH } from "@/constants";
 import type { LoginInput, RegisterInput, UpdateProfileInput, User } from "@/types";
 
 type AuthStatus = "loading" | "authenticated" | "guest";
@@ -97,5 +98,9 @@ export const useAuthStore = create<AuthState>()(
   ),
 );
 
-// Expired/invalid session anywhere → drop user state (routes redirect to /login).
-setUnauthorizedHandler(() => useAuthStore.getState().setUser(null));
+// Expired/invalid session anywhere → drop user state (routes redirect to /login when auth is required).
+setUnauthorizedHandler(() => {
+  if (REQUIRE_AUTH) {
+    useAuthStore.getState().setUser(null);
+  }
+});

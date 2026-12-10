@@ -3,6 +3,7 @@ import { RouterProvider } from "react-router";
 
 import { WebsiteSplashLoader } from "@/components/common/WebsiteSplashLoader";
 import { Toaster } from "@/components/ui/sonner";
+import { REQUIRE_AUTH } from "@/constants";
 import { router } from "@/routes";
 import { useAuthStore } from "@/stores/auth";
 import { useNotificationsStore } from "@/stores/notifications";
@@ -32,9 +33,9 @@ export default function App() {
     void useAuthStore.getState().fetchMe();
   }, []);
 
-  // Load notifications once authenticated; drop them when signed out.
+  // Load notifications once authenticated (or immediately when auth is temporarily disabled).
   useEffect(() => {
-    if (authStatus === "authenticated") {
+    if (authStatus === "authenticated" || !REQUIRE_AUTH) {
       void useNotificationsStore.getState().fetch();
     } else {
       useNotificationsStore.getState().reset();

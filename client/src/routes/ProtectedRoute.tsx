@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 
 import { PageLoader } from "@/components/common/PageLoader";
+import { REQUIRE_AUTH } from "@/constants";
 import { useAuthStore } from "@/stores/auth";
 
 /**
@@ -18,6 +19,10 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
   const hasPersistedUser = useAuthStore((state) => state.user !== null);
   const location = useLocation();
 
+  if (!REQUIRE_AUTH) {
+    return <>{children}</>;
+  }
+
   if (status === "loading" && !hasPersistedUser) return <PageLoader />;
   if (status === "guest") return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   return <>{children}</>;
@@ -30,6 +35,10 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
 export function GuestOnlyRoute({ children }: { children: ReactNode }) {
   const status = useAuthStore((state) => state.status);
   const hasPersistedUser = useAuthStore((state) => state.user !== null);
+
+  if (!REQUIRE_AUTH) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   if (status === "loading" && hasPersistedUser) return <PageLoader />;
   if (status === "authenticated") return <Navigate to="/" replace />;

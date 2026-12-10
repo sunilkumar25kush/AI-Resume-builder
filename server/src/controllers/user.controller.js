@@ -3,7 +3,8 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
 export const getCurrentUserProfile = asyncHandler(async (req, res) => {
-  res.json(ApiResponse.ok({ user: req.user ?? null }));
+  const user = req.user ? (typeof req.user.toSafeJSON === "function" ? req.user.toSafeJSON() : req.user) : null;
+  res.json(ApiResponse.ok({ user }));
 });
 
 export const updateCurrentUserProfile = asyncHandler(async (req, res) => {

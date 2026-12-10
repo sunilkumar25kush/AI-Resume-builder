@@ -1,4 +1,4 @@
-import { Suspense, lazy, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -18,11 +18,14 @@ import {
 import { toast } from "@/lib/toast";
 import { z } from "zod";
 
+import { authApi } from "@/api/auth";
 import { getApiErrorMessage } from "@/api/client";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { REQUIRE_AUTH } from "@/constants";
 import type { CroppedImageResult } from "@/lib/cropImage";
 import { resolveAvatarUrl } from "@/lib/utils";
+import type { User } from "@/types";
 
 const ImageCropModal = lazy(() =>
   import("@/components/ui/ImageCropModal").then((m) => ({ default: m.ImageCropModal })),
@@ -79,9 +82,27 @@ function getInitials(name: string): string {
 
 export default function ProfilePage() {
   const { user, updateProfile, uploadAvatar } = useAuthStore();
+  const [guestProfile, setGuestProfile] = useState<User | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!REQUIRE_AUTH && !user) {
+      let active = true;
+      void authApi
+        .getProfile()
+        .then((profile) => {
+          if (active && profile) setGuestProfile(profile);
+        })
+        .catch(() => {});
+      return () => {
+        active = false;
+      };
+    }
+  }, [user]);
+
+  const activeUser = user ?? guestProfile;
 
   const {
     register,
@@ -93,19 +114,19 @@ export default function ProfilePage() {
   } = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     values: {
-      name: user?.name ?? "",
-      email: user?.email ?? "",
-      phone: user?.phone ?? "",
-      location: user?.location ?? "",
-      targetJobTitle: user?.targetJobTitle ?? "",
-      linkedin: user?.linkedin ?? "",
-      github: user?.github ?? "",
-      website: user?.website ?? "",
-      linkedinUrl: user?.linkedinUrl ?? "",
-      githubUrl: user?.githubUrl ?? "",
-      websiteUrl: user?.websiteUrl ?? "",
-      customLinks: user?.customLinks ?? [],
-      autoPopulateResume: user?.autoPopulateResume ?? true,
+      name: activeUser?.name ?? "",
+      email: activeUser?.email ?? "",
+      phone: activeUser?.phone ?? "",
+      location: activeUser?.location ?? "",
+      targetJobTitle: activeUser?.targetJobTitle ?? "",
+      linkedin: activeUser?.linkedin ?? "",
+      github: activeUser?.github ?? "",
+      website: activeUser?.website ?? "",
+      linkedinUrl: activeUser?.linkedinUrl ?? "",
+      githubUrl: activeUser?.githubUrl ?? "",
+      websiteUrl: activeUser?.websiteUrl ?? "",
+      customLinks: activeUser?.customLinks ?? [],
+      autoPopulateResume: activeUser?.autoPopulateResume ?? true,
     },
   });
 
@@ -119,7 +140,12 @@ export default function ProfilePage() {
   const onSaveProfile = handleSubmit(async (values: ProfileFormValues) => {
     setSaving(true);
     try {
-      await updateProfile(values);
+      if (user) {
+        await updateProfile(values);
+      } else {
+        const updated = await authApi.updateProfile(values);
+        setGuestProfile(updated);
+      }
       toast.success("Profile updated — new resumes will auto-fill with these details");
     } catch (error) {
       toast.error(getApiErrorMessage(error));
@@ -152,7 +178,12 @@ export default function ProfilePage() {
   const onCropSave = async (result: CroppedImageResult) => {
     setUploading(true);
     try {
-      await uploadAvatar(result.file);
+      if (user) {
+        await uploadAvatar(result.file);
+      } else {
+        const updated = await authApi.uploadAvatar(result.file);
+        setGuestProfile(updated);
+      }
       toast.success("Profile picture updated");
     } catch (error) {
       toast.error(getApiErrorMessage(error));
@@ -200,10 +231,10 @@ export default function ProfilePage() {
           </CardHeader>
           <CardContent className="flex items-center gap-5">
             <Avatar className="h-20 w-20 ring-2 ring-primary/20 shadow-xs overflow-hidden rounded-full shrink-0">
-              {user?.avatar ? (
+              {activeUser?.avatar ? (
                 <img
-                  src={resolveAvatarUrl(user.avatar, 80)}
-                  alt={user.name}
+                  src={resolveAvatarUrl(activeUser.avatar, 80)}
+                  alt={activeUser.name}
                   width={80}
                   height={80}
                   loading="eager"
@@ -212,7 +243,7 @@ export default function ProfilePage() {
                 />
               ) : (
                 <AvatarFallback className="text-xl font-medium">
-                  {getInitials(user?.name ?? "?")}
+                  {getInitials(activeUser?.name ?? "?")}
                 </AvatarFallback>
               )}
             </Avatar>
@@ -236,7 +267,7 @@ export default function ProfilePage() {
                 onClick={() => fileInputRef.current?.click()}
               >
                 {uploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
-                {uploading ? "Uploading…" : user?.avatar ? "Change picture" : "Upload picture"}
+                {uploading ? "Uploading…" : activeUser?.avatar ? "Change picture" : "Upload picture"}
               </Button>
               <p className="text-xs text-muted-foreground">
                 Circle cropped · Drag to choose position &amp; zoom level

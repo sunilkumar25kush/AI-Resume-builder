@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
+import { REQUIRE_AUTH } from "@/constants";
 import { useAuthStore } from "@/stores/auth";
 import { usePrefsStore } from "@/stores/prefs";
 import { useThemeStore } from "@/stores/theme";
@@ -20,6 +21,7 @@ export default function SettingsPage() {
   const theme = useThemeStore((state) => state.theme);
   const setTheme = useThemeStore((state) => state.setTheme);
   const { toggle, ...prefs } = usePrefsStore();
+  const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
 
   return (
@@ -85,29 +87,31 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Account</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <Button asChild variant="outline" className="justify-start">
-            <Link to="/forgot-password">
-              <KeyRound className="mr-2 h-4 w-4" aria-hidden />
-              Change password
-            </Link>
-          </Button>
-          <Separator />
-          <Button
-            type="button"
-            variant="destructive"
-            className="justify-start"
-            onClick={() => void logout()}
-          >
-            <LogOut className="mr-2 h-4 w-4" aria-hidden />
-            Log out
-          </Button>
-        </CardContent>
-      </Card>
+      {(REQUIRE_AUTH || user) && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Account</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <Button asChild variant="outline" className="justify-start">
+              <Link to="/forgot-password">
+                <KeyRound className="mr-2 h-4 w-4" aria-hidden />
+                Change password
+              </Link>
+            </Button>
+            <Separator />
+            <Button
+              type="button"
+              variant="destructive"
+              className="justify-start"
+              onClick={() => void logout()}
+            >
+              <LogOut className="mr-2 h-4 w-4" aria-hidden />
+              Log out
+            </Button>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

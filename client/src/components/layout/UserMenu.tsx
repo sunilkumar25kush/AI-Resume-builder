@@ -3,6 +3,7 @@ import { LogOut, Settings as SettingsIcon, User as UserIcon } from "lucide-react
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { REQUIRE_AUTH } from "@/constants";
 import { resolveAvatarUrl } from "@/lib/utils";
 import {
   DropdownMenu,
@@ -38,6 +39,37 @@ export function UserMenu() {
   }
 
   if (!user) {
+    if (!REQUIRE_AUTH) {
+      return (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="size-8 rounded-full p-0 shrink-0" aria-label="Explorer menu">
+              <Avatar className="size-8 shrink-0 bg-muted">
+                <AvatarFallback>G</AvatarFallback>
+              </Avatar>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel>
+              <div className="flex flex-col">
+                <span className="truncate font-medium">Guest Explorer</span>
+                <span className="truncate text-xs font-normal text-muted-foreground">Open workspace access</span>
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => navigate("/profile")}>
+              <UserIcon className="mr-2 h-4 w-4" aria-hidden />
+              Profile
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => navigate("/settings")}>
+              <SettingsIcon className="mr-2 h-4 w-4" aria-hidden />
+              Settings
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      );
+    }
+
     return (
       <Button asChild size="sm" className="h-8 shrink-0">
         <Link to="/login">Sign in</Link>

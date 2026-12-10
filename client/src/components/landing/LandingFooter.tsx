@@ -1,6 +1,8 @@
 import { Link } from "react-router";
 import { ArrowUp, Sparkles } from "lucide-react";
 
+import { REQUIRE_AUTH } from "@/constants";
+
 export function LandingFooter() {
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -39,22 +41,22 @@ export function LandingFooter() {
             </h3>
             <ul className="flex flex-col gap-2.5 text-sm">
               <li>
-                <Link to="/register" className="text-muted-foreground hover:text-foreground transition-colors">
+                <Link to={REQUIRE_AUTH ? "/register" : "/resumes"} className="text-muted-foreground hover:text-foreground transition-colors">
                   Resume Builder
                 </Link>
               </li>
               <li>
-                <Link to="/register" className="text-muted-foreground hover:text-foreground transition-colors">
+                <Link to={REQUIRE_AUTH ? "/register" : "/ats-check"} className="text-muted-foreground hover:text-foreground transition-colors">
                   ATS Score Checker
                 </Link>
               </li>
               <li>
-                <Link to="/register" className="text-muted-foreground hover:text-foreground transition-colors">
+                <Link to={REQUIRE_AUTH ? "/register" : "/portfolios"} className="text-muted-foreground hover:text-foreground transition-colors">
                   Portfolio Generator
                 </Link>
               </li>
               <li>
-                <Link to="/register" className="text-muted-foreground hover:text-foreground transition-colors">
+                <Link to={REQUIRE_AUTH ? "/register" : "/dashboard"} className="text-muted-foreground hover:text-foreground transition-colors">
                   AI Cover Letter
                 </Link>
               </li>
@@ -107,7 +109,7 @@ export function LandingFooter() {
                 </Link>
               </li>
               <li>
-                <span className="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 font-medium">
+                <span className="text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5 font-medium">
                   <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
                   Systems fully operational
                 </span>

@@ -4,6 +4,7 @@ import { ArrowRight, Menu, Sparkles, X } from "lucide-react";
 
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Button } from "@/components/ui/button";
+import { REQUIRE_AUTH } from "@/constants";
 import { useAuthStore } from "@/stores/auth";
 
 export function LandingNav() {
@@ -77,21 +78,23 @@ export function LandingNav() {
               </Button>
             ) : (
               <>
-                <Button
-                  asChild
-                  variant="ghost"
-                  size="sm"
-                  className="hidden sm:inline-flex h-8 px-3 text-xs font-medium text-muted-foreground hover:text-foreground"
-                >
-                  <Link to="/login">Sign in</Link>
-                </Button>
+                {REQUIRE_AUTH && (
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="sm"
+                    className="hidden sm:inline-flex h-8 px-3 text-xs font-medium text-muted-foreground hover:text-foreground"
+                  >
+                    <Link to="/login">Sign in</Link>
+                  </Button>
+                )}
 
                 <Button
                   asChild
                   size="sm"
                   className="h-8 px-3 text-xs font-semibold rounded-xl bg-primary text-primary-foreground hover:opacity-90 active:scale-95 transition-all shadow-2xs"
                 >
-                  <Link to="/register">
+                  <Link to={REQUIRE_AUTH ? "/register" : "/dashboard"}>
                     <span>Start building free</span>
                   </Link>
                 </Button>
@@ -138,13 +141,15 @@ export function LandingNav() {
                 </Button>
               ) : (
                 <>
-                  <Button asChild variant="outline" className="w-full rounded-xl text-xs font-medium">
-                    <Link to="/login" onClick={() => setMobileOpen(false)}>
-                      Sign in to Account
-                    </Link>
-                  </Button>
+                  {REQUIRE_AUTH && (
+                    <Button asChild variant="outline" className="w-full rounded-xl text-xs font-medium">
+                      <Link to="/login" onClick={() => setMobileOpen(false)}>
+                        Sign in to Account
+                      </Link>
+                    </Button>
+                  )}
                   <Button asChild className="w-full rounded-xl text-xs font-semibold">
-                    <Link to="/register" onClick={() => setMobileOpen(false)}>
+                    <Link to={REQUIRE_AUTH ? "/register" : "/dashboard"} onClick={() => setMobileOpen(false)}>
                       Start building free
                     </Link>
                   </Button>
