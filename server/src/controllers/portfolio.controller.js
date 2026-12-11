@@ -3,6 +3,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { RESUME_MIME, validateMemoryMagicBytes } from "../middlewares/upload.js";
 import * as portfolioService from "../services/portfolio.service.js";
 import * as portfolioExportService from "../services/portfolioExport.service.js";
+import { assertOperationAllowed, recordCompletedOperation } from "../services/billing.service.js";
 
 /**
  * Creates a blank or initialized portfolio draft for the authenticated candidate.
@@ -86,6 +87,8 @@ export const generatePortfolioFromUpload = asyncHandler(async (req, res) => {
   if (!req.file) {
     throw ApiError.badRequest("No resume file uploaded");
   }
+  const idempotencyKey = req.headers["x-idempotency-key"];
+  await assertOperationAllowed({ userId: req.user._id, operation: "portfolio_generation", idempotencyKey });
 
   // 1. Verify binary magic bytes in-memory (reject spoofed Content-Type)
   await validateMemoryMagicBytes(req.file, RESUME_MIME, "Only PDF or DOCX files are allowed");
@@ -106,12 +109,21 @@ export const generatePortfolioFromUpload = asyncHandler(async (req, res) => {
     },
   );
 
+  void recordCompletedOperation({
+    userId: req.user._id,
+    operation: "portfolio_generation",
+    resourceId: portfolio._id,
+    idempotencyKey,
+  }).catch(() => {});
+
   res.status(201).json({ success: true, data: { portfolio } });
 });
 
 /** Generate a portfolio draft from an existing saved resume in the user's account */
 export const generatePortfolioFromResume = asyncHandler(async (req, res) => {
   const { resumeId, template, title } = req.validatedBody;
+  const idempotencyKey = req.headers["x-idempotency-key"];
+  await assertOperationAllowed({ userId: req.user._id, operation: "portfolio_generation", idempotencyKey });
   const portfolio = await portfolioService.generatePortfolioFromExistingResume(
     req.user.id,
     resumeId,
@@ -121,11 +133,20 @@ export const generatePortfolioFromResume = asyncHandler(async (req, res) => {
     },
   );
 
+  void recordCompletedOperation({
+    userId: req.user._id,
+    operation: "portfolio_generation",
+    resourceId: portfolio._id,
+    idempotencyKey,
+  }).catch(() => {});
+
   res.status(201).json({ success: true, data: { portfolio } });
 });
 
 /** Export a portfolio as React Source ZIP or Static Website ZIP */
 export const exportPortfolioById = asyncHandler(async (req, res) => {
+  const idempotencyKey = req.headers["x-idempotency-key"];
+  await assertOperationAllowed({ userId: req.user._id, operation: "portfolio_export", idempotencyKey });
   const format = req.query.format === "static" ? "static" : "source";
   let basePortfolio;
 
@@ -207,5 +228,12 @@ export const exportPortfolioById = asyncHandler(async (req, res) => {
   } else {
     await portfolioExportService.exportPortfolioAsSourceZip(portfolio, res);
   }
+
+  void recordCompletedOperation({
+    userId: req.user._id,
+    operation: "portfolio_export",
+    resourceId: req.params.id,
+    idempotencyKey,
+  }).catch(() => {});
 });
 

@@ -32,3 +32,10 @@ export const STORAGE_LIMITS = Object.freeze({
   MAX_FILE_SIZE: 10 * 1024 * 1024, // 10 MB
   ALLOWED_MIME: ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
 });
+
+/**
+ * Billing & credit policy configuration.
+ * Currently false because no payment gateway, paid plans, or credit limits
+ * are configured in this project.
+ */
+export const BILLING_CONFIGURED = false;

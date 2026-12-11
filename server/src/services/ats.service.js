@@ -1,4 +1,4 @@
-import { computeMatchMetrics } from "./optimizer.service.js";
+import { computeMatchMetrics } from "./scoring.shared.js";
 
 const ACTION_VERBS = [
   "led",
@@ -17,12 +17,115 @@ const ACTION_VERBS = [
   "achieved",
   "coordinated",
   "streamlined",
+  "architected",
+  "engineered",
+  "scaled",
 ];
 
 /**
- * Deterministic ATS "structure & content" score — no AI involved, so it is
- * instant, free and reproducible. Penalizes missing contact info, missing
- * sections, weak summaries, undated experience and unquantified bullets.
+ * Configurable scoring weights — transparent, reproducible, never fabricated by AI.
+ */
+export const ATS_SCORING_CONFIG = Object.freeze({
+  withJdWeights: Object.freeze({
+    jobMatch: 0.4,
+    resumeQuality: 0.35,
+    parsingCompatibility: 0.25,
+  }),
+  withoutJdWeights: Object.freeze({
+    resumeQuality: 0.6,
+    parsingCompatibility: 0.4,
+  }),
+});
+
+export const ATS_SCORE_DISCLAIMER =
+  "Scores measure keyword overlap, section completeness, and parser readability against a configurable deterministic rubric. They are guidance only and do not guarantee ATS pass-through or hiring outcomes.";
+
+function countWords(data) {
+  const experienceText = (Array.isArray(data.experience) ? data.experience : [])
+    .flatMap((entry) => Object.values(entry ?? {}))
+    .join(" ");
+  const projectsText = (Array.isArray(data.projects) ? data.projects : [])
+    .flatMap((entry) => Object.values(entry ?? {}))
+    .join(" ");
+  const skillsText = Array.isArray(data.skills)
+    ? data.skills.flatMap((s) => (typeof s === "string" ? [s] : s?.items ?? [])).join(" ")
+    : "";
+
+  const allText = [data.summary ?? "", skillsText, experienceText, projectsText]
+    .join(" ")
+    .trim();
+  return allText ? allText.split(/\s+/).length : 0;
+}
+
+/**
+ * Parsing compatibility (0-100): measures extractability, clean structure,
+ * essential contact fields, dated entries, and healthy word density.
+ */
+export function computeParsingCompatibilityScore(parsedData, { status = "parsed", parseError = "" } = {}) {
+  const data = parsedData ?? {};
+  const contact = data.contact ?? {};
+  const experience = Array.isArray(data.experience) ? data.experience : [];
+  const education = Array.isArray(data.education) ? data.education : [];
+  const skills = Array.isArray(data.skills) ? data.skills : [];
+  const totalWords = countWords(data);
+
+  const checks = [
+    {
+      label: "Clean text extraction",
+      ok: status !== "error" && !parseError && totalWords >= 40,
+      weight: 25,
+      detail: parseError || (totalWords >= 40 ? "Readable structured text extracted" : "Very little readable text detected"),
+    },
+    {
+      label: "Contact email extractable",
+      ok: Boolean(contact.email?.trim()),
+      weight: 20,
+      detail: contact.email?.trim() ? "Email recognized" : "Missing contact email",
+    },
+    {
+      label: "Phone & location extractable",
+      ok: Boolean(contact.phone?.trim() || contact.location?.trim()),
+      weight: 15,
+      detail:
+        contact.phone?.trim() && contact.location?.trim()
+          ? "Phone and location present"
+          : "Add phone and location for ATS contact parsing",
+    },
+    {
+      label: "Standard sections recognized",
+      ok: skills.length > 0 && (experience.length > 0 || education.length > 0),
+      weight: 20,
+      detail: "Standard Skills, Experience, or Education headings detected",
+    },
+    {
+      label: "Structured dates on experience",
+      ok: experience.length === 0 || experience.every((entry) => Boolean(entry?.startDate || entry?.endDate)),
+      weight: 10,
+      detail:
+        experience.length === 0
+          ? "No experience dates needed yet"
+          : "Start/end dates help parsers calculate years of experience",
+    },
+    {
+      label: "Healthy parser word count (80-1500 words)",
+      ok: totalWords >= 80 && totalWords <= 1500,
+      weight: 10,
+      detail: `${totalWords} words extracted`,
+    },
+  ];
+
+  const earned = checks.reduce((sum, item) => sum + (item.ok ? item.weight : 0), 0);
+  const totalWeight = checks.reduce((sum, item) => sum + item.weight, 0);
+  return {
+    score: Math.round((earned / totalWeight) * 100),
+    factors: checks,
+    totalWords,
+  };
+}
+
+/**
+ * Deterministic ATS quality & completeness score (0-100) — preserves all 13
+ * checklist checks for backward compatibility with AtsCheckPage.
  */
 export function computeAtsStructureScore(parsedData) {
   const data = parsedData ?? {};
@@ -39,12 +142,10 @@ export function computeAtsStructureScore(parsedData) {
   const checks = [];
   const add = (label, ok, hint) => checks.push({ label, ok, hint });
 
-  // Contact completeness (ATS can't reach a candidate without these)
   add("Email present", Boolean(contact.email?.trim()), "Add your email address at the top of your resume");
   add("Phone present", Boolean(contact.phone?.trim()), "Add your phone number for recruiter contact");
   add("Location present", Boolean(contact.location?.trim()), "Add your location (City, State / Country)");
 
-  // Content sections
   add("Summary of 15+ words", summaryWords >= 15, "Write a 2-3 sentence professional summary (15+ words)");
   add("5+ skills listed", skills.length >= 5, "List at least 5 relevant skills to match target ATS keywords");
   add("Experience section", experience.length > 0, "Add at least one work experience or internship entry");
@@ -76,15 +177,12 @@ export function computeAtsStructureScore(parsedData) {
     "Add relevant certifications or languages to further distinguish your profile",
   );
 
-  // Length sanity (ATS parsers choke on very long resumes)
-  const allText = [
-    summary,
-    ...skills,
-    ...experience.flatMap((entry) => Object.values(entry).join(" ")),
-    ...projects.flatMap((entry) => Object.values(entry).join(" ")),
-  ].join(" ");
-  const totalWords = allText ? allText.split(/\s+/).length : 0;
-  add("Length ~1-2 pages (300-1200 words)", totalWords >= 300 && totalWords <= 1200, "Resume 1-2 page ke beech rakho");
+  const totalWords = countWords(data);
+  add(
+    "Length ~1-2 pages (300-1200 words)",
+    totalWords >= 300 && totalWords <= 1200,
+    "Keep resume length focused around 1-2 pages (300-1200 words)",
+  );
 
   const passed = checks.filter((check) => check.ok).length;
   const score = Math.round((passed / checks.length) * 100);
@@ -92,34 +190,92 @@ export function computeAtsStructureScore(parsedData) {
 }
 
 /**
- * Full ATS report: structure score always; JD match metrics when a JD is
- * provided (same deterministic engine the optimizer uses).
+ * Full explainable ATS report separating:
+ * - jobMatchScore (null when no JD is supplied)
+ * - resumeQualityScore (structure & content completeness)
+ * - parsingCompatibilityScore (extractability & formatting hygiene)
+ * Preserves legacy keys (`atsScore`, `structureScore`, `matchPercent`, `keywordDensity`, etc.).
  */
-export function computeAtsReport({ parsedData, jd }) {
-  const structure = computeAtsStructureScore(parsedData);
+export function computeAtsReport({ parsedData, jd, parseStatus, parseError } = {}) {
+  const quality = computeAtsStructureScore(parsedData);
+  const parsing = computeParsingCompatibilityScore(parsedData, { status: parseStatus, parseError });
 
   let match = null;
   if (jd) {
-    const metrics = computeMatchMetrics({ resume: parsedData ?? {}, jd });
-    match = {
-      matchPercent: metrics.matchPercent,
-      keywordDensity: metrics.keywordDensity,
-      matchedSkills: metrics.matchedSkills,
-      missingSkills: metrics.missingSkills,
-    };
+    match = computeMatchMetrics({ resume: parsedData ?? {}, jd });
   }
 
-  // Overall: weighted blend when a JD exists, otherwise pure structure.
-  const atsScore = match ? Math.round(0.6 * structure.score + 0.4 * match.matchPercent) : structure.score;
+  const jobMatchScore = match ? match.atsScore : null;
+  const resumeQualityScore = quality.score;
+  const parsingCompatibilityScore = parsing.score;
+
+  const atsScore =
+    jobMatchScore !== null
+      ? Math.round(
+          ATS_SCORING_CONFIG.withJdWeights.jobMatch * jobMatchScore +
+            ATS_SCORING_CONFIG.withJdWeights.resumeQuality * resumeQualityScore +
+            ATS_SCORING_CONFIG.withJdWeights.parsingCompatibility * parsingCompatibilityScore,
+        )
+      : Math.round(
+          ATS_SCORING_CONFIG.withoutJdWeights.resumeQuality * resumeQualityScore +
+            ATS_SCORING_CONFIG.withoutJdWeights.parsingCompatibility * parsingCompatibilityScore,
+        );
+
+  const jobMatchFactors = match
+    ? [
+        {
+          label: "Required skills coverage",
+          score: match.matchPercent,
+          weight: 45,
+          ok: match.matchPercent >= 60,
+          detail: `${match.matchedSkills.length} of ${match.matchedSkills.length + match.missingSkills.length} extracted JD skills matched`,
+        },
+        {
+          label: "Keyword density across sections",
+          score: match.keywordDensity,
+          weight: 35,
+          ok: match.keywordDensity >= 50,
+          detail: `${match.matchedKeywords.length} of ${match.matchedKeywords.length + match.missingKeywords.length} JD keywords found`,
+        },
+        {
+          label: "Experience & summary alignment",
+          score: Math.round(
+            match.sectionRelevance.summary * 0.25 +
+              match.sectionRelevance.experience * 0.5 +
+              match.sectionRelevance.projects * 0.25,
+          ),
+          weight: 20,
+          ok: match.sectionRelevance.experience >= 40,
+          detail: `Summary ${match.sectionRelevance.summary}% · Experience ${match.sectionRelevance.experience}% · Projects ${match.sectionRelevance.projects}%`,
+        },
+      ]
+    : [];
 
   return {
     atsScore,
-    structureScore: structure.score,
+    structureScore: quality.score,
+    jobMatchScore,
+    resumeQualityScore,
+    parsingCompatibilityScore,
     matchPercent: match?.matchPercent ?? null,
     keywordDensity: match?.keywordDensity ?? null,
     matchedSkills: match?.matchedSkills ?? [],
     missingSkills: match?.missingSkills ?? [],
-    checklist: structure.checks,
-    totalWords: structure.totalWords,
+    matchedKeywords: match?.matchedKeywords ?? [],
+    missingKeywords: match?.missingKeywords ?? [],
+    sectionRelevance: match?.sectionRelevance ?? { summary: 0, experience: 0, projects: 0 },
+    checklist: quality.checks,
+    totalWords: quality.totalWords,
+    factors: {
+      jobMatch: jobMatchFactors,
+      resumeQuality: quality.checks.map((c) => ({
+        label: c.label,
+        ok: c.ok,
+        detail: c.hint,
+      })),
+      parsingCompatibility: parsing.factors,
+    },
+    scoringConfig: ATS_SCORING_CONFIG,
+    disclaimer: ATS_SCORE_DISCLAIMER,
   };
 }
