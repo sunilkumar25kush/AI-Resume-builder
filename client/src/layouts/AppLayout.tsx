@@ -24,12 +24,12 @@ export function AppLayout() {
         <Sidebar />
         <div
           className={cn(
-            "flex min-h-dvh flex-col transition-[padding] duration-200",
+            "flex min-h-dvh flex-col transition-[padding] duration-200 md:pl-16",
             collapsed ? "lg:pl-16" : "lg:pl-64",
           )}
         >
           <Topbar />
-          <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-20 pt-6 sm:px-6 lg:pb-6">
+          <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-20 pt-6 sm:px-6 md:pb-6">
             <Suspense fallback={<PageLoader />}>
               <Outlet />
             </Suspense>

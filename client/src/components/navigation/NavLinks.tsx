@@ -4,7 +4,7 @@ import { Link, NavLink } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { ACCOUNT_NAV, GENERATORS_NAV, MAIN_NAV, type NavGroup } from "@/constants/nav";
+import { NAV_GROUPS } from "@/constants/nav";
 import { useAuthStore } from "@/stores/auth";
 
 interface NavLinksProps {
@@ -18,15 +18,13 @@ interface BottomNavItem {
   icon: LucideIcon;
 }
 
-const GROUPS: NavGroup[] = [MAIN_NAV, GENERATORS_NAV, ACCOUNT_NAV];
-
-/** Shared nav renderer used by the desktop sidebar and the mobile drawer. */
+/** Shared nav renderer used by the desktop/tablet sidebar and the mobile drawer. */
 export function NavLinks({ collapsed = false, onNavigate }: NavLinksProps) {
   const role = useAuthStore((state) => state.user?.role);
 
   return (
-    <div className="flex flex-col gap-4">
-      {GROUPS.map((group) => {
+    <div className="flex flex-col gap-5">
+      {NAV_GROUPS.map((group) => {
         const items = group.items.filter((item) => !item.adminOnly || role === "admin");
         if (items.length === 0) return null;
         return (
@@ -63,7 +61,7 @@ export function NavLinks({ collapsed = false, onNavigate }: NavLinksProps) {
                 <NavLink
                   key={item.label}
                   to={item.href}
-                  end={item.href === "/"}
+                  end={item.href === "/" || item.href === "/dashboard"}
                   onClick={onNavigate}
                   className={({ isActive }) =>
                     cn(
@@ -72,7 +70,6 @@ export function NavLinks({ collapsed = false, onNavigate }: NavLinksProps) {
                       collapsed && "justify-center px-0",
                     )
                   }
-                  aria-current="page"
                 >
                   {({ isActive }) => (
                     <>
@@ -93,19 +90,19 @@ export function NavLinks({ collapsed = false, onNavigate }: NavLinksProps) {
   );
 }
 
-/** Bottom navigation (mobile only) — keep to essential destinations. */
+/** Bottom navigation (mobile < md only) — keep to essential destinations. */
 const BOTTOM_NAV: BottomNavItem[] = [
-  { label: "Home", href: "/", icon: MAIN_NAV.items[0].icon },
-  { label: "Wizard", href: "/wizard", icon: MAIN_NAV.items[1].icon },
-  { label: "Profile", href: "/profile", icon: ACCOUNT_NAV.items[0].icon },
-  { label: "Settings", href: "/settings", icon: ACCOUNT_NAV.items[1].icon },
+  { label: "Dashboard", href: NAV_GROUPS[0].items[0].href!, icon: NAV_GROUPS[0].items[0].icon },
+  { label: "Resumes", href: NAV_GROUPS[0].items[1].href!, icon: NAV_GROUPS[0].items[1].icon },
+  { label: "Intelligence", href: NAV_GROUPS[0].items[4].href!, icon: NAV_GROUPS[0].items[4].icon },
+  { label: "Settings", href: NAV_GROUPS[1].items[2].href!, icon: NAV_GROUPS[1].items[2].icon },
 ];
 
 export function BottomNav() {
   return (
     <nav
       aria-label="Bottom navigation"
-      className="fixed inset-x-0 bottom-0 z-30 h-14 border-t bg-background/95 backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 h-14 border-t bg-background/95 backdrop-blur md:hidden"
       style={{ contain: "layout size style" }}
     >
       <div className="grid h-full grid-cols-4 pb-[env(safe-area-inset-bottom,0px)]">
@@ -113,7 +110,7 @@ export function BottomNav() {
           <NavLink
             key={item.label}
             to={item.href}
-            end={item.href === "/"}
+            end={item.href === "/dashboard"}
             className={({ isActive }) =>
               cn(
                 "flex h-full flex-col items-center justify-center gap-1 py-1 text-[11px] font-medium leading-none text-muted-foreground transition-colors hover:text-foreground select-none",
@@ -133,7 +130,7 @@ export function BottomNav() {
 /** Brand lockup used in sidebar + drawer. */
 export function Brand({ compact = false }: { compact?: boolean }) {
   return (
-    <Link to="/" className={cn("flex items-center gap-2 px-3", compact && "justify-center px-0")}>
+    <Link to="/dashboard" className={cn("flex items-center gap-2 px-3", compact && "justify-center px-0")}>
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
         <Sparkles className="h-5 w-5" aria-hidden />
       </span>

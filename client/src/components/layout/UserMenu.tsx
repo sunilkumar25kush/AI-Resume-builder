@@ -1,7 +1,9 @@
+import { useEffect } from "react";
 import { Link, useNavigate } from "react-router";
-import { LogOut, Settings as SettingsIcon, User as UserIcon } from "lucide-react";
+import { CreditCard, LogOut, Settings as SettingsIcon, User as UserIcon } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { REQUIRE_AUTH } from "@/constants";
 import { resolveAvatarUrl } from "@/lib/utils";
@@ -14,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuthStore } from "@/stores/auth";
+import { useBillingStore } from "@/stores/billing";
 
 function getInitials(name: string): string {
   return name
@@ -28,7 +31,13 @@ function getInitials(name: string): string {
 /** Avatar dropdown with account links + logout. */
 export function UserMenu() {
   const { user, status, logout } = useAuthStore();
+  const billingStatus = useBillingStore((state) => state.status);
+  const fetchBillingStatus = useBillingStore((state) => state.fetchStatus);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    void fetchBillingStatus();
+  }, [fetchBillingStatus]);
 
   if (status === "loading" && !user) {
     return (
@@ -51,12 +60,19 @@ export function UserMenu() {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuLabel>
-              <div className="flex flex-col">
+              <div className="flex flex-col gap-1">
                 <span className="truncate font-medium">Guest Explorer</span>
                 <span className="truncate text-xs font-normal text-muted-foreground">Open workspace access</span>
+                <Badge variant="secondary" className="w-fit text-[10px]">
+                  {billingStatus?.planName ?? "Free Plan (Open Access)"}
+                </Badge>
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => navigate("/plans")}>
+              <CreditCard className="mr-2 h-4 w-4" aria-hidden />
+              Plans &amp; Credits
+            </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => navigate("/profile")}>
               <UserIcon className="mr-2 h-4 w-4" aria-hidden />
               Profile
@@ -100,12 +116,19 @@ export function UserMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel>
-          <div className="flex flex-col">
+          <div className="flex flex-col gap-1">
             <span className="truncate font-medium">{user.name}</span>
             <span className="truncate text-xs font-normal text-muted-foreground">{user.email}</span>
+            <Badge variant="secondary" className="w-fit text-[10px]">
+              {billingStatus?.planName ?? "Free Plan (Open Access)"}
+            </Badge>
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => navigate("/plans")}>
+          <CreditCard className="mr-2 h-4 w-4" aria-hidden />
+          Plans &amp; Credits
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => navigate("/profile")}>
           <UserIcon className="mr-2 h-4 w-4" aria-hidden />
           Profile

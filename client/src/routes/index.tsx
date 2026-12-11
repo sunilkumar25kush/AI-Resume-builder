@@ -30,7 +30,12 @@ const ResetPasswordPage = lazy(() => import("@/pages/auth/ResetPasswordPage"));
 const ProfilePage = lazy(() => import("@/pages/ProfilePage"));
 const SettingsPage = lazy(() => import("@/pages/SettingsPage"));
 const NotificationsPage = lazy(() => import("@/pages/NotificationsPage"));
+const ResumeIntelligencePage = lazy(() => import("@/pages/ResumeIntelligencePage"));
+const PlansPage = lazy(() => import("@/pages/PlansPage"));
+const UsageAnalyticsPage = lazy(() => import("@/pages/UsageAnalyticsPage"));
+const HelpSupportPage = lazy(() => import("@/pages/HelpSupportPage"));
 const ResumesPage = lazy(() => import("@/pages/ResumesPage"));
+const CreateResumePage = lazy(() => import("@/pages/CreateResumePage"));
 const ResumePreviewPage = lazy(() => import("@/pages/ResumePreviewPage"));
 const ResumeEditorPage = lazy(() => import("@/pages/ResumeEditorPage"));
 const JDsPage = lazy(() => import("@/pages/JDsPage"));
@@ -181,6 +186,22 @@ export const router = createBrowserRouter([
         element: <NotificationsPage />,
       },
       {
+        path: "/intelligence",
+        element: <ResumeIntelligencePage />,
+      },
+      {
+        path: "/plans",
+        element: <PlansPage />,
+      },
+      {
+        path: "/usage",
+        element: <UsageAnalyticsPage />,
+      },
+      {
+        path: "/support",
+        element: <HelpSupportPage />,
+      },
+      {
         path: "/wizard",
         element: <ResumeWizardPage />,
       },
@@ -195,6 +216,10 @@ export const router = createBrowserRouter([
       {
         path: "/resumes",
         element: <ResumesPage />,
+      },
+      {
+        path: "/resumes/new",
+        element: <CreateResumePage />,
       },
       {
         path: "/resumes/:id",

@@ -1,21 +1,13 @@
 import {
   BarChart3,
-  Bell,
-  FilePlus2,
-  FileSignature,
+  Brain,
+  CreditCard,
   FileText,
-  Gauge,
   GitPullRequest,
   Globe,
+  HelpCircle,
   LayoutDashboard,
-  MessageSquare,
-  PenLine,
-  Route,
-  ScanSearch,
   Settings,
-  ShieldCheck,
-  User,
-  Wand2,
   type LucideIcon,
 } from "lucide-react";
 
@@ -33,49 +25,30 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-/** Full app navigation — future modules are listed with `soon` and get enabled as they ship. */
+/** Restructured application sidebar navigation (MAIN + ACCOUNT). */
 export const NAV_GROUPS: NavGroup[] = [
   {
     id: "main",
     label: "Main",
     items: [
-      { label: "Dashboard", href: "/", icon: LayoutDashboard },
-      { label: "AI Resume Wizard", href: "/wizard", icon: Route },
-      { label: "Resume Builder", href: "/resumes", icon: FileText },
-      { label: "JD Parser", href: "/jds", icon: ScanSearch },
-      { label: "AI Optimizer", href: "/optimize", icon: Wand2 },
-      { label: "ATS Checker", href: "/ats-check", icon: Gauge },
-      { label: "Scratch Builder", href: "/build", icon: FilePlus2 },
+      { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+      { label: "My Resumes", href: "/resumes", icon: FileText },
+      { label: "My Portfolios", href: "/portfolios", icon: Globe },
+      { label: "GitHub README Generator", href: "/github-readme", icon: GitPullRequest },
+      { label: "Resume Intelligence", href: "/intelligence", icon: Brain },
     ],
-  },
-  {
-    id: "generators",
-    label: "Generators",
-    items: [
-      { label: "Cover Letter", icon: PenLine, soon: true },
-      { label: "LinkedIn Summary", icon: FileSignature, soon: true },
-      { label: "Interview Questions", icon: MessageSquare, soon: true },
-      { label: "Portfolio Generator", href: "/portfolios", icon: Globe },
-      { label: "GitHub README", href: "/github-readme", icon: GitPullRequest },
-    ],
-  },
-  {
-    id: "analytics",
-    label: "Insights",
-    items: [{ label: "Analytics", icon: BarChart3, soon: true }],
   },
   {
     id: "account",
     label: "Account",
     items: [
-      { label: "Profile", href: "/profile", icon: User },
+      { label: "Plans & Billing", href: "/plans", icon: CreditCard },
+      { label: "Usage & Analytics", href: "/usage", icon: BarChart3 },
       { label: "Settings", href: "/settings", icon: Settings },
-      { label: "Notifications", href: "/notifications", icon: Bell },
-      { label: "Admin Panel", icon: ShieldCheck, soon: true, adminOnly: true },
+      { label: "Help & Support", href: "/support", icon: HelpCircle },
     ],
   },
 ];
 
 export const MAIN_NAV = NAV_GROUPS.find((g) => g.id === "main")!;
-export const GENERATORS_NAV = NAV_GROUPS.find((g) => g.id === "generators")!;
 export const ACCOUNT_NAV = NAV_GROUPS.find((g) => g.id === "account")!;

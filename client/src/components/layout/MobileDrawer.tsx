@@ -50,26 +50,28 @@ export function MobileDrawer() {
                   className="h-full w-full object-cover rounded-full"
                 />
               ) : (
-                <AvatarFallback>{getInitials(user?.name ?? "?")}</AvatarFallback>
+                <AvatarFallback>{getInitials(user?.name ?? "Guest")}</AvatarFallback>
               )}
             </Avatar>
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{user?.name}</p>
-              <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
+              <p className="truncate text-sm font-medium">{user?.name ?? "Guest Explorer"}</p>
+              <p className="truncate text-xs text-muted-foreground">{user?.email ?? "Open workspace access"}</p>
             </div>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Log out"
-            onClick={() => {
-              setOpen(false);
-              void logout();
-              navigate("/login");
-            }}
-          >
-            <LogOut className="h-4 w-4" aria-hidden />
-          </Button>
+          {user ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Log out"
+              onClick={() => {
+                setOpen(false);
+                void logout();
+                navigate("/login");
+              }}
+            >
+              <LogOut className="h-4 w-4" aria-hidden />
+            </Button>
+          ) : null}
         </div>
       </SheetContent>
     </Sheet>
