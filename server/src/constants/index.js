@@ -4,10 +4,9 @@ export const ROLES = Object.freeze({
 });
 
 /**
- * Temporarily disabled so visitors can explore all features without logging in.
- * Restore login enforcement by switching to `true` (or setting REQUIRE_AUTH=true).
+ * Require authentication by default (set REQUIRE_AUTH=false to disable temporarily).
  */
-export const REQUIRE_AUTH = process.env.REQUIRE_AUTH === "true";
+export const REQUIRE_AUTH = process.env.REQUIRE_AUTH !== "false";
 export const GUEST_EXPLORER_EMAIL = "guest@resumebuddy.app";
 
 export const HTTP_STATUS = Object.freeze({

@@ -30,7 +30,7 @@ export function LandingCta() {
               size="lg"
               className="h-11 px-6 rounded-xl text-base font-semibold bg-primary text-primary-foreground hover:opacity-90 active:scale-95 transition-all shadow-md group"
             >
-              <Link to={REQUIRE_AUTH ? "/register" : "/dashboard"} className="flex items-center gap-2">
+              <Link to={REQUIRE_AUTH ? "/login" : "/dashboard"} className="flex items-center gap-2">
                 <span>Start building free</span>
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Link>

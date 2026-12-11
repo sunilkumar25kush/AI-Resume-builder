@@ -40,7 +40,7 @@ export function LandingHero() {
           size="lg"
           className="w-full sm:w-auto h-11 px-5 rounded-xl text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90 active:scale-95 transition-all shadow-sm"
         >
-          <Link to={REQUIRE_AUTH ? "/register" : "/dashboard"} className="flex items-center justify-center gap-2">
+          <Link to={REQUIRE_AUTH ? "/login" : "/dashboard"} className="flex items-center justify-center gap-2">
             <span>Start building free</span>
             <ArrowRight className="h-4 w-4" />
           </Link>

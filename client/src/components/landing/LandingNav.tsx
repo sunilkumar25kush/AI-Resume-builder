@@ -94,7 +94,7 @@ export function LandingNav() {
                   size="sm"
                   className="h-8 px-3 text-xs font-semibold rounded-xl bg-primary text-primary-foreground hover:opacity-90 active:scale-95 transition-all shadow-2xs"
                 >
-                  <Link to={REQUIRE_AUTH ? "/register" : "/dashboard"}>
+                  <Link to={REQUIRE_AUTH ? "/login" : "/dashboard"}>
                     <span>Start building free</span>
                   </Link>
                 </Button>
@@ -149,7 +149,7 @@ export function LandingNav() {
                     </Button>
                   )}
                   <Button asChild className="w-full rounded-xl text-xs font-semibold">
-                    <Link to={REQUIRE_AUTH ? "/register" : "/dashboard"} onClick={() => setMobileOpen(false)}>
+                    <Link to={REQUIRE_AUTH ? "/login" : "/dashboard"} onClick={() => setMobileOpen(false)}>
                       Start building free
                     </Link>
                   </Button>
