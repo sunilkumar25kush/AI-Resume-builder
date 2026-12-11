@@ -66,7 +66,7 @@ export function ClassicAtsExecutive({ data, theme = {} }) {
           {allSkills.map((skill, idx) => (
             <div key={idx} className="flex items-center gap-1.5 leading-tight">
               <span className="inline-block w-1.5 h-1.5 rounded-full bg-black shrink-0" aria-hidden="true" />
-              <span className="truncate">{skill}</span>
+              <span className="break-words">{skill}</span>
             </div>
           ))}
         </div>
@@ -265,6 +265,9 @@ export function ClassicAtsExecutive({ data, theme = {} }) {
         >
           {personal.fullName}
         </h1>
+        {personal.title && (
+          <p className="text-[10.5pt] font-medium text-black/85 mt-0.5">{personal.title}</p>
+        )}
 
         <HeaderContactRow
           personal={personal}

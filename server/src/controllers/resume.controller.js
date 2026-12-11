@@ -1,8 +1,17 @@
 import { asyncHandler } from "../utils/asyncHandler.js";
 import * as resumeService from "../services/resume.service.js";
+import { assertOperationAllowed, recordCompletedOperation } from "../services/billing.service.js";
 
 export const createResumeFromFile = asyncHandler(async (req, res) => {
+  const idempotencyKey = req.headers["x-idempotency-key"];
+  await assertOperationAllowed({ userId: req.user._id, operation: "resume_upload_parse", idempotencyKey });
   const resume = await resumeService.createResume({ userId: req.user.id, file: req.file });
+  void recordCompletedOperation({
+    userId: req.user._id,
+    operation: "resume_upload_parse",
+    resourceId: resume._id,
+    idempotencyKey,
+  }).catch(() => {});
   res.status(201).json({ success: true, data: { resume } });
 });
 
@@ -15,7 +24,15 @@ export const getUserResumes = asyncHandler(async (req, res) => {
 
 /** Create a fresh blank resume (scratch builder) — name/email prefilled. */
 export const createBlankResume = asyncHandler(async (req, res) => {
+  const idempotencyKey = req.headers["x-idempotency-key"];
+  await assertOperationAllowed({ userId: req.user._id, operation: "resume_creation", idempotencyKey });
   const resume = await resumeService.createBlankResume(req.user.id, req.validatedBody.template, req.user);
+  void recordCompletedOperation({
+    userId: req.user._id,
+    operation: "resume_creation",
+    resourceId: resume._id,
+    idempotencyKey,
+  }).catch(() => {});
   res.status(201).json({ success: true, data: { resume } });
 });
 
@@ -29,6 +46,8 @@ export const updateResumeById = asyncHandler(async (req, res) => {
   if (req.validatedBody.parsedData) update.parsedData = req.validatedBody.parsedData;
   if (req.validatedBody.template) update.template = req.validatedBody.template;
   if (req.validatedBody.customization) update.customization = req.validatedBody.customization;
+  if (req.validatedBody.versionSource) update.versionSource = req.validatedBody.versionSource;
+  if (req.validatedBody.versionNote !== undefined) update.versionNote = req.validatedBody.versionNote;
   const fileNameOrTitle = req.validatedBody.fileName ?? req.validatedBody.title;
   if (fileNameOrTitle !== undefined) update.fileName = fileNameOrTitle;
   const resume = await resumeService.updateResume(req.user.id, req.params.id, update);
@@ -42,7 +61,9 @@ export const deleteResumeById = asyncHandler(async (req, res) => {
 
 /** Puppeteer PDF export endpoint. */
 export const exportResumePdf = asyncHandler(async (req, res) => {
-  const { density } = req.query;
+  const idempotencyKey = req.headers["x-idempotency-key"];
+  await assertOperationAllowed({ userId: req.user._id, operation: "pdf_export", idempotencyKey });
+  const { density, atsMode } = req.query;
   let theme = {};
   if (req.query.theme) {
     try {
@@ -52,7 +73,18 @@ export const exportResumePdf = asyncHandler(async (req, res) => {
     }
   }
 
-  const { buffer, fileName } = await resumeService.exportPdf(req.user.id, req.params.id, { density, theme });
+  const { buffer, fileName } = await resumeService.exportPdf(req.user.id, req.params.id, {
+    density,
+    theme,
+    atsMode: atsMode === "true" || atsMode === "1",
+  });
+
+  void recordCompletedOperation({
+    userId: req.user._id,
+    operation: "pdf_export",
+    resourceId: req.params.id,
+    idempotencyKey,
+  }).catch(() => {});
 
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(fileName)}"`);

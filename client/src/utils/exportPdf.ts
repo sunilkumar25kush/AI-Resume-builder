@@ -1,332 +1,482 @@
 import { createElement, type ReactElement } from "react";
 import type * as PdfRendererModule from "@react-pdf/renderer";
 
-import { EXPORT_STYLES } from "@/utils/exportStyles";
-import type { ParsedResumeData, ResumeTemplate } from "@/types";
+import { getTemplate } from "@/templates/resumeTemplates";
+import { resolveExportStyle } from "@/utils/exportStyles";
+import { normalizeExportData, normalizeExportUrl } from "@/utils/normalizeExportData";
+import type { ParsedResumeData, ResumeCustomization, ResumeTemplate } from "@/types";
 
 interface ResumePdfProps {
   data: ParsedResumeData;
   template: ResumeTemplate;
   title?: string;
+  customization?: ResumeCustomization;
+  atsMode?: boolean;
 }
 
-/**
- * Split a free-text field into trimmed bullet lines (newline-separated).
- * Falls back to a single-item array so a plain paragraph renders as one
- * bullet-less line via `renderParagraph`.
- */
 function bulletLines(text: string | undefined): string[] {
   return (text ?? "")
     .split(/\r?\n/)
-    .map((line) => line.trim())
+    .map((line) => line.replace(/^[•●▪◦‣–—*-]\s+/, "").trim())
     .filter(Boolean);
 }
 
+function parsePt(raw: string | undefined, fallback: number): number {
+  if (!raw) return fallback;
+  const num = Number.parseFloat(String(raw).replace(/[^0-9.+-]/g, ""));
+  if (!Number.isFinite(num) || num <= 5 || num > 24) return fallback;
+  return num;
+}
+
 /**
- * Template-aware PDF document builder. The renderer library is injected
- * (dynamic import at export time) so @react-pdf/renderer stays out of the
- * main bundle — nothing here imports it at runtime.
- *
- * Layout modes:
- * - `modern-pro` renders a two-column body: main content (summary,
- *   experience, projects, education) plus a light-blue sidebar holding
- *   skills, certifications, languages and awards.
- * - every other template renders the classic single column.
+ * Reliable template-aware PDF builder supporting ALL 10 visual templates plus
+ * strict single-column ATS-friendly mode (`atsMode: true`).
+ * Preserves font family, accents, margins, sectionOrder, bullets, and clickable <Link>s.
  */
 export function createResumePdfElement(
   renderer: typeof PdfRendererModule,
-  { data, template, title }: ResumePdfProps,
+  { data, template, title, customization, atsMode = false }: ResumePdfProps,
 ): ReactElement {
-  const { Document, Page, StyleSheet, Text, View } = renderer;
+  const { Document, Link, Page, StyleSheet, Text, View } = renderer;
   const h = createElement;
-  const style = EXPORT_STYLES[template];
-  const isSidebar = template === "modern-pro";
+
+  const canonicalId = atsMode ? "classic-ats-executive" : getTemplate(template).id;
+  const style = resolveExportStyle(canonicalId, atsMode ? "#000000" : customization?.accentColor);
+  const bodySize = atsMode ? 10 : parsePt(customization?.baseFontSize || customization?.fontSize, style.bodySize);
+  const headingSize = Math.max(bodySize + 1, style.headingSize);
+
+  const isLeftNavySidebar = !atsMode && canonicalId === "navy-sidebar-timeline";
+  const isRightLightSidebar = !atsMode && canonicalId === "right-sidebar-light";
+  const isBanner = !atsMode && canonicalId === "banner-header";
+  const isCreative = !atsMode && canonicalId === "creative-blocks";
+  const isGoldElegant = !atsMode && canonicalId === "elegant-serif-gold";
+  const isSplitTimeline = !atsMode && canonicalId === "photo-header-split-timeline";
+  const isSidebar = isLeftNavySidebar || isRightLightSidebar;
+
+  const padH = customization?.leftRightMargin ? Math.min(48, Math.max(20, Math.round(Number.parseFloat(customization.leftRightMargin) * 2.2) || 32)) : 32;
+  const padV = customization?.topBottomMargin ? Math.min(44, Math.max(20, Math.round(Number.parseFloat(customization.topBottomMargin) * 2.2) || 30)) : 30;
+  const centered = atsMode ? true : customization?.headerLayout === "center" ? true : customization?.headerLayout === "left" ? false : Boolean(style.centered);
+
   const styles = StyleSheet.create({
     page: {
-      padding: 32,
-      fontFamily: style.pdfFont,
-      fontSize: style.bodySize,
+      paddingTop: isSidebar || isBanner ? 0 : padV,
+      paddingBottom: padV,
+      paddingHorizontal: isSidebar || isBanner ? 0 : padH,
+      fontFamily: atsMode ? "Helvetica" : style.pdfFont,
+      fontSize: bodySize,
       color: "#111827",
       lineHeight: 1.35,
     },
     header: {
       marginBottom: 10,
-      ...(style.centered ? { textAlign: "center" as const } : {}),
-      ...(template === "modern" ? { borderBottomWidth: 3, borderBottomColor: style.accent, paddingBottom: 6 } : {}),
-      ...(template === "classic" ? { borderBottomWidth: 1.5, borderBottomColor: "#9ca3af", paddingBottom: 6 } : {}),
-      ...(template === "modern-pro" || template === "tech-engineer"
-        ? { borderBottomWidth: 2, borderBottomColor: style.accent, paddingBottom: 6 }
-        : {}),
+      ...(centered ? { alignItems: "center" as const, textAlign: "center" as const } : {}),
+      ...(canonicalId === "classic-ats-executive" ? { borderBottomWidth: 1.5, borderBottomColor: "#111827", paddingBottom: 6 } : {}),
+      ...(isGoldElegant ? { borderBottomWidth: 1, borderBottomColor: style.accent, paddingBottom: 8 } : {}),
     },
+    bannerHeader: {
+      backgroundColor: style.accent,
+      paddingHorizontal: 30,
+      paddingVertical: 20,
+      marginBottom: 12,
+    },
+    bannerName: { fontSize: headingSize + 9, fontWeight: "bold" as const, color: "#ffffff" },
+    bannerTitle: { fontSize: bodySize + 1, color: "#e2e8f0", marginTop: 2 },
+    bannerContactRow: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 8, marginTop: 6 },
+    bannerContactText: { fontSize: bodySize - 1, color: "#f8fafc", textDecoration: "none" as const },
+    bodyWrap: { paddingHorizontal: isBanner ? padH : 0 },
     name: {
-      fontSize: style.headingSize + 8,
-      fontFamily: style.pdfFont,
+      fontSize: headingSize + 8,
+      fontFamily: atsMode ? "Helvetica" : style.pdfFont,
       fontWeight: "bold" as const,
-      color: template === "modern" || template === "modern-pro" || template === "tech-engineer" ? style.accent : "#111827",
-      ...(template === "classic" ? { textTransform: "uppercase" as const, letterSpacing: 1 } : {}),
+      color: isCreative || isRightLightSidebar ? style.accent : "#111827",
+      ...(canonicalId === "classic-ats-executive" || canonicalId === "dense-analyst-serif" ? { textTransform: "uppercase" as const, letterSpacing: 1 } : {}),
     },
-    contact: { marginTop: 4, fontSize: style.bodySize - 1, color: "#4b5563" },
+    headline: { marginTop: 2, fontSize: bodySize + 0.5, color: "#4b5563" },
+    contactRow: {
+      marginTop: 4,
+      flexDirection: "row" as const,
+      flexWrap: "wrap" as const,
+      gap: 6,
+      ...(centered ? { justifyContent: "center" as const } : {}),
+    },
+    contactItem: { fontSize: bodySize - 1, color: "#374151" },
+    contactLink: { fontSize: bodySize - 1, color: atsMode ? "#111827" : style.accent, textDecoration: "underline" as const },
     heading: {
-      marginTop: 9,
-      marginBottom: 3,
-      fontSize: style.headingSize,
+      marginTop: 10,
+      marginBottom: 4,
+      fontSize: headingSize,
       fontWeight: "bold" as const,
-      color: style.accent,
-      textTransform: "uppercase" as const,
-      letterSpacing: 0.5,
-      ...(template === "classic" ? { borderBottomWidth: 0.5, borderBottomColor: "#9ca3af", paddingBottom: 2 } : {}),
-    },
-    row: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "baseline" as const },
-    title: { fontWeight: "bold" as const, fontSize: style.bodySize + 0.5 },
-    techInline: { color: "#4b5563", fontSize: style.bodySize - 0.5 },
-    meta: { color: "#4b5563", fontSize: style.bodySize - 0.5 },
-    dates: { color: "#6b7280", fontSize: style.bodySize - 1 },
-    entry: { marginBottom: 5 },
-    bulletRow: { flexDirection: "row" as const, marginTop: 1 },
-    bulletMark: { width: 11, color: "#374151" },
-    bulletText: { flex: 1, color: "#374151" },
-    paragraph: { marginTop: 1, color: "#374151" },
-    inlineList: { marginTop: 1, color: "#374151" },
-    link: { color: "#2563eb", fontSize: style.bodySize - 1, marginTop: 1 },
-    /* modern-pro two-column layout */
-    sidebarBody: { flexDirection: "row" as const, alignItems: "flex-start" as const, gap: 10 },
-    mainCol: { flex: 1, minWidth: 0 },
-    sideCol: {
-      width: "33%",
-      backgroundColor: "#eff6ff",
-      borderRadius: 4,
-      padding: 10,
-    },
-    sideHeading: {
-      marginBottom: 3,
-      marginTop: 6,
-      fontSize: style.headingSize - 1.5,
-      fontWeight: "bold" as const,
-      color: style.accent,
+      color: atsMode ? "#111827" : isCreative ? "#ffffff" : style.accent,
+      ...(isCreative
+        ? {
+            backgroundColor: style.accent,
+            paddingHorizontal: 8,
+            paddingVertical: 2,
+            borderRadius: 6,
+            alignSelf: "flex-start" as const,
+          }
+        : {}),
+      ...(isBanner
+        ? { borderLeftWidth: 3, borderLeftColor: style.accent, paddingLeft: 6 }
+        : canonicalId.includes("classic") || isGoldElegant || canonicalId === "dense-analyst-serif" || atsMode
+          ? { borderBottomWidth: 0.75, borderBottomColor: atsMode ? "#111827" : style.accent, paddingBottom: 2 }
+          : {}),
       textTransform: "uppercase" as const,
       letterSpacing: 0.5,
     },
-    sideItem: { color: "#374151", fontSize: style.bodySize - 0.5, marginBottom: 2 },
-    sideList: { color: "#374151", fontSize: style.bodySize - 0.5, marginTop: 1 },
+    row: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "baseline" as const, gap: 6 },
+    splitRow: { flexDirection: "row" as const, gap: 10 },
+    splitLeft: { width: "28%" },
+    splitRight: { flex: 1 },
+    title: { fontWeight: "bold" as const, fontSize: bodySize + 0.5 },
+    techInline: { color: "#4b5563", fontSize: bodySize - 0.5 },
+    meta: { color: "#4b5563", fontSize: bodySize - 0.5 },
+    dates: { color: atsMode ? "#111827" : "#6b7280", fontSize: bodySize - 1 },
+    entry: { marginBottom: 6 },
+    bulletRow: { flexDirection: "row" as const, marginTop: 1.5 },
+    bulletMark: { width: 10, color: atsMode ? "#111827" : style.accent },
+    bulletText: { flex: 1, color: atsMode ? "#111827" : "#374151" },
+    paragraph: { marginTop: 1.5, color: atsMode ? "#111827" : "#374151" },
+    inlineList: { marginTop: 1.5, color: atsMode ? "#111827" : "#374151" },
+    link: { color: atsMode ? "#111827" : style.accent, fontSize: bodySize - 1, marginTop: 1.5, textDecoration: "underline" as const },
+    /* Sidebar templates */
+    sidebarBody: { flexDirection: "row" as const, alignItems: "stretch" as const, minHeight: "100%" },
+    navySideCol: { width: "33%", backgroundColor: style.accent, color: "#ffffff", paddingHorizontal: 16, paddingVertical: 22 },
+    navyMainCol: { flex: 1, paddingHorizontal: 22, paddingVertical: 22, minWidth: 0 },
+    lightMainCol: { width: "68%", paddingHorizontal: 22, paddingVertical: 22, minWidth: 0 },
+    lightSideCol: { width: "32%", backgroundColor: "#F3F4F6", paddingHorizontal: 16, paddingVertical: 22 },
+    navySideHeading: {
+      marginTop: 10,
+      marginBottom: 4,
+      fontSize: headingSize - 1,
+      fontWeight: "bold" as const,
+      color: "#ffffff",
+      borderBottomWidth: 0.5,
+      borderBottomColor: "#94a3b8",
+      paddingBottom: 2,
+      textTransform: "uppercase" as const,
+    },
+    navySideText: { color: "#e2e8f0", fontSize: bodySize - 0.8, marginBottom: 2.5 },
+    navySideLink: { color: "#ffffff", fontSize: bodySize - 0.8, marginBottom: 2.5, textDecoration: "underline" as const },
+    lightSideHeading: {
+      marginTop: 10,
+      marginBottom: 4,
+      fontSize: headingSize - 1,
+      fontWeight: "bold" as const,
+      color: style.accent,
+      borderBottomWidth: 0.75,
+      borderBottomColor: style.accent,
+      paddingBottom: 2,
+      textTransform: "uppercase" as const,
+    },
+    lightSideText: { color: "#374151", fontSize: bodySize - 0.8, marginBottom: 2.5 },
+    lightSideLink: { color: style.accent, fontSize: bodySize - 0.8, marginBottom: 2.5, textDecoration: "underline" as const },
   });
 
-  const hidden = (key: string) => data.hiddenSections?.includes(key) ?? false;
-  const contact = [
-    data.contact.email,
-    data.contact.phone,
-    data.contact.location,
-    data.contact.linkedin,
-    data.contact.github,
-  ].filter(Boolean);
+  const norm = normalizeExportData(data, title);
+  const hidden = (key: string) => norm.hiddenSections.includes(key);
+  const fullName = norm.fullName;
+  const contactItems = norm.contactItems;
 
-  /** Bulleted list from a newline-separated field (hanging indent). */
   const bulletList = (text: string | undefined, keyPrefix: string) =>
     bulletLines(text).map((line, i) =>
       h(View, { key: `${keyPrefix}-b${i}`, style: styles.bulletRow }, [
-        h(Text, { key: "m", style: styles.bulletMark }, "\u2013"),
+        h(Text, { key: "m", style: styles.bulletMark }, "•"),
         h(Text, { key: "t", style: styles.bulletText }, line),
       ]),
     );
 
-  /** Newline-separated field rendered as bullets, or a single paragraph. */
   const richText = (text: string | undefined, keyPrefix: string) => {
     const items = bulletLines(text);
     if (items.length === 0) return null;
-    if (items.length === 1) {
+    if (items.length === 1 && !/^[•●▪◦‣–—*-]\s+/.test((text ?? "").trim())) {
       return h(Text, { key: `${keyPrefix}-p`, style: styles.paragraph }, items[0]);
     }
     return bulletList(items.join("\n"), keyPrefix);
   };
 
-  // ------------------------------------------------------------------
-  // Section builders (single-column variants)
-  // ------------------------------------------------------------------
-  const headerEl = h(View, { key: "header", style: styles.header }, [
-    data.name && data.name.trim()
-      ? h(Text, { key: "name", style: styles.name }, data.name.trim())
-      : null,
-    contact.length > 0 ? h(Text, { key: "contact", style: styles.contact }, contact.join("  \u00b7  ")) : null,
-  ]);
+  type PdfTextStyle = { fontSize?: number; color?: string; textDecoration?: "underline" | "none"; marginBottom?: number };
+  const renderContactItems = (linkStyle: PdfTextStyle, textStyle: PdfTextStyle) =>
+    contactItems.map((item, idx) => {
+      const node = item.href
+        ? h(Link, { key: `c-${idx}`, src: item.href, style: linkStyle }, item.label)
+        : h(Text, { key: `c-${idx}`, style: textStyle }, item.label);
+      return node;
+    });
 
-  const summaryEl = !hidden("summary") && data.summary
-    ? h(View, { key: "summary" }, [
-        h(Text, { key: "h", style: styles.heading }, "Summary"),
-        h(Text, { key: "b", style: styles.paragraph }, data.summary),
-      ])
-    : null;
+  const sectionMap: Record<string, ReactElement | null> = {
+    summary:
+      !hidden("summary") && norm.summary
+        ? h(View, { key: "summary", wrap: false }, [
+            h(Text, { key: "h", style: styles.heading }, "Summary"),
+            h(Text, { key: "b", style: styles.paragraph }, norm.summary),
+          ])
+        : null,
 
-  const skillsEl = !hidden("skills") && data.skills.length > 0
-    ? h(View, { key: "skills" }, [
-        h(Text, { key: "h", style: styles.heading }, "Skills"),
-        h(Text, { key: "l", style: styles.inlineList }, data.skills.join(", ")),
-      ])
-    : null;
+    skills:
+      !hidden("skills") && norm.skills.length > 0
+        ? h(View, { key: "skills", wrap: false }, [
+            h(Text, { key: "h", style: styles.heading }, "Skills"),
+            h(Text, { key: "l", style: styles.inlineList }, norm.skills.join(atsMode ? ", " : " · ")),
+          ])
+        : null,
 
-  const experienceEl = !hidden("experience") && data.experience.length > 0
-    ? h(View, { key: "experience" }, [
-        h(Text, { key: "h", style: styles.heading }, "Experience"),
-        ...data.experience.flatMap((entry, i) => {
-          const achievementLines = bulletLines(entry.achievements);
-          const descriptionLines = bulletLines(entry.description);
-          const descriptionDiffers =
-            descriptionLines.length > 0 &&
-            entry.description?.trim() !== (entry.achievements ?? "").trim();
-          const bullets =
-            achievementLines.length > 0
-              ? entry.achievements
-              : descriptionLines.length > 0
-                ? entry.description
-                : "";
-          const extraParagraph =
-            achievementLines.length > 0 && descriptionDiffers && descriptionLines.length > 1
-              ? h(Text, { key: "extra", style: styles.paragraph }, entry.description)
-              : null;
-          return [
-            h(View, { key: i, style: styles.entry }, [
-              h(View, { key: "row", style: styles.row }, [
-                h(Text, { key: "t", style: styles.title }, entry.title || "Untitled role"),
-                entry.startDate || entry.endDate
-                  ? h(Text, { key: "d", style: styles.dates }, `${entry.startDate} \u2013 ${entry.endDate}`)
+    experience:
+      !hidden("experience") && norm.experience.length > 0
+        ? h(View, { key: "experience" }, [
+            h(Text, { key: "h", style: styles.heading }, "Experience"),
+            ...norm.experience.map((entry, i) => {
+              if (isSplitTimeline) {
+                return h(View, { key: i, style: [styles.entry, styles.splitRow], wrap: false }, [
+                  h(View, { key: "left", style: styles.splitLeft }, [
+                    entry.dates ? h(Text, { key: "d", style: styles.dates }, entry.dates) : null,
+                    entry.company ? h(Text, { key: "c", style: styles.meta }, entry.company) : null,
+                  ]),
+                  h(View, { key: "right", style: styles.splitRight }, [
+                    h(Text, { key: "t", style: styles.title }, entry.title),
+                    ...bulletList(entry.bulletsText, `exp${i}`),
+                    entry.technologies
+                      ? h(Text, { key: "tech", style: styles.meta }, `Technologies: ${entry.technologies}`)
+                      : null,
+                  ]),
+                ]);
+              }
+              return h(View, { key: i, style: styles.entry, wrap: false }, [
+                h(View, { key: "row", style: styles.row }, [
+                  h(Text, { key: "t", style: styles.title }, entry.title),
+                  entry.dates ? h(Text, { key: "d", style: styles.dates }, entry.dates) : null,
+                ]),
+                [entry.company, entry.location].filter(Boolean).length > 0
+                  ? h(Text, { key: "m", style: styles.meta }, [entry.company, entry.location].filter(Boolean).join(" · "))
                   : null,
+                ...bulletList(entry.bulletsText, `exp${i}`),
+                entry.technologies
+                  ? h(Text, { key: "t2", style: styles.meta }, `Technologies: ${entry.technologies}`)
+                  : null,
+              ]);
+            }),
+          ])
+        : null,
+
+    education:
+      !hidden("education") && norm.education.length > 0
+        ? h(View, { key: "education" }, [
+            h(Text, { key: "h", style: styles.heading }, "Education"),
+            ...norm.education.map((entry, i) =>
+              h(View, { key: i, style: styles.entry, wrap: false }, [
+                h(View, { key: "row", style: styles.row }, [
+                  h(Text, { key: "t", style: styles.title }, entry.degree),
+                  entry.dates ? h(Text, { key: "d", style: styles.dates }, entry.dates) : null,
+                ]),
+                [entry.institution, entry.location].filter(Boolean).length > 0
+                  ? h(Text, { key: "m", style: styles.meta }, [entry.institution, entry.location].filter(Boolean).join(" · "))
+                  : null,
+                richText(entry.description, `edu${i}`),
               ]),
-              [entry.company, entry.location].filter(Boolean).length > 0
-                ? h(Text, { key: "m", style: styles.meta }, [entry.company, entry.location].filter(Boolean).join(" \u00b7 "))
-                : null,
-              bulletList(bullets, `exp${i}`),
-              extraParagraph,
-              entry.technologies
-                ? h(Text, { key: "t2", style: styles.meta }, `Technologies: ${entry.technologies}`)
-                : null,
-            ]),
-          ];
-        }),
-      ])
-    : null;
-
-  const educationEl = !hidden("education") && data.education.length > 0
-    ? h(View, { key: "education" }, [
-        h(Text, { key: "h", style: styles.heading }, "Education"),
-        ...data.education.map((entry, i) =>
-          h(View, { key: i, style: styles.entry }, [
-            h(View, { key: "row", style: styles.row }, [
-              h(Text, { key: "t", style: styles.title }, entry.degree || "Untitled degree"),
-              entry.startDate || entry.endDate
-                ? h(Text, { key: "d", style: styles.dates }, `${entry.startDate} \u2013 ${entry.endDate}`)
-                : null,
-            ]),
-            entry.institution ? h(Text, { key: "m", style: styles.meta }, entry.institution) : null,
-            richText(entry.description, `edu${i}`),
-          ]),
-        ),
-      ])
-    : null;
-
-  const projectsEl = !hidden("projects") && data.projects.length > 0
-    ? h(View, { key: "projects" }, [
-        h(Text, { key: "h", style: styles.heading }, "Projects"),
-        ...data.projects.map((entry, i) =>
-          h(View, { key: i, style: styles.entry }, [
-            h(View, { key: "row", style: styles.row }, [
-              h(Text, { key: "t", style: styles.title }, entry.name || "Untitled project"),
-              entry.technologies
-                ? h(Text, { key: "tech", style: styles.techInline }, ` | ${entry.technologies}`)
-                : null,
-            ]),
-            richText(entry.description, `proj${i}`),
-            [entry.link, entry.liveDemo].filter(Boolean).map((link) =>
-              h(Text, { key: link, style: styles.link }, link),
             ),
-          ]),
-        ),
-      ])
-    : null;
+          ])
+        : null,
 
-  const certificationsEl = !hidden("certifications") && data.certifications.length > 0
-    ? h(View, { key: "certifications" }, [
-        h(Text, { key: "h", style: styles.heading }, "Certifications"),
-        h(Text, { key: "l", style: styles.inlineList }, data.certifications.join(", ")),
-      ])
-    : null;
+    projects:
+      !hidden("projects") && norm.projects.length > 0
+        ? h(View, { key: "projects" }, [
+            h(Text, { key: "h", style: styles.heading }, "Projects"),
+            ...norm.projects.map((entry, i) =>
+              h(View, { key: i, style: styles.entry, wrap: false }, [
+                h(Text, { key: "t", style: styles.title }, [
+                  entry.name,
+                  entry.technologies ? ` | ${entry.technologies}` : "",
+                ].join("")),
+                richText(entry.description, `proj${i}`),
+                ...entry.links.map((lk, lIdx) =>
+                  h(Link, { key: `pl-${lIdx}`, src: normalizeExportUrl(lk.url), style: styles.link }, `${lk.label}: ${lk.url}`),
+                ),
+              ]),
+            ),
+          ])
+        : null,
 
-  const languagesEl = !hidden("languages") && data.languages.length > 0
-    ? h(View, { key: "languages" }, [
-        h(Text, { key: "h", style: styles.heading }, "Languages"),
-        h(Text, { key: "l", style: styles.inlineList }, data.languages.join(", ")),
-      ])
-    : null;
+    certifications:
+      !hidden("certifications") && norm.certifications.length > 0
+        ? h(View, { key: "certifications", wrap: false }, [
+            h(Text, { key: "h", style: styles.heading }, "Certifications"),
+            ...norm.certifications.map((c, idx) =>
+              h(View, { key: `cert-${idx}`, style: styles.bulletRow }, [
+                h(Text, { key: "m", style: styles.bulletMark }, "•"),
+                h(Text, { key: "t", style: styles.bulletText }, c),
+              ]),
+            ),
+          ])
+        : null,
 
-  const awardsEl = !hidden("awards") && data.awards.length > 0
-    ? h(View, { key: "awards" }, [
-        h(Text, { key: "h", style: styles.heading }, "Awards"),
-        h(Text, { key: "l", style: styles.inlineList }, data.awards.join(", ")),
-      ])
-    : null;
+    languages:
+      !hidden("languages") && norm.languages.length > 0
+        ? h(View, { key: "languages", wrap: false }, [
+            h(Text, { key: "h", style: styles.heading }, "Languages"),
+            h(Text, { key: "l", style: styles.inlineList }, norm.languages.join(" · ")),
+          ])
+        : null,
 
-  const customEls = (data.customSections ?? []).map((section, i) =>
-    section.title || section.content
-      ? h(View, { key: `custom-${i}` }, [
-          h(Text, { key: "h", style: styles.heading }, section.title || "Custom"),
-          h(Text, { key: "b", style: styles.paragraph }, section.content),
-        ])
-      : null,
-  );
+    awards:
+      !hidden("awards") && norm.awards.length > 0
+        ? h(View, { key: "awards", wrap: false }, [
+            h(Text, { key: "h", style: styles.heading }, "Honors & Awards"),
+            ...norm.awards.map((a, idx) =>
+              h(View, { key: `aw-${idx}`, style: styles.bulletRow }, [
+                h(Text, { key: "m", style: styles.bulletMark }, "•"),
+                h(Text, { key: "t", style: styles.bulletText }, a),
+              ]),
+            ),
+          ])
+        : null,
 
-  // ------------------------------------------------------------------
-  // Sidebar variants (modern-pro): compact headings, stacked items
-  // ------------------------------------------------------------------
-  const skillsSideEl = !hidden("skills") && data.skills.length > 0
-    ? h(View, { key: "skills" }, [
-        h(Text, { key: "h", style: styles.sideHeading }, "Skills"),
-        ...data.skills.map((skill, i) => h(Text, { key: i, style: styles.sideItem }, skill)),
-      ])
-    : null;
+    coursework:
+      !hidden("coursework") && norm.coursework.length > 0
+        ? h(View, { key: "coursework", wrap: false }, [
+            h(Text, { key: "h", style: styles.heading }, "Relevant Coursework"),
+            h(Text, { key: "l", style: styles.inlineList }, norm.coursework.join(", ")),
+          ])
+        : null,
 
-  const certificationsSideEl = !hidden("certifications") && data.certifications.length > 0
-    ? h(View, { key: "certifications" }, [
-        h(Text, { key: "h", style: styles.sideHeading }, "Certifications"),
-        h(Text, { key: "l", style: styles.sideList }, data.certifications.join(", ")),
-      ])
-    : null;
+    customSections:
+      !hidden("customSections") && norm.customSections.length > 0
+        ? h(View, { key: "customSections" }, [
+            ...norm.customSections.map((section, i) =>
+              h(View, { key: `custom-${i}`, wrap: false }, [
+                h(Text, { key: "h", style: styles.heading }, section.title),
+                richText(section.content, `cs-${i}`),
+              ]),
+            ),
+          ])
+        : null,
 
-  const languagesSideEl = !hidden("languages") && data.languages.length > 0
-    ? h(View, { key: "languages" }, [
-        h(Text, { key: "h", style: styles.sideHeading }, "Languages"),
-        h(Text, { key: "l", style: styles.sideList }, data.languages.join(", ")),
-      ])
-    : null;
+    references:
+      !hidden("references") && norm.references.length > 0
+        ? h(View, { key: "references", wrap: false }, [
+            h(Text, { key: "h", style: styles.heading }, "References"),
+            ...norm.references.map((ref, idx) =>
+              h(View, { key: `ref-${idx}`, style: styles.entry }, [
+                h(Text, { key: "rn", style: styles.title }, ref.name),
+                ref.role ? h(Text, { key: "rr", style: styles.meta }, ref.role) : null,
+                ref.contact ? h(Text, { key: "rc", style: styles.meta }, ref.contact) : null,
+              ]),
+            ),
+          ])
+        : null,
+  };
 
-  const awardsSideEl = !hidden("awards") && data.awards.length > 0
-    ? h(View, { key: "awards" }, [
-        h(Text, { key: "h", style: styles.sideHeading }, "Awards"),
-        h(Text, { key: "l", style: styles.sideList }, data.awards.join(", ")),
-      ])
-    : null;
+  const orderedKeys = norm.sectionOrder;
+  const orderedElements = orderedKeys.map((k) => sectionMap[k]).filter((el): el is ReactElement => el !== null);
 
-  const mainEls: Array<ReactElement | null> = [summaryEl, experienceEl, educationEl, projectsEl, ...customEls];
-  const mainSideEls: Array<ReactElement | null> = [skillsEl, certificationsEl, languagesEl, awardsEl];
-  const sideEls: Array<ReactElement | null> = [skillsSideEl, certificationsSideEl, languagesSideEl, awardsSideEl];
+  const compact = <T,>(arr: Array<T | null | false | undefined>): T[] =>
+    arr.filter((el): el is T => Boolean(el));
 
-  // ------------------------------------------------------------------
-  // Compose: sidebar layout or plain single column
-  // ------------------------------------------------------------------
-  const children: ReactElement[] = [headerEl];
-  if (isSidebar && sideEls.some((el) => el !== null)) {
-    children.push(
-      h(View, { key: "body", style: styles.sidebarBody }, [
-        h(View, { key: "main", style: styles.mainCol }, mainEls.filter((el): el is ReactElement => el !== null)),
-        h(View, { key: "side", style: styles.sideCol }, sideEls.filter((el): el is ReactElement => el !== null)),
+  let pageChildren: ReactElement[];
+
+  if (isLeftNavySidebar) {
+    const mainKeys = orderedKeys.filter((k) => !["skills", "languages"].includes(k));
+    const leftSideEls = compact<ReactElement>([
+      h(Text, { key: "name", style: { fontSize: headingSize + 5, fontWeight: "bold", color: "#ffffff" } }, fullName),
+      norm.headline ? h(Text, { key: "ttl", style: { fontSize: bodySize - 0.5, color: "#cbd5e1", marginTop: 2 } }, norm.headline) : null,
+      h(Text, { key: "ch", style: styles.navySideHeading }, "Contact"),
+      ...renderContactItems(styles.navySideLink, styles.navySideText),
+      !hidden("skills") && norm.skills.length > 0
+        ? h(View, { key: "sk" }, [
+            h(Text, { key: "sh", style: styles.navySideHeading }, "Skills"),
+            ...norm.skills.map((s, i) => h(Text, { key: i, style: styles.navySideText }, `• ${s}`)),
+          ])
+        : null,
+      !hidden("languages") && norm.languages.length > 0
+        ? h(View, { key: "lg" }, [
+            h(Text, { key: "lh", style: styles.navySideHeading }, "Languages"),
+            h(Text, { key: "lt", style: styles.navySideText }, norm.languages.join(" · ")),
+          ])
+        : null,
+    ]);
+    pageChildren = [
+      h(View, { key: "sidebarLayout", style: styles.sidebarBody }, [
+        h(View, { key: "left", style: styles.navySideCol }, leftSideEls),
+        h(View, { key: "main", style: styles.navyMainCol }, compact(mainKeys.map((k) => sectionMap[k]))),
       ]),
-    );
+    ];
+  } else if (isRightLightSidebar) {
+    const mainKeys = orderedKeys.filter((k) => !["skills", "education", "certifications", "languages"].includes(k));
+    const mainColEls = compact<ReactElement>([
+      h(Text, { key: "name", style: styles.name }, fullName),
+      norm.headline ? h(Text, { key: "ttl", style: [styles.headline, { color: style.accent }] }, norm.headline) : null,
+      ...compact(mainKeys.map((k) => sectionMap[k])),
+    ]);
+    const rightSideEls = compact<ReactElement>([
+      h(Text, { key: "ch", style: styles.lightSideHeading }, "Contact"),
+      ...renderContactItems(styles.lightSideLink, styles.lightSideText),
+      !hidden("skills") && norm.skills.length > 0
+        ? h(View, { key: "sk" }, [
+            h(Text, { key: "sh", style: styles.lightSideHeading }, "Skills"),
+            h(Text, { key: "st", style: styles.lightSideText }, norm.skills.join(" · ")),
+          ])
+        : null,
+      !hidden("education") && norm.education.length > 0
+        ? h(View, { key: "ed" }, [
+            h(Text, { key: "eh", style: styles.lightSideHeading }, "Education"),
+            ...norm.education.map((edu, i) =>
+              h(
+                View,
+                { key: i, style: { marginBottom: 4 } },
+                compact([
+                  h(Text, { key: "d", style: { fontWeight: "bold", fontSize: bodySize - 0.5 } }, edu.degree),
+                  edu.institution ? h(Text, { key: "in", style: styles.lightSideText }, edu.institution) : null,
+                  edu.dates ? h(Text, { key: "dt", style: styles.dates }, edu.dates) : null,
+                ]),
+              ),
+            ),
+          ])
+        : null,
+      !hidden("certifications") && norm.certifications.length > 0
+        ? h(View, { key: "ct" }, [
+            h(Text, { key: "cth", style: styles.lightSideHeading }, "Certifications"),
+            ...norm.certifications.map((c, i) => h(Text, { key: i, style: styles.lightSideText }, `• ${c}`)),
+          ])
+        : null,
+      !hidden("languages") && norm.languages.length > 0
+        ? h(View, { key: "lg" }, [
+            h(Text, { key: "lh", style: styles.lightSideHeading }, "Languages"),
+            h(Text, { key: "lt", style: styles.lightSideText }, norm.languages.join(" · ")),
+          ])
+        : null,
+    ]);
+    pageChildren = [
+      h(View, { key: "sidebarLayout", style: styles.sidebarBody }, [
+        h(View, { key: "main", style: styles.lightMainCol }, mainColEls),
+        h(View, { key: "side", style: styles.lightSideCol }, rightSideEls),
+      ]),
+    ];
+  } else if (isBanner) {
+    const bannerEls = compact<ReactElement>([
+      h(Text, { key: "name", style: styles.bannerName }, fullName),
+      norm.headline ? h(Text, { key: "ttl", style: styles.bannerTitle }, norm.headline) : null,
+      contactItems.length > 0
+        ? h(View, { key: "contact", style: styles.bannerContactRow }, renderContactItems(styles.bannerContactText, styles.bannerContactText))
+        : null,
+    ]);
+    pageChildren = [
+      h(View, { key: "banner", style: styles.bannerHeader }, bannerEls),
+      h(View, { key: "body", style: styles.bodyWrap }, orderedElements),
+    ];
   } else {
-    children.push(
-      ...mainEls.filter((el): el is ReactElement => el !== null),
-      ...mainSideEls.filter((el): el is ReactElement => el !== null),
-    );
+    const headerEls = compact<ReactElement>([
+      h(Text, { key: "name", style: styles.name }, fullName),
+      norm.headline ? h(Text, { key: "ttl", style: styles.headline }, norm.headline) : null,
+      contactItems.length > 0
+        ? h(View, { key: "contact", style: styles.contactRow }, renderContactItems(styles.contactLink, styles.contactItem))
+        : null,
+    ]);
+    const headerEl = h(View, { key: "header", style: styles.header }, headerEls);
+    pageChildren = [headerEl, ...orderedElements];
   }
 
   return h(
     Document,
-    { title: `${title || data.name?.trim() || "resume"} \u2014 ${template}`, author: "AI Resume Builder" },
-    h(Page, { size: "A4", style: styles.page }, children),
+    { title: `${fullName} — ${atsMode ? "ATS Clean" : canonicalId}`, author: "AI Resume Builder" },
+    h(Page, { size: "A4", style: styles.page }, pageChildren),
   );
 }

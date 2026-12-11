@@ -43,6 +43,14 @@
   position: relative;
   text-align: left;
   margin: 0 auto;
+  overflow-wrap: break-word;
+}
+
+.resume-a4-page a,
+.resume-a4-page p,
+.resume-a4-page li {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* Print page setup */
@@ -193,18 +201,30 @@
     print-color-adjust: exact !important;
   }
 
-  .resume-single-col {
+  .resume-single-col,
+  .resume-custom-container .resume-a4-page.resume-single-col {
     padding: 0 !important;
   }
 
-  .resume-full-bleed {
+  .resume-full-bleed,
+  .resume-custom-container .resume-a4-page.resume-full-bleed {
     padding: 0 !important;
   }
 
-  .break-inside-avoid,
-  .break-inside-avoid-page {
+  .break-inside-avoid {
     break-inside: avoid !important;
     page-break-inside: avoid !important;
+  }
+
+  .break-inside-avoid-page {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  .resume-a4-page h2,
+  .resume-a4-page .section-title {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
   }
 
   * {
@@ -234,6 +254,10 @@
   padding-top: var(--rc-margin-y, 12mm) !important;
   padding-bottom: var(--rc-margin-y, 12mm) !important;
   transition: all 0.15s ease-out;
+}
+
+.resume-custom-container .resume-a4-page.resume-full-bleed {
+  padding: 0 !important;
 }
 
 /* Force body font on all elements inside resume page */
@@ -291,6 +315,10 @@
   font-size: var(--rc-heading-size, 15.5pt) !important;
   text-transform: var(--rc-heading-transform, uppercase) !important;
   color: var(--rc-heading-color, inherit) !important;
+}
+.resume-custom-container .resume-sidebar h2.text-white {
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
 }
 
 /* Heading Style 1: Line */

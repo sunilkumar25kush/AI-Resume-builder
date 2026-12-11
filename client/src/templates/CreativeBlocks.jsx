@@ -11,7 +11,7 @@ import { BulletList, DateRange, RichText, ContactItem, HeaderContactRow } from "
  */
 export function CreativeBlocks({ data, theme = {} }) {
   const resume = normalizeResume(data);
-  const { personal, summary, experience, education, projects, skills, certifications, languages } = resume;
+  const { personal, summary, experience, education, projects, skills, certifications, languages, awards, customSections } = resume;
 
   const purple = theme.accentColor || "#7C3AED";
   const fontSizeBase = theme.fontSize || "14px";
@@ -269,6 +269,36 @@ export function CreativeBlocks({ data, theme = {} }) {
           )}
         </div>
       )}
+
+      {/* Honors & Awards */}
+      {awards && awards.length > 0 && (
+        <section className="mt-5 break-inside-avoid pl-1">
+          <div className="mb-2">
+            <span
+              className="inline-block rounded-full px-3 py-0.5 text-[11.5px] font-bold uppercase tracking-wider text-white shadow-xs"
+              style={{ backgroundColor: purple }}
+            >
+              Honors &amp; Awards
+            </span>
+          </div>
+          <BulletList bullets={awards} bulletStyle="dot" bulletColor={purple} itemClassName="text-[12.5px] text-neutral-700" />
+        </section>
+      )}
+
+      {/* Custom Sections */}
+      {customSections && customSections.map((sec, idx) => (
+        <section key={idx} className="mt-5 break-inside-avoid pl-1">
+          <div className="mb-2">
+            <span
+              className="inline-block rounded-full px-3 py-0.5 text-[11.5px] font-bold uppercase tracking-wider text-white shadow-xs"
+              style={{ backgroundColor: purple }}
+            >
+              {sec.title}
+            </span>
+          </div>
+          <p className="text-[12.5px] text-neutral-700 whitespace-pre-line leading-relaxed">{sec.content}</p>
+        </section>
+      ))}
     </div>
   );
 }

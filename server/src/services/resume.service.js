@@ -4,14 +4,16 @@ import { fileURLToPath } from "node:url";
 
 import { Resume } from "../models/Resume.js";
 import User from "../models/User.js";
+import { REQUIRE_AUTH } from "../constants/index.js";
+import { resolveGuestUser } from "../middlewares/auth.js";
 import { ApiError } from "../utils/ApiError.js";
 import { validateMagicBytes, RESUME_MIME } from "../middlewares/upload.js";
-import { extractText, normalizeResumeText } from "./resumeParser.js";
-import { createSnapshot } from "./versions.service.js";
+import { parseResumeDocument } from "./resumeParser.js";
+import { createSnapshot, ensureInitialSnapshot } from "./versions.service.js";
 import { renderResumePdf, verifyPrintToken } from "./pdfExport.service.js";
 import { verifyToken } from "../utils/token.js";
 
-const UPLOADS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..", "uploads");
+const UPLOADS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..", "uploads");
 
 /** Parse an uploaded file, storing the result in a Resume document. */
 export async function createResume({ userId, file }) {
@@ -20,30 +22,43 @@ export async function createResume({ userId, file }) {
   // Second gate: validate actual file magic bytes (client may spoof Content-Type).
   await validateMagicBytes(file, RESUME_MIME, "Only PDF or DOCX files are allowed");
 
-  let parsedData;
+  let parsedResult;
   let parseError = "";
 
   try {
     const fileBuffer = await fs.promises.readFile(file.path);
-    const text = await extractText(fileBuffer, file.mimetype);
-    parsedData = normalizeResumeText(text);
+    parsedResult = await parseResumeDocument(fileBuffer, file.mimetype);
   } catch (error) {
-    parseError = error.code === "UNREADABLE" ? error.message : "Could not parse this file — it may be corrupted or scanned (no selectable text)";
+    parseError =
+      error.code === "UNREADABLE"
+        ? error.message
+        : "Could not parse this file — it may be corrupted, password-protected, or scanned without selectable text";
   }
 
-  if (!parsedData) {
-    fs.unlink(file.path, () => {});
+  if (!parsedResult?.parsedData) {
+    fs.unlink(file.path, () => { });
     throw ApiError.badRequest(parseError);
   }
 
-  return Resume.create({
+  const created = await Resume.create({
     user: userId,
     fileName: file.originalname,
     fileType: file.mimetype,
     fileSize: file.size,
     filePath: path.relative(UPLOADS_ROOT, file.path),
-    parsedData,
+    parseWarnings: parsedResult.parseWarnings ?? [],
+    parseMeta: parsedResult.parseMeta ?? null,
+    parsedData: parsedResult.parsedData,
   });
+
+  const safeResume = created.toObject();
+  delete safeResume.filePath;
+  delete safeResume.__v;
+  await createSnapshot(userId, created._id, safeResume, {
+    source: "initial",
+    note: "Initial imported resume",
+  }).catch(() => { });
+  return safeResume;
 }
 
 export async function listResumes(userId, { page = 1, limit = 20 } = {}) {
@@ -118,7 +133,7 @@ export async function createBlankResume(userId, template, user) {
       "customSections",
     ],
   };
-  return Resume.create({
+  const createdBlank = await Resume.create({
     user: userId,
     fileName: "untitled-resume.pdf",
     fileType: "application/pdf",
@@ -127,6 +142,11 @@ export async function createBlankResume(userId, template, user) {
     parsedData,
     template: template ?? "classic",
   });
+  await createSnapshot(userId, createdBlank._id, createdBlank, {
+    source: "initial",
+    note: "Initial blank resume",
+  }).catch(() => { });
+  return createdBlank;
 }
 
 export async function getResume(userId, resumeId) {
@@ -136,6 +156,10 @@ export async function getResume(userId, resumeId) {
 }
 
 export async function updateResume(userId, resumeId, update) {
+  const beforeUpdate = await Resume.findOne({ _id: resumeId, user: userId }).lean();
+  if (!beforeUpdate) throw new ApiError(404, "Resume not found");
+  await ensureInitialSnapshot(userId, resumeId, beforeUpdate);
+
   // $set with dotted paths so partial parsedData patches never wipe
   // the sibling sections (nested object assignment would replace them).
   const set = {};
@@ -150,7 +174,10 @@ export async function updateResume(userId, resumeId, update) {
     .lean();
   if (!resume) throw new ApiError(404, "Resume not found");
   // Snapshot the saved state (post-update) — no-op saves are deduped.
-  await createSnapshot(userId, resumeId, resume);
+  await createSnapshot(userId, resumeId, resume, {
+    source: update.versionSource || "manual",
+    note: update.versionNote || "",
+  });
   return resume;
 }
 
@@ -158,13 +185,13 @@ export async function deleteResume(userId, resumeId) {
   const resume = await Resume.findOneAndDelete({ _id: resumeId, user: userId });
   if (!resume) throw new ApiError(404, "Resume not found");
   if (resume.filePath) {
-    fs.unlink(path.join(UPLOADS_ROOT, resume.filePath), () => {});
+    fs.unlink(path.join(UPLOADS_ROOT, resume.filePath), () => { });
   }
   return { id: resumeId };
 }
 
-export async function exportPdf(userId, resumeId, { density, theme }) {
-  return renderResumePdf(userId, resumeId, { density, theme });
+export async function exportPdf(userId, resumeId, { density, theme, atsMode = false }) {
+  return renderResumePdf(userId, resumeId, { density, theme, atsMode });
 }
 
 export async function getPrintData(req) {
@@ -177,11 +204,28 @@ export async function getPrintData(req) {
   } else {
     const bearer = req.headers.authorization?.replace(/^Bearer\s+/i, "");
     const sessionToken = req.cookies?.token || bearer;
-    if (!sessionToken) throw ApiError.unauthorized("Authentication required");
-    const payload = verifyToken(sessionToken);
-    const user = await User.findById(payload.sub);
-    if (!user || !user.isActive) throw ApiError.unauthorized("Account unavailable");
-    userId = user._id;
+    if (!sessionToken) {
+      if (!REQUIRE_AUTH) {
+        const guest = await resolveGuestUser();
+        userId = guest._id;
+      } else {
+        throw ApiError.unauthorized("Authentication required");
+      }
+    } else {
+      try {
+        const payload = verifyToken(sessionToken);
+        const user = await User.findById(payload.sub);
+        if (!user || !user.isActive) throw ApiError.unauthorized("Account unavailable");
+        userId = user._id;
+      } catch (err) {
+        if (!REQUIRE_AUTH) {
+          const guest = await resolveGuestUser();
+          userId = guest._id;
+        } else {
+          throw err;
+        }
+      }
+    }
   }
 
   const resume = await Resume.findById(resumeId).select("-filePath -__v").lean();

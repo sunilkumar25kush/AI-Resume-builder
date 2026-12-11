@@ -25,7 +25,17 @@ export const resumesApi = {
     return res.data.data.resume;
   },
 
-  async update(id: string, update: { parsedData?: Partial<ParsedResumeData>; template?: ResumeTemplate; fileName?: string; customization?: ResumeCustomization }): Promise<Resume> {
+  async update(
+    id: string,
+    update: {
+      parsedData?: Partial<ParsedResumeData>;
+      template?: ResumeTemplate;
+      fileName?: string;
+      customization?: ResumeCustomization;
+      versionSource?: "initial" | "manual" | "ai-optimization" | "ai-assist" | "restore";
+      versionNote?: string;
+    },
+  ): Promise<Resume> {
     const res = await apiClient.patch<ApiEnvelope<{ resume: Resume }>>(`/resumes/${id}`, update);
     return res.data.data.resume;
   },
@@ -57,11 +67,17 @@ export const resumesApi = {
   },
 
   /** Server-side Puppeteer PDF export matching the live React preview exactly */
-  async exportPdf(id: string, density?: string, theme?: { accentColor?: string; fontSize?: string }): Promise<Blob> {
+  async exportPdf(
+    id: string,
+    density?: string,
+    theme?: { accentColor?: string; fontSize?: string },
+    atsMode = false,
+  ): Promise<Blob> {
     const res = await apiClient.get(`/resumes/${id}/pdf`, {
       params: {
         density,
         theme: theme ? JSON.stringify(theme) : undefined,
+        ...(atsMode ? { atsMode: "true" } : {}),
       },
       responseType: "blob",
     });

@@ -10,7 +10,7 @@ import { BulletList, DateRange, RichText, HeaderContactRow } from "./primitives"
  */
 export function ElegantSerifGold({ data, theme = {} }) {
   const resume = normalizeResume(data);
-  const { personal, summary, experience, education, projects, skills, certifications, languages } = resume;
+  const { personal, summary, experience, education, projects, skills, certifications, languages, awards, customSections } = resume;
 
   const gold = theme.accentColor || "#B08D57";
   const fontSizeBase = theme.fontSize || "14px";
@@ -264,6 +264,34 @@ export function ElegantSerifGold({ data, theme = {} }) {
           </div>
         </section>
       )}
+
+      {/* Honors & Awards */}
+      {awards && awards.length > 0 && (
+        <section className="break-inside-avoid pt-4">
+          <div className="flex items-center justify-center gap-3 mb-2.5">
+            <span className="h-[1px] w-12" style={{ backgroundColor: gold }} />
+            <h2 className="text-[13px] font-semibold uppercase tracking-[0.25em]" style={{ color: gold }}>
+              Honors &amp; Awards
+            </h2>
+            <span className="h-[1px] w-12" style={{ backgroundColor: gold }} />
+          </div>
+          <BulletList bullets={awards} bulletStyle="dot" bulletColor={gold} itemClassName="text-[12.5px] text-neutral-700" />
+        </section>
+      )}
+
+      {/* Custom Sections */}
+      {customSections && customSections.map((sec, idx) => (
+        <section key={idx} className="break-inside-avoid pt-4">
+          <div className="flex items-center justify-center gap-3 mb-2.5">
+            <span className="h-[1px] w-12" style={{ backgroundColor: gold }} />
+            <h2 className="text-[13px] font-semibold uppercase tracking-[0.25em]" style={{ color: gold }}>
+              {sec.title}
+            </h2>
+            <span className="h-[1px] w-12" style={{ backgroundColor: gold }} />
+          </div>
+          <p className="text-[12.5px] text-neutral-700 whitespace-pre-line leading-relaxed">{sec.content}</p>
+        </section>
+      ))}
     </div>
   );
 }

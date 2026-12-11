@@ -11,7 +11,7 @@ import { BulletList, DateRange, RichText, ContactItem } from "./primitives";
  */
 export function RightSidebarLight({ data, theme = {} }) {
   const resume = normalizeResume(data);
-  const { personal, summary, experience, education, projects, skills, certifications, languages, references } = resume;
+  const { personal, summary, experience, education, projects, skills, certifications, languages, awards, customSections, references } = resume;
 
   const indigo = theme.accentColor || "#4F46E5";
   const fontSizeBase = theme.fontSize || "14px";
@@ -134,6 +134,32 @@ export function RightSidebarLight({ data, theme = {} }) {
             </div>
           </section>
         )}
+
+        {/* Honors & Awards */}
+        {awards && awards.length > 0 && (
+          <section className="break-inside-avoid">
+            <h2
+              className="text-[13.5px] font-bold uppercase tracking-wider pb-1 mb-2"
+              style={{ color: indigo, borderBottom: `2px solid ${indigo}` }}
+            >
+              Honors &amp; Awards
+            </h2>
+            <BulletList bullets={awards} bulletStyle="dot" bulletColor={indigo} itemClassName="text-[13px] text-neutral-700" />
+          </section>
+        )}
+
+        {/* Custom Sections */}
+        {customSections && customSections.map((sec, idx) => (
+          <section key={idx} className="break-inside-avoid">
+            <h2
+              className="text-[13.5px] font-bold uppercase tracking-wider pb-1 mb-2"
+              style={{ color: indigo, borderBottom: `2px solid ${indigo}` }}
+            >
+              {sec.title}
+            </h2>
+            <p className="text-[13px] text-neutral-700 whitespace-pre-line leading-relaxed">{sec.content}</p>
+          </section>
+        ))}
 
         {/* References (if present) */}
         {references.length > 0 && (

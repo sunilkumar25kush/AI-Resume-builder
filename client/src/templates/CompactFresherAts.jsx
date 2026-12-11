@@ -227,6 +227,9 @@ export function CompactFresherAts({ data, theme = {} }) {
         <h1 className="text-[24pt] font-bold uppercase tracking-tight text-black leading-none">
           {personal.fullName}
         </h1>
+        {personal.title && (
+          <p className="text-[10pt] font-medium text-black/85 mt-1">{personal.title}</p>
+        )}
 
         <HeaderContactRow
           personal={personal}

@@ -11,6 +11,7 @@ export default function PrintResumePage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
   const densityParam = searchParams.get("density") || "density-1";
+  const atsMode = searchParams.get("atsMode") === "true";
   const autoPrint = searchParams.get("autoPrint") === "true";
 
   const [resume, setResume] = useState<Resume | null>(null);
@@ -86,21 +87,37 @@ export default function PrintResumePage() {
     );
   }
 
-  const templateDef = getTemplateById(resume.template);
+  const effectiveTemplate = atsMode ? "classic-ats-executive" : resume.template;
+  const templateDef = getTemplateById(effectiveTemplate);
   const TemplateComponent = templateDef.component;
+  const effectiveCustomization = atsMode
+    ? {
+      ...(resume.customization ?? {}),
+      showPhoto: false,
+      accentColor: "#000000",
+      headerLayout: "center" as const,
+    }
+    : resume.customization;
+
   const mergedTheme = {
     ...templateDef.defaultTheme,
-    accentColor: resume.customization?.accentColor || theme.accentColor || templateDef.defaultTheme.accentColor,
-    fontSize: resume.customization?.fontSize || theme.fontSize || templateDef.defaultTheme.fontSize,
-    ...theme,
+    accentColor: atsMode
+      ? "#000000"
+      : effectiveCustomization?.accentColor || theme.accentColor || templateDef.defaultTheme.accentColor,
+    fontSize:
+      effectiveCustomization?.baseFontSize ||
+      effectiveCustomization?.fontSize ||
+      theme.fontSize ||
+      templateDef.defaultTheme.fontSize,
+    ...(atsMode ? {} : theme),
   };
 
-  const customCssVariables = getCustomizationCssVariables(resume.customization, mergedTheme.accentColor);
+  const customCssVariables = getCustomizationCssVariables(effectiveCustomization, mergedTheme.accentColor);
 
   return (
     <div
       id="print-root"
-      className={`resume-print-canvas ${densityParam} resume-custom-container ${getCustomizationClassNames(resume.customization)}`}
+      className={`resume-print-canvas ${atsMode ? "density-1" : densityParam} resume-custom-container ${getCustomizationClassNames(effectiveCustomization)}`}
       style={{
         width: "210mm",
         margin: "0 auto",
@@ -110,7 +127,7 @@ export default function PrintResumePage() {
         ...customCssVariables,
       }}
     >
-      <TemplateComponent data={resume.parsedData} theme={mergedTheme} customization={resume.customization} />
+      <TemplateComponent data={resume.parsedData} theme={mergedTheme} customization={effectiveCustomization} />
 
       {/* Puppeteer wait marker: rendered when fonts and data are completely loaded */}
       {fontsLoaded && <div id="print-ready" style={{ display: "none" }} data-status="ready" />}

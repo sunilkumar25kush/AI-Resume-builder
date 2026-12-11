@@ -25,6 +25,19 @@ export async function getBrowser() {
 
     if (process.env.PUPPETEER_EXECUTABLE_PATH && existsSync(process.env.PUPPETEER_EXECUTABLE_PATH)) {
       launchOptions.executablePath = process.env.PUPPETEER_EXECUTABLE_PATH;
+    } else if (process.platform === "win32") {
+      const winCandidates = [
+        `${process.env.PROGRAMFILES || "C:\\Program Files"}\\Google\\Chrome\\Application\\chrome.exe`,
+        `${process.env["PROGRAMFILES(X86)"] || "C:\\Program Files (x86)"}\\Google\\Chrome\\Application\\chrome.exe`,
+        `${process.env.LOCALAPPDATA || ""}\\Google\\Chrome\\Application\\chrome.exe`,
+        `${process.env["PROGRAMFILES(X86)"] || "C:\\Program Files (x86)"}\\Microsoft\\Edge\\Application\\msedge.exe`,
+      ];
+      for (const candidate of winCandidates) {
+        if (candidate && existsSync(candidate)) {
+          launchOptions.executablePath = candidate;
+          break;
+        }
+      }
     } else {
       // In containerized Linux environments (Render/Docker), if system chromium is installed, use it
       const linuxCandidates = [
@@ -73,7 +86,7 @@ export function verifyPrintToken(token, resumeId) {
  * Render the resume directly via Puppeteer visiting the /print/:id route.
  * Guarantees 100% visual fidelity matching the live preview.
  */
-export async function renderResumePdf(userId, resumeId, { density = "density-1", theme = {} } = {}) {
+export async function renderResumePdf(userId, resumeId, { density = "density-1", theme = {}, atsMode = false } = {}) {
   const resume = await Resume.findOne({ _id: resumeId, user: userId }).lean();
   if (!resume) throw ApiError.notFound("Resume not found");
 
@@ -90,13 +103,15 @@ export async function renderResumePdf(userId, resumeId, { density = "density-1",
   }
 
   const printToken = createPrintToken(userId, resumeId);
-  const clientUrl =
+  const rawClientUrl =
     env.CLIENT_URL ||
     (env.NODE_ENV === "production"
       ? (existsSync(CLIENT_DIST) ? `http://127.0.0.1:${env.PORT}` : env.CORS_ORIGIN.split(",")[0].trim())
       : "http://localhost:5173");
+  const clientUrl = rawClientUrl.replace(/\/+$/, "");
   const themeParam = encodeURIComponent(typeof theme === "string" ? theme : JSON.stringify(theme));
-  const printUrl = `${clientUrl}/print/${resumeId}?token=${printToken}&density=${density}&theme=${themeParam}`;
+  const atsQuery = atsMode ? "&atsMode=true" : "";
+  const printUrl = `${clientUrl}/print/${resumeId}?token=${printToken}&density=${density}&theme=${themeParam}${atsQuery}`;
 
   const browser = await getBrowser();
   const page = await browser.newPage();
@@ -114,7 +129,7 @@ export async function renderResumePdf(userId, resumeId, { density = "density-1",
 
     const pdfBuffer = await page.pdf({
       format: "A4",
-      printBackground: true,
+      printBackground: !atsMode,
       preferCSSPageSize: true,
       margin: { top: 0, right: 0, bottom: 0, left: 0 },
     });
@@ -122,9 +137,9 @@ export async function renderResumePdf(userId, resumeId, { density = "density-1",
     const safeBaseName = (resume.fileName || "resume").replace(/\.[^.]+$/, "");
     return {
       buffer: Buffer.from(pdfBuffer),
-      fileName: `${safeBaseName}-resume.pdf`,
+      fileName: `${safeBaseName}${atsMode ? "-ats" : ""}-resume.pdf`,
     };
   } finally {
-    await page.close();
+    await page.close().catch(() => {});
   }
 }

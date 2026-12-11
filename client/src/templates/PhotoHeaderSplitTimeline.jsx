@@ -13,7 +13,7 @@ import { BulletList, DateRange, RichText, HeaderContactRow } from "./primitives"
  */
 export function PhotoHeaderSplitTimeline({ data, theme = {} }) {
   const resume = normalizeResume(data);
-  const { personal, summary, experience, education, projects, skills, references } = resume;
+  const { personal, summary, experience, education, projects, skills, certifications, languages, awards, customSections, references } = resume;
 
   const accent = theme.accentColor || "#222222";
   const fontSizeBase = theme.fontSize || "14px";
@@ -238,6 +238,55 @@ export function PhotoHeaderSplitTimeline({ data, theme = {} }) {
           </div>
         </section>
       )}
+
+      {/* Certifications */}
+      {certifications.length > 0 && (
+        <section className="mb-6 break-inside-avoid">
+          <h2 className="font-montserrat text-[13.5pt] font-extrabold uppercase tracking-wider text-[#222222] border-b border-neutral-300 pb-1 mb-3">
+            Certifications
+          </h2>
+          <div className="space-y-1 text-[12.5px] text-neutral-700">
+            {certifications.map((c, idx) => (
+              <div key={idx} className="flex justify-between gap-2">
+                <span><strong>{c.name}</strong>{c.issuer ? ` — ${c.issuer}` : ""}</span>
+                {c.date && <span className="text-neutral-500 text-[12px] shrink-0">{c.date}</span>}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Languages */}
+      {languages.length > 0 && (
+        <section className="mb-6 break-inside-avoid">
+          <h2 className="font-montserrat text-[13.5pt] font-extrabold uppercase tracking-wider text-[#222222] border-b border-neutral-300 pb-1 mb-3">
+            Languages
+          </h2>
+          <p className="text-[12.5px] text-neutral-700">
+            {languages.map((l) => `${l.name}${l.level ? ` (${l.level})` : ""}`).join(" · ")}
+          </p>
+        </section>
+      )}
+
+      {/* Honors & Awards */}
+      {awards && awards.length > 0 && (
+        <section className="mb-6 break-inside-avoid">
+          <h2 className="font-montserrat text-[13.5pt] font-extrabold uppercase tracking-wider text-[#222222] border-b border-neutral-300 pb-1 mb-3">
+            Honors &amp; Awards
+          </h2>
+          <BulletList bullets={awards} bulletStyle="dot" bulletColor={accent} itemClassName="text-[12.5px] text-neutral-700" />
+        </section>
+      )}
+
+      {/* Custom Sections */}
+      {customSections && customSections.map((sec, idx) => (
+        <section key={idx} className="mb-6 break-inside-avoid">
+          <h2 className="font-montserrat text-[13.5pt] font-extrabold uppercase tracking-wider text-[#222222] border-b border-neutral-300 pb-1 mb-3">
+            {sec.title}
+          </h2>
+          <p className="text-[12.5px] text-neutral-700 whitespace-pre-line leading-relaxed">{sec.content}</p>
+        </section>
+      ))}
 
       {/* References: 2 Blocks Side by Side */}
       {references.length > 0 && (

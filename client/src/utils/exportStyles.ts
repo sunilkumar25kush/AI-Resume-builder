@@ -197,7 +197,13 @@ export const EXPORT_STYLES: Record<string, ExportStyle> = {
   },
 };
 
-export function exportFileName(fileName: string, extension: string): string {
+export function resolveExportStyle(template?: string, accentOverride?: string): ExportStyle {
+  const base = (template && EXPORT_STYLES[template]) || EXPORT_STYLES["classic-rose-serif"];
+  if (!accentOverride) return base;
+  return { ...base, accent: accentOverride };
+}
+
+export function exportFileName(fileName: string, extension: string, atsMode = false): string {
   const base = fileName.replace(/\.[^.]+$/, "");
-  return `${base}-resume.${extension}`;
+  return `${base}${atsMode ? "-ats" : ""}-resume.${extension}`;
 }

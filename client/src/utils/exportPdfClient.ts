@@ -1,12 +1,12 @@
 import { resumesApi } from "@/api/resumes";
 import { exportFileName } from "@/utils/exportStyles";
 import { downloadBlob } from "@/utils/download";
-import type { ParsedResumeData, ResumeTemplate } from "@/types";
+import type { ParsedResumeData, ResumeCustomization, ResumeTemplate } from "@/types";
 
 /**
  * Render + download the resume as a PDF.
- * Uses the Express backend Puppeteer endpoint (/api/resumes/:id/export/pdf)
- * which visits /print/:id for 100% exact fidelity with the React preview.
+ * Primary: Server Puppeteer endpoint (`/api/resumes/:id/pdf`) visiting `/print/:id`.
+ * Fallback: In-browser `@react-pdf/renderer` supporting all 10 templates + ATS single-column mode.
  */
 export async function exportResumePdf(
   data: ParsedResumeData,
@@ -16,11 +16,11 @@ export async function exportResumePdf(
   resumeId?: string,
   density?: string,
   theme?: { accentColor?: string; fontSize?: string },
+  atsMode = false,
+  customization?: ResumeCustomization,
 ): Promise<void> {
-  // Step 3: Name/header handling
-  // If personal.fullName is empty or the placeholder "Your Name", block the download
   const rawName = (
-    (data as any)?.personal?.fullName ||
+    (data as unknown as { personal?: { fullName?: string } })?.personal?.fullName ||
     data.name ||
     ""
   ).trim();
@@ -29,25 +29,32 @@ export async function exportResumePdf(
     throw new Error("Add your full name before downloading");
   }
 
-  // 1. Primary: Server-side Puppeteer export if resumeId exists (exact preview fidelity)
+  const resolvedTheme = atsMode ? { accentColor: "#000000" } : theme;
+
+  // 1. Primary: Server-side Puppeteer export if resumeId exists
   if (resumeId) {
     try {
-      const blob = await resumesApi.exportPdf(resumeId, density, theme);
-      downloadBlob(blob, exportFileName(fileName, "pdf"));
+      const blob = await resumesApi.exportPdf(resumeId, density, resolvedTheme, atsMode);
+      downloadBlob(blob, exportFileName(fileName, "pdf", atsMode));
       return;
     } catch (err) {
       console.warn("Server PDF export failed, attempting client-side PDF renderer fallback:", err);
     }
   }
 
-  // 2. Secondary: Client-side @react-pdf/renderer (runs completely in-browser, no server needed)
+  // 2. Secondary: Client-side @react-pdf/renderer (runs in-browser, supports all 10 templates + ATS mode)
   try {
-    const { pdf } = await import("@react-pdf/renderer");
     const pdfModule = await import("@react-pdf/renderer");
     const { createResumePdfElement } = await import("@/utils/exportPdf");
-    const pdfEl = createResumePdfElement(pdfModule, { data, template: _template, title: _title });
-    const clientBlob = await pdf(pdfEl as any).toBlob();
-    downloadBlob(clientBlob, exportFileName(fileName, "pdf"));
+    const pdfEl = createResumePdfElement(pdfModule, {
+      data,
+      template: _template,
+      title: _title,
+      customization,
+      atsMode,
+    });
+    const clientBlob = await pdfModule.pdf(pdfEl as unknown as Parameters<typeof pdfModule.pdf>[0]).toBlob();
+    downloadBlob(clientBlob, exportFileName(fileName, "pdf", atsMode));
     return;
   } catch (clientErr) {
     console.warn("Client-side PDF renderer failed, falling back to print-ready view:", clientErr);
@@ -55,7 +62,8 @@ export async function exportResumePdf(
 
   // 3. Tertiary: Dedicated print window or native print
   if (resumeId && typeof window !== "undefined") {
-    const printUrl = `/print/${resumeId}?autoPrint=true&density=${density || "density-1"}&theme=${encodeURIComponent(JSON.stringify(theme || {}))}`;
+    const atsParam = atsMode ? "&atsMode=true" : "";
+    const printUrl = `/print/${resumeId}?autoPrint=true&density=${density || "density-1"}&theme=${encodeURIComponent(JSON.stringify(resolvedTheme || {}))}${atsParam}`;
     const opened = window.open(printUrl, "_blank");
     if (!opened) {
       window.print();

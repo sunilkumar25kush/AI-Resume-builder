@@ -7,6 +7,7 @@ import { getApiErrorMessage } from "@/api/client";
 import { resumesApi } from "@/api/resumes";
 import { ResumeSections } from "@/components/resumes/ResumeSections";
 import { ResumePreview } from "@/components/resumes/ResumePreview";
+import { OperationDisclosure } from "@/components/billing/OperationDisclosure";
 import { TemplatePicker } from "@/components/resumes/TemplatePicker";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -102,13 +103,13 @@ export default function ResumePreviewPage() {
     }
   }, [autoFit]);
 
-  const onExport = async (kind: "pdf" | "docx") => {
+  const onExport = async (kind: "pdf" | "docx" | "ats-pdf" | "ats-docx") => {
     if (!resume) return;
 
     // Step 3: Name/header handling
     // If personal.fullName is empty or "Your Name", block download
     const rawName = (
-      (resume.parsedData as any)?.personal?.fullName ||
+      (resume.parsedData as unknown as { personal?: { fullName?: string } })?.personal?.fullName ||
       resume.parsedData?.name ||
       ""
     ).trim();
@@ -118,10 +119,11 @@ export default function ResumePreviewPage() {
       return;
     }
 
-    setExporting(kind);
+    const atsMode = kind === "ats-pdf" || kind === "ats-docx";
+    setExporting(kind.endsWith("pdf") ? "pdf" : "docx");
     const title = resume.fileName.replace(/\.[^.]+$/, "");
     try {
-      if (kind === "pdf") {
+      if (kind === "pdf" || kind === "ats-pdf") {
         await exportResumePdf(
           resume.parsedData,
           selectedTemplate,
@@ -129,13 +131,22 @@ export default function ResumePreviewPage() {
           title,
           resume._id,
           density,
-          theme
+          theme,
+          atsMode,
+          resume.customization,
         );
       } else {
         const { exportResumeDocx } = await import("@/utils/exportDocx");
-        await exportResumeDocx(resume.parsedData, selectedTemplate, resume.fileName, title);
+        await exportResumeDocx(
+          resume.parsedData,
+          selectedTemplate,
+          resume.fileName,
+          title,
+          resume.customization,
+          atsMode,
+        );
       }
-      toast.success(`${kind.toUpperCase()} downloaded`);
+      toast.success(`${atsMode ? "ATS Single-Column " : ""}${kind.endsWith("pdf") ? "PDF" : "DOCX"} downloaded`);
     } catch (error) {
       toast.error(getApiErrorMessage(error));
     } finally {
@@ -188,11 +199,16 @@ export default function ResumePreviewPage() {
                 {exporting ? `Exporting…` : "Export"}
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => void onExport("pdf")}>Download PDF</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => void onExport("docx")}>Download DOCX</DropdownMenuItem>
+            <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuItem onSelect={() => void onExport("pdf")}>Download PDF (Current Template)</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void onExport("docx")}>Download DOCX (Current Template)</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void onExport("ats-pdf")}>ATS-Friendly Single-Column PDF</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void onExport("ats-docx")}>ATS-Friendly Single-Column DOCX</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => resume && exportResumeJson(resume.parsedData, resume.fileName)}>
                 Download JSON
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled className="text-[11px] leading-snug text-muted-foreground whitespace-normal">
+                Visual sidebars optimize human appeal; use Single-Column ATS export for strict parser compatibility.
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -212,6 +228,8 @@ export default function ResumePreviewPage() {
           </Button>
         </div>
       </div>
+
+      <OperationDisclosure operation="pdf_export" secondaryOperation="docx_export" compact />
 
       {/* View Switcher Tabs */}
       <div className="flex items-center gap-2 border-b pb-2">
