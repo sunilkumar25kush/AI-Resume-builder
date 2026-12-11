@@ -7,6 +7,7 @@ import {
   Globe,
   HelpCircle,
   LayoutDashboard,
+  Route,
   Settings,
   type LucideIcon,
 } from "lucide-react";
@@ -32,6 +33,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Main",
     items: [
       { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+      { label: "AI Resume Wizard", href: "/wizard", icon: Route },
       { label: "My Resumes", href: "/resumes", icon: FileText },
       { label: "My Portfolios", href: "/portfolios", icon: Globe },
       { label: "GitHub README Generator", href: "/github-readme", icon: GitPullRequest },

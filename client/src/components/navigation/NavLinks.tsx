@@ -90,12 +90,15 @@ export function NavLinks({ collapsed = false, onNavigate }: NavLinksProps) {
   );
 }
 
+const findNavByHref = (href: string) =>
+  NAV_GROUPS.flatMap((g) => g.items).find((item) => item.href === href)!;
+
 /** Bottom navigation (mobile < md only) — keep to essential destinations. */
 const BOTTOM_NAV: BottomNavItem[] = [
-  { label: "Dashboard", href: NAV_GROUPS[0].items[0].href!, icon: NAV_GROUPS[0].items[0].icon },
-  { label: "Resumes", href: NAV_GROUPS[0].items[1].href!, icon: NAV_GROUPS[0].items[1].icon },
-  { label: "Intelligence", href: NAV_GROUPS[0].items[4].href!, icon: NAV_GROUPS[0].items[4].icon },
-  { label: "Settings", href: NAV_GROUPS[1].items[2].href!, icon: NAV_GROUPS[1].items[2].icon },
+  { label: "Dashboard", href: "/dashboard", icon: findNavByHref("/dashboard").icon },
+  { label: "Resumes", href: "/resumes", icon: findNavByHref("/resumes").icon },
+  { label: "Intelligence", href: "/intelligence", icon: findNavByHref("/intelligence").icon },
+  { label: "Settings", href: "/settings", icon: findNavByHref("/settings").icon },
 ];
 
 export function BottomNav() {
