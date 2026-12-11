@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { FileText, Trash2, ChevronRight } from "lucide-react";
+import { FileText, Plus, Trash2, ChevronRight } from "lucide-react";
 import { toast } from "@/lib/toast";
 
 import { getApiErrorMessage } from "@/api/client";
 import { resumesApi } from "@/api/resumes";
 import { EmptyState } from "@/components/common/EmptyState";
+import { CreateResumeDialog } from "@/components/resumes/CreateResumeDialog";
 import { UploadDropzone } from "@/components/resumes/UploadDropzone";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -24,10 +25,11 @@ function formatDate(value: string): string {
 }
 
 export default function ResumesPage() {
-  const { items, loading, fetch, prepend, remove } = useResumesStore();
+  const { items, loading, error, fetch, prepend, remove } = useResumesStore();
   const navigate = useNavigate();
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
 
   useEffect(() => {
     void fetch();
@@ -60,9 +62,15 @@ export default function ResumesPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Resume Builder</h1>
-        <p className="text-sm text-muted-foreground">Upload a resume — we extract and structure it for you</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">My Resumes</h1>
+          <p className="text-sm text-muted-foreground">Create, upload, customize templates, and manage your saved resumes</p>
+        </div>
+        <Button type="button" onClick={() => setCreateOpen(true)} className="w-fit shrink-0">
+          <Plus className="mr-2 h-4 w-4" aria-hidden />
+          Create New Resume
+        </Button>
       </div>
 
       <UploadDropzone uploading={uploading} progress={progress} onFile={(file) => void onFile(file)} />
@@ -80,6 +88,13 @@ export default function ResumesPage() {
               </Card>
             ))}
           </div>
+        ) : error && items.length === 0 ? (
+          <Card className="flex flex-col items-center gap-3 border-destructive/30 bg-destructive/5 p-6 text-center">
+            <p className="text-sm font-medium text-destructive">{error}</p>
+            <Button type="button" variant="outline" size="sm" onClick={() => void fetch(true)}>
+              Retry
+            </Button>
+          </Card>
         ) : items.length === 0 ? (
           <EmptyState
             icon={FileText}
@@ -90,7 +105,7 @@ export default function ResumesPage() {
           <ul className="flex flex-col gap-3">
             {items.map((resume) => (
               <li key={resume._id}>
-                <Card className="group flex items-center gap-3 p-4 transition-colors hover:bg-accent/40">
+                <Card className="group flex flex-row items-center gap-3 p-4 transition-colors hover:bg-accent/40">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                     <FileText className="h-5 w-5" aria-hidden />
                   </span>
@@ -121,6 +136,8 @@ export default function ResumesPage() {
           </ul>
         )}
       </section>
+
+      <CreateResumeDialog open={createOpen} onOpenChange={setCreateOpen} />
     </div>
   );
 }

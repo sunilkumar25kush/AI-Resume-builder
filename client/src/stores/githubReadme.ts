@@ -14,9 +14,10 @@ interface GithubReadmeState {
   activeReadme: GithubReadme | null;
   loading: boolean;
   error: string | null;
+  lastFetchedAt: number | null;
 
-  fetch: () => Promise<void>;
-  fetchReadmes: () => Promise<void>;
+  fetch: (force?: boolean) => Promise<void>;
+  fetchReadmes: (force?: boolean) => Promise<void>;
   getById: (id: string) => Promise<GithubReadme | null>;
   fetchReadmeById: (id: string) => Promise<GithubReadme | null>;
   create: (payload: CreateGithubReadmeInput) => Promise<GithubReadme>;
@@ -32,6 +33,9 @@ interface GithubReadmeState {
   setActiveReadme: (readme: GithubReadme | null) => void;
 }
 
+const CACHE_TTL_MS = 15_000;
+let inflightReadmesFetch: Promise<void> | null = null;
+
 export const useGithubReadmeStore = create<GithubReadmeState>((set, get) => ({
   items: [],
   get readmes() {
@@ -40,20 +44,31 @@ export const useGithubReadmeStore = create<GithubReadmeState>((set, get) => ({
   activeReadme: null,
   loading: false,
   error: null,
+  lastFetchedAt: null,
 
-  async fetch() {
-    set({ loading: true, error: null });
-    try {
-      const items = await githubReadmeApi.list();
-      set({ items, error: null, loading: false });
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Failed to load GitHub READMEs";
-      set({ error: message, loading: false });
+  async fetch(force = false) {
+    if (inflightReadmesFetch) return inflightReadmesFetch;
+    const { lastFetchedAt } = get();
+    if (!force && lastFetchedAt && Date.now() - lastFetchedAt < CACHE_TTL_MS) {
+      return;
     }
+    inflightReadmesFetch = (async () => {
+      set({ loading: true, error: null });
+      try {
+        const items = await githubReadmeApi.list();
+        set({ items, error: null, loading: false, lastFetchedAt: Date.now() });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : "Failed to load GitHub READMEs";
+        set({ error: message, loading: false });
+      }
+    })().finally(() => {
+      inflightReadmesFetch = null;
+    });
+    return inflightReadmesFetch;
   },
 
-  async fetchReadmes() {
-    return get().fetch();
+  async fetchReadmes(force = false) {
+    return get().fetch(force);
   },
 
   async getById(id: string) {

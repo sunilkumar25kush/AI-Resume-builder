@@ -10,7 +10,6 @@ import mongoose from "mongoose";
 
 import { env } from "./config/env.js";
 import { isDbConnected, getDbError } from "./config/db.js";
-import { protect as _protect } from "./middlewares/auth.js";
 import { apiLimiter } from "./middlewares/rateLimiter.js";
 import { errorHandler, notFound } from "./middlewares/errorHandler.js";
 import routes from "./routes/index.js";
@@ -52,7 +51,7 @@ const corsOptions = {
   },
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Idempotency-Key"],
 };
 app.use(cors(corsOptions));
 // Handle preflight OPTIONS requests for all routes (Express 5 compatible)
@@ -91,12 +90,9 @@ app.use("/api", async (req, res, next) => {
 app.use("/api", apiLimiter, routes);
 
 // User-uploaded files.
-// Avatars are public (profile pictures). Resumes and JDs contain PII and
-// must only be accessible to authenticated users — protect() guards them.
+// Avatars are public (profile pictures). Uploaded resumes and JDs contain PII
+// and are strictly parsed server-side without public static HTTP exposure.
 app.use("/uploads/avatars", express.static(join("uploads", "avatars"), { maxAge: "7d" }));
-app.use("/uploads/resumes", _protect, express.static(join("uploads", "resumes"), { maxAge: "7d" }));
-app.use("/uploads/job-descriptions", _protect, express.static(join("uploads", "jds"), { maxAge: "7d" }));
-app.use("/uploads/jds", _protect, express.static(join("uploads", "jds"), { maxAge: "7d" })); // Alias
 
 
 // Production: serve the built client from this same service (single deploy).

@@ -45,7 +45,7 @@ export default function LandingPage() {
             <p className="text-center text-xs font-mono uppercase tracking-widest text-muted-foreground mb-6">
               Optimized for candidates interviewing across top engineering teams
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-8 sm:gap-14 text-muted-foreground/60 font-semibold text-sm sm:text-base">
+            <div className="flex flex-wrap items-center justify-center gap-8 sm:gap-14 text-neutral-600 dark:text-neutral-400 font-semibold text-sm sm:text-base">
               <span className="hover:text-foreground transition-colors">Stripe</span>
               <span className="hover:text-foreground transition-colors">Vercel</span>
               <span className="hover:text-foreground transition-colors">Datadog</span>

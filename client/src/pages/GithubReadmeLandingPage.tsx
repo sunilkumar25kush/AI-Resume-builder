@@ -355,7 +355,7 @@ export function GithubReadmeLandingPage() {
               <span>GitHub README Template Library</span>
             </h2>
             <p className="text-xs text-muted-foreground">
-              Choose from 12 distinct visual identities tailored for developers, researchers, gamers, and leaders.
+              Choose from {README_TEMPLATES.length} distinct visual identities tailored for developers, researchers, gamers, and leaders.
             </p>
           </div>
 
@@ -405,9 +405,9 @@ export function GithubReadmeLandingPage() {
 
       {/* 4. TEMPLATE PREVIEW MODAL */}
       <Dialog open={!!previewTemplate} onOpenChange={(open) => !open && setPreviewTemplate(null)}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <div className="flex items-center gap-2">
+        <DialogContent className="w-[95vw] sm:max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader className="pr-8">
+            <div className="flex flex-wrap items-center gap-2">
               <Badge variant="secondary">{previewTemplate?.badge}</Badge>
               <DialogTitle className="text-xl font-bold">{previewTemplate?.name}</DialogTitle>
             </div>
@@ -416,7 +416,7 @@ export function GithubReadmeLandingPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="py-2">
+          <div className="py-2 min-w-0">
             <ReadmeMarkdownPreview
               markdown={previewMarkdown}
               title={previewTemplate?.name}
@@ -446,11 +446,11 @@ export function GithubReadmeLandingPage() {
 
       {/* 5. EXISTING PROJECT PREVIEW MODAL */}
       <Dialog open={!!previewProject} onOpenChange={(open) => !open && setPreviewProject(null)}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-bold flex items-center justify-between">
-              <span>{previewProject?.title}</span>
-              <Badge variant="outline" className="capitalize">{previewProject?.template}</Badge>
+        <DialogContent className="w-[95vw] sm:max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader className="pr-8">
+            <DialogTitle className="text-xl font-bold flex flex-wrap items-center justify-between gap-2">
+              <span className="truncate">{previewProject?.title}</span>
+              <Badge variant="outline" className="capitalize shrink-0">{previewProject?.template}</Badge>
             </DialogTitle>
             <DialogDescription className="text-xs">
               Last modified on {previewProject?.updatedAt ? new Date(previewProject.updatedAt).toLocaleString() : ""}

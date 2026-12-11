@@ -919,15 +919,6 @@ export const PortfolioTemplateShowcaseCard: React.FC<PortfolioTemplateShowcaseCa
           />
         )}
 
-        {/* Floating "Preview experience" Pill Button on Bottom-Right */}
-        <Link
-          to={`/portfolio-templates/${template.id}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="absolute bottom-5 right-4 z-30 inline-flex items-center gap-1.5 rounded-full bg-neutral-700/85 hover:bg-neutral-950 text-white backdrop-blur-md px-4 py-2 text-xs font-medium shadow-lg ring-1 ring-white/15 transition-all duration-200 hover:scale-105 active:scale-95"
-        >
-          <span>Preview experience</span>
-        </Link>
       </div>
 
       {/* Metadata Below Frame (Exact GitSkins structure) */}
@@ -1002,14 +993,25 @@ export const PortfolioTemplateShowcaseCard: React.FC<PortfolioTemplateShowcaseCa
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onUseTemplate(template.id)}
-            className="inline-flex items-center gap-1 rounded-full bg-primary/10 hover:bg-primary text-primary hover:text-primary-foreground border border-primary/20 px-3 py-1 text-xs font-semibold transition-all cursor-pointer"
-          >
-            <Sparkles className="h-3 w-3" aria-hidden />
-            <span>Use template</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Link
+              to={`/portfolio-templates/${template.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-muted/40 hover:bg-muted text-foreground px-3 py-1 text-xs font-medium transition-colors"
+            >
+              <span>Preview experience</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => onUseTemplate(template.id)}
+              className="inline-flex items-center gap-1 rounded-full bg-primary/10 hover:bg-primary text-primary hover:text-primary-foreground border border-primary/20 px-3 py-1 text-xs font-semibold transition-all cursor-pointer"
+            >
+              <Sparkles className="h-3 w-3" aria-hidden />
+              <span>Use template</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

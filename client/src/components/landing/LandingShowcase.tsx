@@ -437,11 +437,10 @@ export function LandingShowcase() {
           <button
             type="button"
             onClick={() => handleTabChange("portfolio")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-              tab === "portfolio"
-                ? "bg-background text-foreground shadow-2xs"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${tab === "portfolio"
+              ? "bg-background text-foreground shadow-2xs"
+              : "text-muted-foreground hover:text-foreground"
+              }`}
           >
             <Globe className="h-4 w-4 text-primary" />
             <span>Developer Portfolios (6)</span>
@@ -449,11 +448,10 @@ export function LandingShowcase() {
           <button
             type="button"
             onClick={() => handleTabChange("resume")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-              tab === "resume"
-                ? "bg-background text-foreground shadow-2xs"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${tab === "resume"
+              ? "bg-background text-foreground shadow-2xs"
+              : "text-muted-foreground hover:text-foreground"
+              }`}
           >
             <FileText className="h-4 w-4 text-primary" />
             <span>Resume Templates (6)</span>
@@ -496,7 +494,7 @@ export function LandingShowcase() {
             </span>
 
             {activeTemplate.isPremium && (
-              <Badge className="bg-amber-500/15 text-amber-500 dark:text-amber-400 border-amber-500/30 flex items-center gap-1 font-mono text-[11px] px-2 py-0.5">
+              <Badge className="bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/40 flex items-center gap-1 font-mono text-[11px] px-2 py-0.5">
                 <Crown className="h-3 w-3" />
                 <span>PREMIUM ★</span>
               </Badge>
@@ -602,9 +600,8 @@ export function LandingShowcase() {
               setIsPaused(true);
             }
           }}
-          className={`mt-3 relative w-full h-[540px] sm:h-[620px] rounded-2xl bg-background border border-border/80 scrollbar-thin scroll-smooth [contain:paint] transform-gpu transition-all ${
-            isInteracting ? "overflow-y-auto" : "overflow-hidden cursor-pointer"
-          }`}
+          className={`mt-3 relative w-full h-[540px] sm:h-[620px] rounded-2xl bg-background border border-border/80 scrollbar-thin scroll-smooth [contain:paint] transform-gpu transition-all ${isInteracting ? "overflow-y-auto" : "overflow-hidden cursor-pointer"
+            }`}
         >
           {/* Scroll Protection Overlay (Appears when not in active interact mode) */}
           {!isInteracting && (
@@ -682,11 +679,10 @@ export function LandingShowcase() {
                 setIsPaused(true);
                 setIsInteracting(false);
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all shrink-0 flex items-center gap-1.5 cursor-pointer ${
-                activeTemplate.id === item.id
-                  ? "bg-primary text-primary-foreground font-semibold shadow-xs ring-2 ring-primary/30"
-                  : "bg-muted/60 text-muted-foreground hover:text-foreground border border-border/50"
-              }`}
+              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all shrink-0 flex items-center gap-1.5 cursor-pointer ${activeTemplate.id === item.id
+                ? "bg-primary text-primary-foreground font-semibold shadow-xs ring-2 ring-primary/30"
+                : "bg-muted/60 text-muted-foreground hover:text-foreground border border-border/50"
+                }`}
             >
               <span className="font-mono text-[10px] font-bold px-1 rounded bg-muted/80 text-foreground">
                 {item.badge}
@@ -716,11 +712,10 @@ export function LandingShowcase() {
                 behavior: "smooth",
               });
             }}
-            className={`rounded-3xl border bg-card dark:bg-[#151515] p-6 flex flex-col justify-between gap-5 transition-all shadow-xs cursor-pointer group ${
-              activeTemplate.id === tpl.id
-                ? "border-primary ring-2 ring-primary/20"
-                : "border-border/80 hover:border-primary/40"
-            }`}
+            className={`rounded-3xl border bg-card dark:bg-[#151515] p-6 flex flex-col justify-between gap-5 transition-all shadow-xs cursor-pointer group ${activeTemplate.id === tpl.id
+              ? "border-primary ring-2 ring-primary/20"
+              : "border-border/80 hover:border-primary/40"
+              }`}
           >
             <div className="space-y-3.5">
               {/* Solid Accent Indicator Bar & Badge */}
@@ -730,7 +725,7 @@ export function LandingShowcase() {
                   style={{ backgroundColor: tpl.accentColor }}
                 />
                 {tpl.isPremium ? (
-                  <Badge className="bg-amber-500/15 text-amber-500 dark:text-amber-400 border-amber-500/30 font-mono text-[10px] px-2 py-0.5 flex items-center gap-1">
+                  <Badge className="bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/40 font-mono text-[10px] px-2 py-0.5 flex items-center gap-1">
                     <Crown className="h-3 w-3" />
                     <span>PREMIUM ★</span>
                   </Badge>

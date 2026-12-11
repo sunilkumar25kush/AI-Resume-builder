@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, CheckCircle2, CloudUpload, Download, FileDown, FileText, History, Loader2, Palette, PenLine, Redo2, Sparkles, Undo2, XCircle } from "lucide-react";
+import { ArrowLeft, Brain, CheckCircle2, CloudUpload, Download, FileDown, FileText, History, Loader2, Palette, PenLine, Redo2, Sparkles, Undo2, XCircle } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { z } from "zod";
 
@@ -19,6 +19,14 @@ import { editSchema, toApiPayload, toFormValues, toParsedData, type EditFormValu
 import { DEFAULT_CUSTOMIZATION, getDefaultCustomizationForTemplate } from "@/utils/customization";
 import { exportResumePdf } from "@/utils/exportPdfClient";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { OperationDisclosure } from "@/components/billing/OperationDisclosure";
 
 const VersionDrawer = lazy(() =>
   import("@/components/resumes/VersionDrawer").then((m) => ({ default: m.VersionDrawer })),
@@ -103,17 +111,21 @@ export default function ResumeEditorPage() {
       .then((data) => {
         if (cancelled) return;
         const chosenTemplate = data.template ?? "classic";
+        const initialCustomization =
+          data.customization && Object.keys(data.customization).length > 0
+            ? {
+              ...getDefaultCustomizationForTemplate(chosenTemplate),
+              ...data.customization,
+            }
+            : getDefaultCustomizationForTemplate(chosenTemplate);
+        const initialFormValues = toFormValues(data);
         setResume(data);
         setTemplate(chosenTemplate);
-        if (data.customization && Object.keys(data.customization).length > 0) {
-          setCustomization({
-            ...getDefaultCustomizationForTemplate(chosenTemplate),
-            ...data.customization,
-          });
-        } else {
-          setCustomization(getDefaultCustomizationForTemplate(chosenTemplate));
-        }
-        lastSavedRef.current = "";
+        setCustomization(initialCustomization);
+        lastSavedRef.current = JSON.stringify({
+          ...toApiPayload(initialFormValues, chosenTemplate),
+          customization: initialCustomization,
+        });
       })
       .catch((error) => {
         toast.error(getApiErrorMessage(error));
@@ -230,14 +242,15 @@ export default function ResumeEditorPage() {
     };
   }, []);
 
-  const onDownload = async (kind: "pdf" | "docx") => {
+  const onDownload = async (kind: "pdf" | "docx" | "ats-pdf" | "ats-docx") => {
     if (!resume) return;
     await save();
-    setDownloading(kind);
+    const atsMode = kind === "ats-pdf" || kind === "ats-docx";
+    setDownloading(kind.endsWith("pdf") ? "pdf" : "docx");
     const title = resume.fileName.replace(/\.[^.]+$/, "");
     const currentData = toParsedData(values);
     try {
-      if (kind === "pdf") {
+      if (kind === "pdf" || kind === "ats-pdf") {
         await exportResumePdf(
           currentData,
           template,
@@ -247,14 +260,16 @@ export default function ResumeEditorPage() {
           undefined,
           {
             accentColor: customization.accentColor,
-            fontSize: customization.fontSize,
-          }
+            fontSize: customization.baseFontSize || customization.fontSize,
+          },
+          atsMode,
+          customization,
         );
       } else {
         const { exportResumeDocx } = await import("@/utils/exportDocx");
-        await exportResumeDocx(currentData, template, resume.fileName, title);
+        await exportResumeDocx(currentData, template, resume.fileName, title, customization, atsMode);
       }
-      toast.success(`${kind.toUpperCase()} downloaded`);
+      toast.success(`${atsMode ? "ATS Single-Column " : ""}${kind.endsWith("pdf") ? "PDF" : "DOCX"} downloaded`);
     } catch (error) {
       toast.error(getApiErrorMessage(error));
     } finally {
@@ -303,6 +318,12 @@ export default function ResumeEditorPage() {
               <History className="mr-1.5 h-4 w-4" aria-hidden />
               History
             </Button>
+            <Button asChild type="button" variant="outline" size="sm" aria-label="Open in Resume Intelligence">
+              <Link to={`/intelligence?resumeId=${resume._id}`}>
+                <Brain className="mr-1.5 h-4 w-4 text-primary" aria-hidden />
+                Intelligence
+              </Link>
+            </Button>
             <Button
               type="button"
               variant="default"
@@ -333,19 +354,41 @@ export default function ResumeEditorPage() {
               )}
               DOCX
             </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="outline" size="sm" disabled={downloading !== null} aria-label="ATS-Friendly Export">
+                  <FileText className="mr-1.5 h-4 w-4 text-primary" aria-hidden />
+                  ATS Export
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64">
+                <DropdownMenuItem onSelect={() => void onDownload("ats-pdf")}>
+                  ATS-Friendly Single-Column PDF
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void onDownload("ats-docx")}>
+                  ATS-Friendly Single-Column DOCX
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem disabled className="text-[11px] leading-snug text-muted-foreground whitespace-normal">
+                  Sidebar/multi-column layouts prioritize visual styling; use Single-Column ATS export for strict parser compatibility.
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <SaveIndicator state={saveState} />
           </div>
         </div>
 
+        <OperationDisclosure operation="pdf_export" secondaryOperation="docx_export" compact />
+
         {/* Content vs Customize switcher */}
-        <div className="flex items-center justify-between border-b border-border/60 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
           <div className="flex items-center gap-1.5 rounded-xl bg-muted/60 p-1 ring-1 ring-border/40">
             <button
               type="button"
               onClick={() => setEditorMode("content")}
               className={`flex items-center gap-2 rounded-lg px-4 py-1.5 text-xs font-semibold transition-all ${editorMode === "content"
-                  ? "bg-background text-foreground shadow-sm ring-1 ring-black/5"
-                  : "text-muted-foreground hover:text-foreground"
+                ? "bg-background text-foreground shadow-sm ring-1 ring-black/5"
+                : "text-muted-foreground hover:text-foreground"
                 }`}
             >
               <FileText className="h-3.5 w-3.5" />
@@ -355,8 +398,8 @@ export default function ResumeEditorPage() {
               type="button"
               onClick={() => setEditorMode("customize")}
               className={`flex items-center gap-2 rounded-lg px-4 py-1.5 text-xs font-semibold transition-all ${editorMode === "customize"
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
                 }`}
             >
               <Palette className="h-3.5 w-3.5" />
@@ -366,8 +409,28 @@ export default function ResumeEditorPage() {
               </span>
             </button>
           </div>
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 lg:hidden" role="tablist" aria-label="Editor view">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobileTab === "edit"}
+              onClick={() => setMobileTab("edit")}
+              className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${mobileTab === "edit" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}
+            >
+              {editorMode === "customize" ? "Customize" : "Edit"}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobileTab === "preview"}
+              onClick={() => setMobileTab("preview")}
+              className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${mobileTab === "preview" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}
+            >
+              Preview
+            </button>
+          </div>
           {editorMode === "customize" && (
-            <p className="hidden text-xs text-muted-foreground sm:block">
+            <p className="hidden text-xs text-muted-foreground lg:block">
               FlowCV-style customization for Font Size, Spacing, Entries, Headings, Font, Colors, and Header
             </p>
           )}
@@ -390,7 +453,7 @@ export default function ResumeEditorPage() {
           </div>
         ) : null}
 
-        <Card>
+        <Card className={mobileTab === "edit" ? "" : "hidden lg:flex"}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <CloudUpload className="h-4 w-4 text-primary" aria-hidden />
@@ -402,33 +465,8 @@ export default function ResumeEditorPage() {
           </CardContent>
         </Card>
 
-        <div className="lg:hidden">
-          <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1" role="tablist" aria-label="Editor view">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mobileTab === "edit"}
-              onClick={() => setMobileTab("edit")}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${mobileTab === "edit" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
-                }`}
-            >
-              {editorMode === "customize" ? "Customize" : "Edit"}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mobileTab === "preview"}
-              onClick={() => setMobileTab("preview")}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${mobileTab === "preview" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
-                }`}
-            >
-              Preview
-            </button>
-          </div>
-        </div>
-
-        <div className="grid items-start gap-6 lg:grid-cols-2">
-          <div className={`flex flex-col gap-6 ${mobileTab === "edit" ? "" : "hidden lg:flex"}`}>
+        <div className="grid items-start gap-6 lg:grid-cols-2 min-w-0">
+          <div className={`flex min-w-0 flex-col gap-6 ${mobileTab === "edit" ? "" : "hidden lg:flex"}`}>
             {editorMode === "content" ? (
               <>
                 <AiSuggestPanel
@@ -447,7 +485,7 @@ export default function ResumeEditorPage() {
               />
             )}
           </div>
-          <div className={mobileTab === "preview" ? "lg:sticky lg:top-4" : "hidden lg:sticky lg:top-4 lg:block"}>
+          <div className={mobileTab === "preview" ? "min-w-0 max-w-full overflow-x-hidden lg:sticky lg:top-4" : "hidden min-w-0 max-w-full overflow-x-hidden lg:sticky lg:top-4 lg:block"}>
             <PreviewPane data={previewData} template={template} title={title} customization={customization} />
           </div>
         </div>

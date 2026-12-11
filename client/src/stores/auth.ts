@@ -21,6 +21,8 @@ interface AuthState {
   logout: () => Promise<void>;
 }
 
+let inflightFetchMe: Promise<void> | null = null;
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
@@ -30,31 +32,37 @@ export const useAuthStore = create<AuthState>()(
   setUser: (user) => set({ user, status: user ? "authenticated" : "guest" }),
 
   fetchMe: async () => {
-    try {
-      const user = await authApi.me();
-      if (user) {
-        set({ user, status: "authenticated" });
-      } else {
+    if (inflightFetchMe) return inflightFetchMe;
+    inflightFetchMe = (async () => {
+      try {
+        const user = await authApi.me();
+        if (user) {
+          set({ user, status: "authenticated" });
+        } else {
+          set({ user: null, status: "guest" });
+        }
+      } catch (err: unknown) {
+        // If server is waking up (503 / network hiccup during Render cold start), retry once
+        const status = (err as { response?: { status?: number } })?.response?.status;
+        const code = (err as { code?: string })?.code;
+        if (status === 503 || code === "ERR_NETWORK") {
+          await new Promise((r) => setTimeout(r, 2000));
+          try {
+            const retryUser = await authApi.me();
+            if (retryUser) {
+              set({ user: retryUser, status: "authenticated" });
+              return;
+            }
+          } catch {
+            // Fall through to guest
+          }
+        }
         set({ user: null, status: "guest" });
       }
-    } catch (err: unknown) {
-      // If server is waking up (503 / network hiccup during Render cold start), retry once
-      const status = (err as { response?: { status?: number } })?.response?.status;
-      const code = (err as { code?: string })?.code;
-      if (status === 503 || code === "ERR_NETWORK") {
-        await new Promise((r) => setTimeout(r, 2000));
-        try {
-          const retryUser = await authApi.me();
-          if (retryUser) {
-            set({ user: retryUser, status: "authenticated" });
-            return;
-          }
-        } catch {
-          // Fall through to guest
-        }
-      }
-      set({ user: null, status: "guest" });
-    }
+    })().finally(() => {
+      inflightFetchMe = null;
+    });
+    return inflightFetchMe;
   },
 
   login: async (data) => {

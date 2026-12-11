@@ -15,6 +15,7 @@ import { toast } from "@/lib/toast";
 import { getApiErrorMessage } from "@/api/client";
 import { portfoliosApi } from "@/api/portfolios";
 import { Badge } from "@/components/ui/badge";
+import { OperationDisclosure } from "@/components/billing/OperationDisclosure";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -88,6 +89,7 @@ export function PortfolioExportModal({
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-4 min-h-0">
+          <OperationDisclosure operation="portfolio_export" compact />
           {/* Portfolio Summary Pill */}
           <div className="flex items-center justify-between p-3 rounded-xl border border-border/60 bg-muted/30 text-xs">
             <div className="flex items-center gap-2 truncate">

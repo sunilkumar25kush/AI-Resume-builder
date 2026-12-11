@@ -132,6 +132,7 @@ export function WebsiteSplashLoader({
           width={500}
           height={434}
           loading="eager"
+          fetchPriority="high"
           decoding="async"
           className="pointer-events-none block h-auto w-full max-w-[340px] sm:max-w-[420px]"
         />

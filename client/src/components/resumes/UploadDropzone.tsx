@@ -45,7 +45,6 @@ export function UploadDropzone({
     <div
       role="button"
       tabIndex={0}
-      aria-label={ariaLabel}
       onClick={() => inputRef.current?.click()}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") inputRef.current?.click();
@@ -65,6 +64,7 @@ export function UploadDropzone({
         ref={inputRef}
         type="file"
         accept={accept}
+        aria-label={ariaLabel}
         className="hidden"
         onChange={(event) => {
           pickFile(event.target.files?.[0]);

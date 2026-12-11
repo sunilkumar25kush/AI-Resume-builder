@@ -1,4 +1,4 @@
-import { useState, useId, useMemo } from "react";
+import { useState, useId, useMemo, useRef, useEffect } from "react";
 import { Check, Copy, Download, FileCode } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
@@ -56,8 +56,8 @@ function parseGithubMarkdown(md: string): string {
 
   // 4. Blockquotes
   html = html.replace(
-    /^\> (.*$)/gim,
-    '<blockquote class="border-l-4 border-primary/70 bg-muted/40 pl-4 py-2 my-3 text-muted-foreground italic rounded-r-md">$1</blockquote>',
+    /^> (.*$)/gim,
+    '<blockquote class="gh-readme-blockquote">$1</blockquote>',
   );
 
   // 5. Horizontal Rules
@@ -128,7 +128,7 @@ function parseGithubMarkdown(md: string): string {
   // 12. Unordered lists
   html = html.replace(
     /^- (.*$)/gim,
-    '<li class="ml-5 list-disc my-1 text-sm leading-relaxed text-foreground/90">$1</li>',
+    '<li class="ml-5 list-disc my-1 text-sm leading-relaxed">$1</li>',
   );
 
   // 13. Ensure raw <img /> tags get safe error fallbacks and responsiveness
@@ -177,8 +177,47 @@ export function ReadmeMarkdownPreview({
   };
 
   const parsedHtml = useMemo(() => parseGithubMarkdown(markdown), [markdown]);
+  const previewContainerRef = useRef<HTMLDivElement | null>(null);
 
   const isDark = theme === "dark";
+
+  // Gracefully replace broken external widget images (e.g. third-party stats 503/402) with a clean inline notice
+  useEffect(() => {
+    const root = previewContainerRef.current;
+    if (!root || activeTab !== "preview") return;
+    const imgs = Array.from(root.querySelectorAll("img"));
+    const cleanups: Array<() => void> = [];
+
+    for (const img of imgs) {
+      const handleImgError = () => {
+        if (img.dataset.fallbackApplied === "true") return;
+        img.dataset.fallbackApplied = "true";
+        let host = "external widget";
+        try {
+          host = new URL(img.src).hostname;
+        } catch {
+          // ignore
+        }
+        const badge = document.createElement("span");
+        badge.className = isDark
+          ? "inline-flex items-center gap-1.5 rounded-md border border-[#30363d] bg-[#161b22] px-2.5 py-1 text-[11px] font-mono text-[#8b949e]"
+          : "inline-flex items-center gap-1.5 rounded-md border border-[#d0d7de] bg-[#f6f8fa] px-2.5 py-1 text-[11px] font-mono text-[#57606a]";
+        badge.textContent = `${img.alt ? `${img.alt} — ` : ""}Preview unavailable (${host})`;
+        img.replaceWith(badge);
+      };
+
+      if (img.complete && img.naturalWidth === 0) {
+        handleImgError();
+      } else {
+        img.addEventListener("error", handleImgError, { once: true });
+        cleanups.push(() => img.removeEventListener("error", handleImgError));
+      }
+    }
+
+    return () => {
+      for (const cleanup of cleanups) cleanup();
+    };
+  }, [parsedHtml, activeTab, isDark]);
 
   return (
     <div
@@ -249,6 +288,20 @@ export function ReadmeMarkdownPreview({
         .gh-readme-${uniqueId} hr {
           border-color: ${isDark ? "#30363d" : "#d0d7de"};
           margin: 1.5rem 0;
+        }
+        .gh-readme-${uniqueId} li,
+        .gh-readme-${uniqueId} p {
+          color: inherit;
+        }
+        .gh-readme-${uniqueId} blockquote,
+        .gh-readme-${uniqueId} .gh-readme-blockquote {
+          border-left: 4px solid ${isDark ? "#3b82f6" : "#d0d7de"};
+          background-color: ${isDark ? "rgba(110, 118, 129, 0.16)" : "#f6f8fa"};
+          color: ${isDark ? "#e6edf3" : "#57606a"};
+          padding: 0.5rem 1rem;
+          margin: 0.75rem 0;
+          border-radius: 0 0.375rem 0.375rem 0;
+          font-style: italic;
         }
         .gh-readme-${uniqueId} h1,
         .gh-readme-${uniqueId} h2,
@@ -338,6 +391,7 @@ export function ReadmeMarkdownPreview({
       {/* Main Content View */}
       {activeTab === "preview" ? (
         <div
+          ref={previewContainerRef}
           className={`p-6 sm:p-10 overflow-x-auto min-h-[400px] gh-readme-${uniqueId}`}
           dangerouslySetInnerHTML={{ __html: parsedHtml }}
         />

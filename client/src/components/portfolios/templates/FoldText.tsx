@@ -94,23 +94,6 @@ const FoldText: React.FC<FoldTextProps> = ({
   style = {},
   disabled = false,
 }) => {
-  if (disabled) {
-    return (
-      <span
-        className={`inline-block select-none ${className}`}
-        style={{
-          fontSize: typeof fontSize === "number" ? `${fontSize}px` : fontSize,
-          fontWeight,
-          color,
-          lineHeight: 1.1,
-          ...style,
-        }}
-      >
-        {text}
-      </span>
-    );
-  }
-
   const rootRef = useRef<HTMLSpanElement | null>(null);
   const safeHinge = HINGES[hinge] ? hinge : 'top';
   const hingeConfig = HINGES[safeHinge];
@@ -182,6 +165,7 @@ const FoldText: React.FC<FoldTextProps> = ({
   }, [text, splitBy, safeHinge, safeStyle, startsFolded]);
 
   useIsomorphicLayoutEffect(() => {
+    if (disabled) return undefined;
     const root = rootRef.current;
     if (!root) return undefined;
 
@@ -406,10 +390,28 @@ const FoldText: React.FC<FoldTextProps> = ({
     trigger,
     safeDelay,
     hoverRefold,
-    safeRadius,
-    safeRefold,
-    startsFolded
-  ]);
+      safeRadius,
+      safeRefold,
+      startsFolded,
+      disabled,
+    ]);
+
+  if (disabled) {
+    return (
+      <span
+        className={`inline-block select-none ${className}`}
+        style={{
+          fontSize: typeof fontSize === "number" ? `${fontSize}px` : fontSize,
+          fontWeight,
+          color,
+          lineHeight: 1.1,
+          ...style,
+        }}
+      >
+        {text}
+      </span>
+    );
+  }
 
   const rootStyle = {
     '--fold-text-font-size': typeof fontSize === 'number' ? `${fontSize}px` : fontSize,

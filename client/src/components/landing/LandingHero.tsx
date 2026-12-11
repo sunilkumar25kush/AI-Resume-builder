@@ -111,9 +111,9 @@ export function LandingHero() {
                     <FileText className="h-4 w-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-semibold text-foreground">
+                    <p className="text-sm font-semibold text-foreground">
                       Senior Full Stack Engineer
-                    </h3>
+                    </p>
                     <p className="text-[11px] text-muted-foreground font-mono">
                       Alex Mercer · 6 years experience
                     </p>
@@ -168,9 +168,9 @@ export function LandingHero() {
                     <Globe className="h-4 w-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-semibold text-foreground">
+                    <p className="text-sm font-semibold text-foreground">
                       Portfolio Website
-                    </h3>
+                    </p>
                     <p className="text-[11px] text-muted-foreground font-mono truncate max-w-[140px] sm:max-w-[180px]">
                       resumebuddy.app/p/alex-mercer
                     </p>
