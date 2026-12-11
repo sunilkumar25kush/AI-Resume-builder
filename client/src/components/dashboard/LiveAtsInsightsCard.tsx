@@ -177,7 +177,7 @@ export function LiveAtsInsightsCard({
               <span className="truncate">Live ATS Insights</span>
             </CardTitle>
             <CardDescription className="mt-1">
-              Real backend ATS match, targeted role, and keyword gaps from your latest scan.
+              ATS match score, target role, and keyword gaps from your latest scan.
             </CardDescription>
           </div>
 
@@ -273,7 +273,7 @@ export function LiveAtsInsightsCard({
               </div>
 
               <div className="min-w-0 flex-1 space-y-1.5">
-                <p className="truncate text-sm font-semibold text-foreground" title={activeOpt.jdTitle}>
+                <p className="line-clamp-2 text-sm font-semibold text-foreground leading-snug" title={activeOpt.jdTitle}>
                   Target: {activeOpt.jdTitle || activeJd?.title || "Target Role"}
                 </p>
                 {(activeOpt.jdCompany || activeJd?.company) && (
@@ -390,7 +390,7 @@ export function LiveAtsInsightsCard({
         <div className="flex flex-wrap items-center gap-2 pt-2 border-t">
           <Button asChild className="flex-1">
             <Link to={intelligenceHref}>
-              {staleNote ? "Recalculate in Intelligence" : "Open Resume Intelligence"}
+              {staleNote ? "Recalculate Score" : "Open Resume Intelligence"}
               <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
             </Link>
           </Button>

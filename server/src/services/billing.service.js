@@ -237,12 +237,12 @@ export async function getBillingStatus(userId, policyOverride = null) {
     availableCredits,
     availableCreditsLabel: billingConfigured
       ? `${availableCredits} credits`
-      : "Not configured (Free access)",
+      : "Unlimited",
     usedCredits,
     usedCreditsLabel: `${usedCredits} credits (${totalTransactions} recorded actions)`,
     remainingUsageLabel: billingConfigured
       ? `${availableCredits} credits remaining`
-      : "Unlimited (No credit cap configured)",
+      : "Unlimited usage",
     policyNote: billingConfigured
       ? "Active credit policy enforced server-side before execution and deducted after success."
       : "No paid subscription tiers, payment gateway, or credit caps are configured in this project. All 9 core features are free and bounded only by API rate limits and file size limits.",

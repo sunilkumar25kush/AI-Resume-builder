@@ -62,7 +62,7 @@ function formatDate(value?: string): string {
 export default function DashboardPage() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
-  const firstName = user?.name?.trim() ? user.name.trim().split(/\s+/)[0] : "there";
+  const firstName = user?.name?.trim() ? user.name.trim().split(/\s+/)[0] : null;
 
   const {
     items: resumes,
@@ -200,12 +200,13 @@ export default function DashboardPage() {
                 className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/15 transition-colors"
               >
                 <Sparkles className="h-3 w-3" aria-hidden />
-                Plan: {billingStatus?.planName ?? "Free Plan (Open Access)"} ·{" "}
-                {billingStatus?.availableCreditsLabel ?? "Unmetered"}
+                {billingStatus?.billingConfigured
+                  ? `Plan: ${billingStatus.planName} · ${billingStatus.availableCreditsLabel}`
+                  : "Free Plan"}
               </Link>
             </div>
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              {greeting()}, {firstName}
+              {firstName ? `${greeting()}, ${firstName}` : greeting()}
             </h1>
             <p className="max-w-2xl text-sm text-muted-foreground">
               Manage your resumes, inspect ATS match intelligence, publish developer portfolios, and export print-ready documents from one workspace.
@@ -291,7 +292,7 @@ export default function DashboardPage() {
                       className="flex flex-col gap-3 rounded-xl border p-3.5 sm:flex-row sm:items-center sm:justify-between hover:border-primary/40 transition-colors"
                     >
                       <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-row flex-nowrap items-center gap-2 min-w-0">
                           <Link
                             to={`/resumes/${resume._id}/edit`}
                             className="truncate font-semibold text-sm text-foreground hover:text-primary transition-colors"
@@ -301,12 +302,12 @@ export default function DashboardPage() {
                           {typeof atsScore === "number" ? (
                             <Badge
                               variant="outline"
-                              className="text-[11px] border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                              className="shrink-0 text-[11px] border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                             >
                               ATS {atsScore}/100
                             </Badge>
                           ) : (
-                            <Badge variant="secondary" className="text-[11px] font-normal">
+                            <Badge variant="secondary" className="shrink-0 text-[11px] font-normal">
                               Not analyzed
                             </Badge>
                           )}
@@ -474,7 +475,7 @@ export default function DashboardPage() {
               </Badge>
             </div>
             <CardDescription>
-              Server-verified subscription status, credits, AI activity, and export availability.
+              Track your subscription, credit balance, and AI usage.
             </CardDescription>
           </CardHeader>
 
@@ -492,7 +493,7 @@ export default function DashboardPage() {
                 <div className="rounded-xl border bg-muted/20 p-3">
                   <dt className="text-xs text-muted-foreground">Available Credits</dt>
                   <dd className="mt-0.5 font-semibold">
-                    {billingStatus?.availableCreditsLabel ?? "Not configured (Free access)"}
+                    {billingStatus?.availableCreditsLabel ?? "Unlimited"}
                   </dd>
                 </div>
                 <div className="rounded-xl border bg-muted/20 p-3">
@@ -504,16 +505,16 @@ export default function DashboardPage() {
                 <div className="rounded-xl border bg-muted/20 p-3">
                   <dt className="text-xs text-muted-foreground">Remaining Usage</dt>
                   <dd className="mt-0.5 font-semibold">
-                    {billingStatus?.remainingUsageLabel ?? "Unlimited (No credit cap configured)"}
+                    {billingStatus?.remainingUsageLabel ?? "Unlimited usage"}
                   </dd>
                 </div>
               </dl>
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <Link to="/usage" className="text-xs font-medium text-muted-foreground hover:text-foreground">
-                View detailed usage &amp; ledger →
-              </Link>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/usage">View usage history →</Link>
+              </Button>
               <Button asChild variant="outline" size="sm">
                 <Link to="/plans">View Plans &amp; Pricing</Link>
               </Button>
