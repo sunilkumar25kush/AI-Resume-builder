@@ -82,9 +82,23 @@ function extractTitleCompany(preamble) {
       company = sep[2].trim();
       break;
     }
-    if (!title) title = stripped;
+    if (!title) {
+      title = stripped;
+      continue;
+    }
+    if (
+      !company &&
+      stripped.length <= 80 &&
+      !/\b(?:\d+\+?\s*(?:years?|yrs)|skills|requirements|responsibilities)\b|[,•·:]/i.test(stripped)
+    ) {
+      company = stripped;
+      break;
+    }
   }
-  return { title, company };
+  return {
+    title: title.slice(0, 200).trim(),
+    company: company.slice(0, 200).trim(),
+  };
 }
 
 /** Parse raw job description text into structured sections. */
@@ -148,8 +162,8 @@ export function parseJdText(raw) {
   const experienceRequired = experienceMatch ? `${experienceMatch[1]}+ years` : "";
 
   return {
-    title,
-    company: company || companyFromSection,
+    title: String(title || "").slice(0, 200).trim(),
+    company: String(company || companyFromSection || "").slice(0, 200).trim(),
     skills,
     preferredSkills,
     qualifications,

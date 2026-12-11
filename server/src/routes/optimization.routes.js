@@ -6,15 +6,21 @@ import {
   deleteOptimizationById,
   getOptimizationById,
   getUserOptimizations,
+  regenerateOptimizationSuggestion,
   runResumeOptimization,
 } from "../controllers/optimization.controller.js";
-import { runOptimizationSchema } from "../validations/optimization.js";
+import { regenerateSuggestionSchema, runOptimizationSchema } from "../validations/optimization.js";
 
 const router = Router();
 
 router.use(protect);
 
 router.post("/", validate({ body: runOptimizationSchema }), runResumeOptimization);
+router.post(
+  "/:id/regenerate-suggestion",
+  validate({ body: regenerateSuggestionSchema }),
+  regenerateOptimizationSuggestion,
+);
 router.get("/", getUserOptimizations);
 router.get("/:id", getOptimizationById);
 router.delete("/:id", deleteOptimizationById);

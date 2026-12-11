@@ -21,11 +21,25 @@ async function prune(resumeId) {
   }
 }
 
+export async function ensureInitialSnapshot(userId, resumeId, resume) {
+  const count = await ResumeVersion.countDocuments({ resume: resumeId });
+  if (count > 0 || !resume) return null;
+  const payload = snapshotPayload(resume);
+  return ResumeVersion.create({
+    user: userId,
+    resume: resumeId,
+    version: 1,
+    source: "initial",
+    note: "Original resume before edits",
+    ...payload,
+  });
+}
+
 /**
  * Snapshot a resume state. Skips when it is byte-identical to the latest
  * version (no-op saves never create duplicates).
  */
-export async function createSnapshot(userId, resumeId, resume) {
+export async function createSnapshot(userId, resumeId, resume, { source = "manual", note = "" } = {}) {
   const payload = snapshotPayload(resume);
   const latest = await ResumeVersion.findOne({ resume: resumeId }).sort({ version: -1 }).lean();
   if (latest) {
@@ -36,7 +50,14 @@ export async function createSnapshot(userId, resumeId, resume) {
     if (identical) return null;
   }
   const version = (latest?.version ?? 0) + 1;
-  const doc = await ResumeVersion.create({ user: userId, resume: resumeId, version, ...payload });
+  const doc = await ResumeVersion.create({
+    user: userId,
+    resume: resumeId,
+    version,
+    source,
+    note: String(note || "").slice(0, 300),
+    ...payload,
+  });
   await prune(resumeId);
   return doc;
 }
@@ -74,6 +95,10 @@ export async function restoreVersion(userId, resumeId, versionId) {
   resume.template = version.template;
   if (version.customization) resume.customization = version.customization;
   await resume.save();
+  await createSnapshot(userId, resumeId, resume, {
+    source: "restore",
+    note: `Restored from v${version.version}`,
+  });
   const updated = resume.toObject();
   delete updated.filePath;
   delete updated.__v;

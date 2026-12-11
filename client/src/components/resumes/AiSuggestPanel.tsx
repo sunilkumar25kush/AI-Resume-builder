@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useFormContext } from "react-hook-form";
-import { CheckCircle2, Sparkles } from "lucide-react";
+import { CheckCircle2, Edit3, RotateCcw, Sparkles, X } from "lucide-react";
 import { toast } from "@/lib/toast";
 
 import { aiApi, type AiSuggestion } from "@/api/ai";
@@ -41,21 +41,27 @@ export function AiSuggestPanel({ resumeId, onApplied }: AiSuggestPanelProps) {
   const [jdText, setJdText] = useState("");
   const [busy, setBusy] = useState(false);
   const [suggestions, setSuggestions] = useState<AiSuggestion[] | null>(null);
-  const [applied, setApplied] = useState<Set<number>>(new Set());
+  const [applied, setApplied] = useState<Map<number, { prevValue: unknown }>>(new Map());
+  const [rejected, setRejected] = useState<Set<number>>(new Set());
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [editedValues, setEditedValues] = useState<Record<number, string>>({});
 
   const canRun = mode === "jd" ? jdId.length > 0 : jdText.trim().length >= 20;
 
   const run = async () => {
     setBusy(true);
     setSuggestions(null);
-    setApplied(new Set());
+    setApplied(new Map());
+    setRejected(new Set());
+    setEditingIndex(null);
+    setEditedValues({});
     try {
       const result = await aiApi.suggestions(resumeId, {
         jdId: mode === "jd" ? jdId : undefined,
         jdText: mode === "paste" ? jdText.trim() : undefined,
       });
       if (result.suggestions.length === 0) {
-        toast.info("AI ko koi missing cheez nahi mili — resume is already strong for this JD");
+        toast.info("No missing items found — your resume already aligns strongly with this job description");
       }
       setSuggestions(result.suggestions);
     } catch (error) {
@@ -68,21 +74,30 @@ export function AiSuggestPanel({ resumeId, onApplied }: AiSuggestPanelProps) {
   const apply = (index: number) => {
     const suggestion = suggestions?.[index];
     if (!suggestion) return;
+    const finalValue = (editedValues[index] ?? suggestion.value).trim();
+    if (!finalValue) return;
+    let prevValue: unknown = null;
+
     switch (suggestion.type) {
       case "add-skill": {
-        const current = splitSkills(getValues("skillsText"));
-        setValue("skillsText", [...current, suggestion.value].join("\n"), { shouldDirty: true });
+        const prev = getValues("skillsText");
+        prevValue = prev;
+        const current = splitSkills(prev);
+        if (!current.some((s) => s.toLowerCase() === finalValue.toLowerCase())) {
+          setValue("skillsText", [...current, finalValue].join("\n"), { shouldDirty: true });
+        }
         break;
       }
       case "add-project": {
         const current = getValues("projects");
+        prevValue = [...current];
         setValue(
           "projects",
           [
             ...current,
             {
               ...EMPTY_PROJECT,
-              name: suggestion.value,
+              name: finalValue,
               technologies: suggestion.detail.split(",")[0]?.trim() ?? "",
               description: suggestion.detail,
             },
@@ -91,23 +106,50 @@ export function AiSuggestPanel({ resumeId, onApplied }: AiSuggestPanelProps) {
         );
         break;
       }
-      case "improve-summary":
-        setValue("summary", suggestion.value, { shouldDirty: true });
+      case "improve-summary": {
+        prevValue = getValues("summary");
+        setValue("summary", finalValue, { shouldDirty: true });
         break;
+      }
       case "add-keyword": {
         const summary = getValues("summary");
-        setValue("summary", summary ? `${summary} ${suggestion.value}` : suggestion.value, { shouldDirty: true });
+        prevValue = summary;
+        setValue("summary", summary ? `${summary} ${finalValue}` : finalValue, { shouldDirty: true });
         break;
       }
       case "add-section":
-        // Sections are structural — the user adds them via the form; the
-        // suggestion text (detail) shows what to put in it.
-        toast.info(`Add section: ${suggestion.value} — ${suggestion.detail || suggestion.reason}`);
+        toast.info(`Add section: ${finalValue} — ${suggestion.detail || suggestion.reason}`);
         return;
     }
-    setApplied((prev) => new Set(prev).add(index));
-    onApplied(suggestion);
-    toast.success(`Added: ${suggestion.value}`);
+    setEditingIndex(null);
+    setRejected((prev) => {
+      const next = new Set(prev);
+      next.delete(index);
+      return next;
+    });
+    setApplied((prev) => new Map(prev).set(index, { prevValue }));
+    onApplied({ ...suggestion, value: finalValue });
+    toast.success(`Accepted: ${finalValue}`);
+  };
+
+  const undo = (index: number) => {
+    const suggestion = suggestions?.[index];
+    const snapshot = applied.get(index);
+    if (!suggestion || !snapshot) return;
+
+    if (suggestion.type === "add-skill") {
+      setValue("skillsText", String(snapshot.prevValue ?? ""), { shouldDirty: true });
+    } else if (suggestion.type === "add-project") {
+      setValue("projects", (snapshot.prevValue as EditFormValues["projects"]) ?? [], { shouldDirty: true });
+    } else if (suggestion.type === "improve-summary" || suggestion.type === "add-keyword") {
+      setValue("summary", String(snapshot.prevValue ?? ""), { shouldDirty: true });
+    }
+    setApplied((prev) => {
+      const next = new Map(prev);
+      next.delete(index);
+      return next;
+    });
+    toast.info(`Reverted: ${editedValues[index] ?? suggestion.value}`);
   };
 
   const loadJds = () => {
@@ -190,10 +232,20 @@ export function AiSuggestPanel({ resumeId, onApplied }: AiSuggestPanelProps) {
             <ul className="flex flex-col gap-2">
               {suggestions.map((suggestion, index) => {
                 const done = applied.has(index);
+                const isRejected = rejected.has(index);
+                const isEditing = editingIndex === index;
+                const displayVal = editedValues[index] ?? suggestion.value;
+
                 return (
                   <li
                     key={`${suggestion.type}-${suggestion.value}-${index}`}
-                    className={`rounded-lg border p-3 ${done ? "border-emerald-300 bg-emerald-50/60" : "border-border bg-background"}`}
+                    className={`rounded-lg border p-3 ${
+                      done
+                        ? "border-emerald-300 bg-emerald-50/60 dark:bg-emerald-950/20"
+                        : isRejected
+                          ? "opacity-60 bg-muted/30 border-border"
+                          : "border-border bg-background"
+                    }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
@@ -201,21 +253,81 @@ export function AiSuggestPanel({ resumeId, onApplied }: AiSuggestPanelProps) {
                       </span>
                       <span className="text-xs text-muted-foreground">{suggestion.reason}</span>
                     </div>
-                    <p className="mt-1.5 text-sm font-medium">{suggestion.value}</p>
+
+                    {suggestion.type === "improve-summary" && getValues("summary") ? (
+                      <div className="mt-2 rounded border bg-muted/30 p-2 text-xs text-muted-foreground">
+                        <span className="font-semibold uppercase text-[10px]">Before: </span>
+                        {getValues("summary")}
+                      </div>
+                    ) : null}
+
+                    {isEditing ? (
+                      <Textarea
+                        rows={3}
+                        value={displayVal}
+                        onChange={(e) => setEditedValues((prev) => ({ ...prev, [index]: e.target.value }))}
+                        className="mt-2 text-xs"
+                        aria-label={`Edit ${TYPE_LABELS[suggestion.type]} suggestion`}
+                      />
+                    ) : (
+                      <p className={`mt-1.5 text-sm font-medium ${isRejected ? "line-through text-muted-foreground" : ""}`}>
+                        {displayVal}
+                      </p>
+                    )}
+
                     {suggestion.detail ? (
                       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{suggestion.detail}</p>
                     ) : null}
+
+                    {(suggestion.type === "add-skill" || suggestion.type === "add-project") && !done && !isRejected ? (
+                      <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-400">
+                        Confirm you genuinely possess or have built this before adding.
+                      </p>
+                    ) : null}
+
                     {suggestion.type === "add-section" ? (
                       <p className="mt-2 text-xs text-muted-foreground">Please add this section manually from the form below.</p>
                     ) : done ? (
-                      <p className="mt-2 flex items-center gap-1 text-xs font-medium text-emerald-700">
-                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
-                        Added — highlighted in green
-                      </p>
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <p className="flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
+                          Accepted &amp; applied
+                        </p>
+                        <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => undo(index)}>
+                          <RotateCcw className="mr-1 h-3 w-3" aria-hidden />
+                          Undo
+                        </Button>
+                      </div>
                     ) : (
-                      <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => apply(index)}>
-                        Add
-                      </Button>
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <Button type="button" variant="outline" size="sm" onClick={() => apply(index)}>
+                          Accept &amp; Add
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setEditingIndex(isEditing ? null : index)}
+                        >
+                          <Edit3 className="mr-1 h-3.5 w-3.5" aria-hidden />
+                          {isEditing ? "Done" : "Edit"}
+                        </Button>
+                        {!isRejected ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="text-muted-foreground hover:text-destructive"
+                            onClick={() => {
+                              setEditingIndex(null);
+                              setRejected((prev) => new Set(prev).add(index));
+                            }}
+                          >
+                            <X className="mr-1 h-3.5 w-3.5" aria-hidden />
+                            Reject
+                          </Button>
+                        ) : null}
+                      </div>
                     )}
                   </li>
                 );

@@ -69,7 +69,7 @@ export interface ResetPasswordInput {
 
 export type { NotificationItem, NotificationsPage } from "./notifications";
 export type { AiChange, AiChangeType, ContactInfo, EducationEntry, ExperienceEntry, ParsedResumeData, ProjectEntry, Resume, ResumeTemplate, ResumeCustomization } from "./resume";
-export type { ResumeVersion } from "./resumeVersion";
+export type { ResumeVersion, ResumeVersionSource } from "./resumeVersion";
 export type { JobDescription } from "./jobDescription";
 export type { Optimization, OptimizationResult } from "./optimization";
 export type {

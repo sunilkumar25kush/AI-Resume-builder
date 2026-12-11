@@ -25,15 +25,37 @@ export const ASSIST_ACTION_LABELS: Record<AssistAction, string> = {
   executive: "Executive tone",
 };
 
+export interface AssistReviewResult {
+  result: unknown;
+  warnings: string[];
+  missingInfoPrompt: string;
+}
+
 export const aiApi = {
-  /** Rewrite one section (summary text, skill list, or an entry object). */
-  async assist(section: AssistSection, action: AssistAction, content: unknown): Promise<unknown> {
-    const res = await apiClient.post<ApiEnvelope<{ result: unknown }>>(
+  /** Rewrite one section with Before/After audit metadata (warnings + prompt). */
+  async assistWithReview(
+    section: AssistSection,
+    action: AssistAction,
+    content: unknown,
+  ): Promise<AssistReviewResult> {
+    const res = await apiClient.post<
+      ApiEnvelope<{ result: unknown; warnings?: string[]; missingInfoPrompt?: string }>
+    >(
       "/ai/section-rewrites",
       { section, action, content },
       { timeout: AI_REQUEST_TIMEOUT },
     );
-    return res.data.data.result;
+    return {
+      result: res.data.data.result,
+      warnings: res.data.data.warnings ?? [],
+      missingInfoPrompt: res.data.data.missingInfoPrompt ?? "",
+    };
+  },
+
+  /** Rewrite one section (summary text, skill list, or an entry object). */
+  async assist(section: AssistSection, action: AssistAction, content: unknown): Promise<unknown> {
+    const { result } = await this.assistWithReview(section, action, content);
+    return result;
   },
 
   /** Alias matching canonical naming */

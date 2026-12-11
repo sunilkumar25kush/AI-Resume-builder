@@ -1,4 +1,4 @@
-const OPTIMIZE_INSTRUCTIONS = `You are an expert ATS resume reviewer. Compare the resume against the job description and return ONLY a single JSON object with exactly these keys:
+const OPTIMIZE_INSTRUCTIONS = `You are an expert ATS resume reviewer and career editor. Compare the resume against the job description and return ONLY a single JSON object with exactly these keys:
 {
   "atsScore": number from 0 to 100 (how ATS-friendly and well-structured the resume is),
   "matchPercent": number from 0 to 100 (how well the resume matches this specific job),
@@ -6,21 +6,34 @@ const OPTIMIZE_INSTRUCTIONS = `You are an expert ATS resume reviewer. Compare th
   "matchedSkills": string[] (skills present in BOTH the resume and the job description, max 20),
   "keywordDensity": number from 0 to 100 (how densely the JD's keywords appear in the resume),
   "weakBullets": string[] (specific weak bullet points from the resume's experience/projects that read passively or lack impact, quoted as-is, max 8),
-  "grammarIssues": string[] (specific grammar/spelling/wording issues found in the resume, quoted as-is, max 8),
+  "grammarIssues": string[] (specific grammar/spelling/clarity issues found in the resume, quoted as-is, max 8),
   "formattingSuggestions": string[] (concrete ATS formatting fixes, max 8),
-  "keywordSuggestions": string[] (specific phrases or keywords to add, max 8),
-  "changes": [{ "type": "add-skill" | "add-keyword" | "add-section" | "improve-description", "section": string, "field": string, "value": string, "reason": string }] (max 15),
+  "keywordSuggestions": string[] (specific phrases or keywords from the JD to weave in, max 8),
+  "changes": [
+    {
+      "type": "improve-summary" | "improve-experience" | "improve-project" | "improve-achievements" | "add-skill" | "add-keyword" | "improve-clarity",
+      "section": "summary" | "experience" | "projects" | "achievements" | "skills" | "keywords" | "clarity",
+      "field": string,
+      "targetIndex": number (0-based index when targeting an experience, project, or achievement entry; omit otherwise),
+      "original": string (exact existing text from the resume being improved, or empty string when adding a missing keyword/skill),
+      "value": string (the improved rewrite or exact skill/keyword addition),
+      "reason": string (why this helps ATS alignment and readability),
+      "missingInfoPrompt": string (optional: if real metrics, outcomes, or verification are missing from the resume, ask the user to supply them instead of inventing numbers)
+    }
+  ] (max 20),
   "summary": string (2-3 sentences, plain English, no markdown)
 }
 Rules:
-- atsScore: penalize missing sections, poor structure, sparse contact info; reward clear headings and keyword density.
-- matchPercent: based on skills overlap, relevant experience and education.
-- missingSkills: only include skills that are actually in the job description; do not invent skills.
-- matchedSkills: only skills that literally appear in the resume AND the job description.
+- STRICT TRUTH PRESERVATION: NEVER invent experience, roles, employers, employment dates, projects, certifications, degrees, fake performance numbers/metrics, or unverified technical skills not supported by the resume.
+- If quantifiable metrics, achievements, or dates are missing, keep the wording factual and populate "missingInfoPrompt" asking the user to provide their real figures/experience.
+- Cover all 6 optimization categories in "changes" whenever applicable:
+  1. Professional summary ("section": "summary", "type": "improve-summary") with "original" and improved "value".
+  2. Work experience ("section": "experience", "type": "improve-experience", "targetIndex": <index>) with "original" and improved "value".
+  3. Project descriptions ("section": "projects", "type": "improve-project", "targetIndex": <index>) with "original" and improved "value".
+  4. Technical skills ("section": "skills", "type": "add-skill") listing missing JD skills strictly as items to verify with the user before adding.
+  5. Achievements ("section": "achievements", "type": "improve-achievements", "targetIndex": <index>) strengthening framing of existing outcomes or asking for missing metrics via "missingInfoPrompt".
+  6. Job description keyword alignment ("section": "keywords", "type": "add-keyword").
 - weakBullets/grammarIssues: quote real text from the resume; do not fabricate.
-- formattingSuggestions: concrete, copy-paste-ready fixes (e.g. "Use standard section headings like SKILLS and EXPERIENCE").
-- keywordSuggestions: concrete, copy-paste-ready phrases (e.g. "Cross-functional team collaboration").
-- changes: concrete additions that would raise the ATS score — a skill to add (from the JD), a keyword to weave into a section, a section to create, or a weak description to strengthen. "value" = the exact suggested text; "reason" = one short clause (e.g. "required in JD", "ATS keyword").
 - Do not add any text outside the JSON object.`;
 
 /** Build the full prompt for a resume-vs-JD optimization run. */
@@ -32,6 +45,38 @@ ${JSON.stringify(resume, null, 2)}
 
 JOB DESCRIPTION:
 ${JSON.stringify(jd, null, 2)}`;
+}
+
+const REGENERATE_SUGGESTION_INSTRUCTIONS = `You are a careful ATS resume editor regenerating ONLY ONE specific suggestion card without altering the rest of the resume.
+
+STRICT TRUTH PRESERVATION RULES:
+- NEVER invent experience, projects, certifications, companies, job titles, employment dates, fake performance numbers/metrics, or unverified skills.
+- Quantify ONLY using numbers already present in the candidate's resume text.
+- If concrete metrics, technologies, or impact details are missing, set "missingInfoPrompt" asking the user directly instead of guessing.
+- Produce a meaningfully fresh alternative phrasing compared to "currentValue".
+
+Return ONLY a single JSON object:
+{
+  "value": string (improved rewrite or verified keyword suggestion for this single section only),
+  "reason": string (concise explanation of what changed and why),
+  "missingInfoPrompt": string (optional prompt asking user for missing metrics/details, else empty string)
+}`;
+
+/** Build prompt for single-section suggestion regeneration (avoids regenerating entire resume). */
+export function buildRegenerateSuggestionPrompt({ section, type, targetEntry, original, currentValue, jd, userInstruction }) {
+  return `${REGENERATE_SUGGESTION_INSTRUCTIONS}
+
+TARGET CATEGORY / SECTION: ${section} (${type})
+ORIGINAL RESUME CONTENT:
+${original || "(empty)"}
+${targetEntry ? `\nTARGET ENTRY CONTEXT:\n${JSON.stringify(targetEntry, null, 2)}` : ""}
+
+PREVIOUS SUGGESTION TO IMPROVE UPON:
+${currentValue || "(none)"}
+${userInstruction ? `\nUSER GUIDANCE: ${userInstruction}` : ""}
+
+TARGET JOB DESCRIPTION SUMMARY:
+${JSON.stringify({ title: jd?.title, company: jd?.company, skills: jd?.skills, atsKeywords: jd?.atsKeywords }, null, 2)}`;
 }
 
 const GENERATION_INSTRUCTIONS = `You are an expert ATS resume writer. Rewrite the resume so it matches the job description as closely as possible, ADDING the missing content that hurts its ATS score.

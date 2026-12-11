@@ -1,4 +1,26 @@
+import type { AtsFactor } from "@/api/ats";
 import type { AiChange } from "@/types/resume";
+
+export interface OptimizationBreakdown {
+  jobMatchScore: number | null;
+  resumeQualityScore: number;
+  parsingCompatibilityScore: number;
+  sectionRelevance?: {
+    summary: number;
+    experience: number;
+    projects: number;
+  };
+  factors?: {
+    jobMatch: AtsFactor[];
+    resumeQuality: AtsFactor[];
+    parsingCompatibility: AtsFactor[];
+  };
+  scoringConfig?: {
+    withJdWeights: { jobMatch: number; resumeQuality: number; parsingCompatibility: number };
+    withoutJdWeights: { resumeQuality: number; parsingCompatibility: number };
+  };
+  disclaimer?: string;
+}
 
 export interface OptimizationResult {
   atsScore: number;
@@ -12,6 +34,7 @@ export interface OptimizationResult {
   keywordSuggestions: string[];
   changes: AiChange[];
   summary: string;
+  breakdown?: OptimizationBreakdown | null;
 }
 
 export interface Optimization {
@@ -22,6 +45,7 @@ export interface Optimization {
   jdTitle: string;
   jdCompany: string;
   result: OptimizationResult;
+  cached?: boolean;
   createdAt: string;
   updatedAt: string;
 }

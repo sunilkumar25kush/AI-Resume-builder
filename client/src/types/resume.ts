@@ -61,6 +61,7 @@ export interface ParsedResumeData {
   certifications: string[];
   languages: string[];
   awards: string[];
+  coursework?: string[];
   customSections: CustomSection[];
   hiddenSections: string[];
   sectionOrder?: string[];
@@ -100,6 +101,11 @@ export type AiChangeType =
   | "add-keyword"
   | "add-section"
   | "improve-description"
+  | "improve-summary"
+  | "improve-experience"
+  | "improve-project"
+  | "improve-achievements"
+  | "improve-clarity"
   | "add-technologies"
   | "add-project";
 
@@ -108,8 +114,12 @@ export interface AiChange {
   type: AiChangeType;
   section: string;
   field: string;
+  targetIndex?: number;
+  original?: string;
   value: string;
   reason: string;
+  missingInfoPrompt?: string;
+  truthFlags?: string[];
 }
 
 export interface ResumeCustomization {
@@ -185,11 +195,25 @@ export interface ResumeCustomization {
   jobTitle?: string;
 }
 
+export interface ResumeParseMeta {
+  format: "pdf" | "docx";
+  pageCount: number;
+  multiColumnDetected: boolean;
+  tablesDetected: boolean;
+  extractedLinksCount: number;
+  preservedCustomSections: number;
+  confidence: "high" | "medium" | "low";
+}
+
 export interface Resume {
   _id: string;
   fileName: string;
   fileType: string;
   fileSize: number;
+  status?: "parsed" | "error";
+  parseError?: string;
+  parseWarnings?: string[];
+  parseMeta?: ResumeParseMeta | null;
   parsedData: ParsedResumeData;
   aiChanges: AiChange[];
   template: ResumeTemplate;

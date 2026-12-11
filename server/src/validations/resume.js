@@ -6,6 +6,21 @@ const contactSchema = z.object({
   location: z.string().trim().max(200).optional().default(""),
   linkedin: z.string().trim().max(500).optional().default(""),
   github: z.string().trim().max(500).optional().default(""),
+  website: z.string().trim().max(500).optional().default(""),
+  linkedinUrl: z.string().trim().max(500).optional().default(""),
+  githubUrl: z.string().trim().max(500).optional().default(""),
+  websiteUrl: z.string().trim().max(500).optional().default(""),
+  contactOrder: z.array(z.string().trim().max(60)).max(20).optional().default([]),
+  customLinks: z
+    .array(
+      z.object({
+        label: z.string().trim().max(80).optional().default(""),
+        url: z.string().trim().max(500).optional().default(""),
+      }),
+    )
+    .max(20)
+    .optional()
+    .default([]),
 });
 
 const experienceEntrySchema = z.object({
@@ -85,6 +100,8 @@ export const updateResumeSchema = z.object({
   fileName: z.string().trim().min(1).max(255).optional(),
   title: z.string().trim().min(1).max(255).optional(),
   customization: z.record(z.any()).optional(),
+  versionSource: z.enum(["initial", "manual", "ai-optimization", "ai-assist", "restore"]).optional(),
+  versionNote: z.string().trim().max(300).optional(),
 });
 
 /** POST /api/resumes/blank — scratch builder; template optional, defaults to classic. */

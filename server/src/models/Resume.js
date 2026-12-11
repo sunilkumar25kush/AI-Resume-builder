@@ -99,6 +99,8 @@ const resumeSchema = new mongoose.Schema(
     filePath: { type: String, default: "" },
     status: { type: String, enum: ["parsed", "error"], default: "parsed" },
     parseError: { type: String, default: "" },
+    parseWarnings: { type: [String], default: [] },
+    parseMeta: { type: mongoose.Schema.Types.Mixed, default: null },
     parsedData: { type: parsedDataSchema, default: () => ({}) },
     // AI-reported additions from the last generation/optimization — the
     // editor highlights these so the user sees exactly what was added.

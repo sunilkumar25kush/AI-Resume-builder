@@ -10,6 +10,7 @@ import {
   buildJdOnlyPrompt,
   buildOptimizePrompt,
   buildPortfolioExtractionPrompt,
+  buildRegenerateSuggestionPrompt,
   buildSuggestPrompt,
 } from "./prompts.js";
 
@@ -194,6 +195,17 @@ class GeminiService {
       timeoutMs: 40_000,
       temperature: 0.2,
     });
+  }
+
+  /** Regenerate a single suggestion without re-optimizing the whole resume. */
+  regenerateSuggestion({ section, type, targetEntry, original, currentValue, jd, userInstruction }) {
+    return this.generateJson(
+      buildRegenerateSuggestionPrompt({ section, type, targetEntry, original, currentValue, jd, userInstruction }),
+      {
+        timeoutMs: 25_000,
+        temperature: 0.45,
+      },
+    );
   }
 
   /** Editor-time "what else should I add?" suggestions. */

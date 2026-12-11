@@ -1,71 +1,22 @@
+import { createHash } from "node:crypto";
+
 import { ApiError } from "../utils/ApiError.js";
 import { JobDescription } from "../models/JobDescription.js";
 import { Optimization } from "../models/Optimization.js";
 import { Resume } from "../models/Resume.js";
+import { computeAtsReport } from "./ats.service.js";
 import { geminiService } from "./ai/gemini.service.js";
+import { computeMatchMetrics } from "./scoring.shared.js";
 import { normalizeResult } from "../validations/optimization.js";
 
-/**
- * Normalize a skill/keyword for comparison: lowercase, trim, strip anything
- * that is not a word character (keeps C++, C#, Node.js intact).
- */
-function normalizeToken(value) {
-  return String(value ?? "")
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9+#.]/g, "");
-}
+export { computeMatchMetrics };
 
-/**
- * Deterministic match metrics computed from the ACTUAL resume + JD data —
- * never from the AI. The LLM is unreliable at arithmetic/intersections
- * (it once reported 60% match + matched keywords for a totally unrelated
- * resume), so scores and skill lists are calculated here in code.
- * The AI still supplies the qualitative feedback (weak bullets, grammar,
- * formatting, suggestions, summary).
- */
-export function computeMatchMetrics({ resume, jd }) {
-  const jdSkills = (jd.skills ?? []).map((skill) => String(skill).trim()).filter(Boolean);
-  const resumeSkillSet = new Set((resume.skills ?? []).map(normalizeToken).filter(Boolean));
-
-  // Strict intersection: a JD skill is matched only if the resume lists it.
-  const matchedSkills = jdSkills.filter((skill) => resumeSkillSet.has(normalizeToken(skill)));
-  const missingSkills = jdSkills.filter((skill) => !resumeSkillSet.has(normalizeToken(skill)));
-
-  // Keyword density: exact-token match against the full resume text
-  // (single words match exact tokens only — "Git" never matches "GitHub",
-  // "Java" never matches "JavaScript"; multi-word keywords substring-match).
-  const atsKeywords = (jd.atsKeywords ?? []).map((keyword) => String(keyword).trim()).filter(Boolean);
-  const rawText = normalizeToken(
-    [
-      resume.summary ?? "",
-      ...(resume.skills ?? []),
-      ...(resume.experience ?? []).flatMap((exp) => Object.values(exp)),
-      ...(resume.projects ?? []).flatMap((proj) => Object.values(proj)),
-    ].join(" "),
-  );
-  const resumeTokens = new Set(rawText.split(" ").filter(Boolean));
-  const matchedKeywordCount = atsKeywords.filter((keyword) => {
-    const normalized = normalizeToken(keyword);
-    if (!normalized) return false;
-    if (/\s/.test(String(keyword))) return rawText.includes(normalized);
-    return resumeTokens.has(normalized);
-  }).length;
-
-  const matchPercent = jdSkills.length ? Math.round((matchedSkills.length / jdSkills.length) * 100) : 0;
-  const keywordDensity = atsKeywords.length ? Math.round((matchedKeywordCount / atsKeywords.length) * 100) : 0;
-  // Composite ATS score: keyword coverage 60% + required-skill coverage 40%;
-  // pure skill match when the JD has no ATS keywords parsed.
-  const atsScore = atsKeywords.length ? Math.round(0.6 * keywordDensity + 0.4 * matchPercent) : matchPercent;
-
-  return { atsScore, matchPercent, keywordDensity, matchedSkills, missingSkills };
-}
-
-/** Compact display snapshot of a resume's parsed data for the prompt. */
+/** Compact display snapshot of a resume's parsed data for the prompt & cache key. */
 function resumeSnapshot(resume) {
   const { parsedData } = resume;
   return {
     name: parsedData?.name ?? "",
+    title: parsedData?.title ?? "",
     summary: parsedData?.summary ?? "",
     contact: parsedData?.contact ?? {},
     skills: parsedData?.skills ?? [],
@@ -78,11 +29,102 @@ function resumeSnapshot(resume) {
   };
 }
 
+function buildInputHash(resume, jd) {
+  const payload = JSON.stringify({
+    resume: resumeSnapshot(resume),
+    jdText: jd.text ?? "",
+    jdSkills: jd.skills ?? [],
+    jdPreferred: jd.preferredSkills ?? [],
+    jdKeywords: jd.atsKeywords ?? [],
+  });
+  return createHash("sha256").update(payload).digest("hex");
+}
+
+const METRIC_TOKEN_RE = /(?:\$\s?\d[\d,.]*|\b\d+(?:\.\d+)?%|\b\d+\s*[xX]\b|\b\d{2,}\+?)/g;
+
+function extractMetricTokens(text = "") {
+  const matches = String(text).match(METRIC_TOKEN_RE) ?? [];
+  return new Set(matches.map((m) => m.replace(/\s+/g, "").toLowerCase()));
+}
+
 /**
- * Run an AI optimization: load resume + JD (ownership-checked), build the
- * prompt, generate structured JSON, normalize it, and persist the run.
+ * Deterministic truthfulness guardrail: ensures AI suggestions never sneak in
+ * unverified numeric metrics, unverified skills, or silently replace missing facts.
  */
-export async function runOptimization(userId, resumeId, jdId) {
+export function auditSuggestionTruthfulness(change, snap) {
+  const snapText = JSON.stringify(snap);
+  const existingMetrics = extractMetricTokens(snapText);
+  const sec = (change.section || "").toLowerCase();
+  const isSkillOrKeyword =
+    change.type === "add-skill" ||
+    change.type === "add-keyword" ||
+    sec === "skills" ||
+    sec === "keywords";
+
+  const truthFlags = [...(Array.isArray(change.truthFlags) ? change.truthFlags : [])];
+  let missingInfoPrompt = change.missingInfoPrompt || "";
+
+  if (!isSkillOrKeyword && change.value) {
+    const suggestedMetrics = extractMetricTokens(change.value);
+    const inventedMetrics = [...suggestedMetrics].filter((tok) => !existingMetrics.has(tok));
+    if (inventedMetrics.length > 0) {
+      const flag = `Unverified metrics detected (${inventedMetrics.join(", ")}) not present in your original resume — replace with your real figures.`;
+      if (!truthFlags.includes(flag)) truthFlags.push(flag);
+      if (!missingInfoPrompt) {
+        missingInfoPrompt = "Provide your real metric or outcome (e.g., team size, users, or latency) rather than using unverified numbers.";
+      }
+    }
+  }
+
+  if (isSkillOrKeyword && change.value) {
+    const token = change.value.trim().toLowerCase();
+    if (token && !snapText.toLowerCase().includes(token) && !missingInfoPrompt) {
+      missingInfoPrompt = "Confirm you have hands-on experience with this skill or keyword before accepting — never add unverified skills.";
+    }
+  }
+
+  if (
+    (sec === "experience" || sec === "achievements" || sec === "projects") &&
+    !missingInfoPrompt &&
+    extractMetricTokens(change.original || "").size === 0
+  ) {
+    missingInfoPrompt = "No measurable outcome is listed here yet — you can optionally add your real impact metric when editing manually.";
+  }
+
+  return {
+    ...change,
+    truthFlags,
+    missingInfoPrompt,
+  };
+}
+
+function enrichChangesWithOriginals(changes, snap) {
+  return changes.map((rawChange) => {
+    let change = rawChange;
+    if (!change.original) {
+      const sec = (change.section || "").toLowerCase();
+      if (sec === "summary") {
+        change = { ...change, original: snap.summary || "" };
+      } else if ((sec === "experience" || sec === "achievements") && typeof change.targetIndex === "number" && snap.experience?.[change.targetIndex]) {
+        const exp = snap.experience[change.targetIndex];
+        change = {
+          ...change,
+          original: sec === "achievements" ? exp.achievements || exp.description || "" : exp.description || "",
+        };
+      } else if (sec === "projects" && typeof change.targetIndex === "number" && snap.projects?.[change.targetIndex]) {
+        change = { ...change, original: snap.projects[change.targetIndex].description || "" };
+      }
+    }
+    return auditSuggestionTruthfulness(change, snap);
+  });
+}
+
+/**
+ * Run an AI optimization: load resume + JD (ownership-checked), reuse cached
+ * result if resume & JD content have not changed (unless `forceRefresh`),
+ * otherwise invoke Gemini and persist with deterministic scoring breakdown.
+ */
+export async function runOptimization(userId, resumeId, jdId, { forceRefresh = false } = {}) {
   const [resume, jd] = await Promise.all([
     Resume.findOne({ _id: resumeId, user: userId }),
     JobDescription.findOne({ _id: jdId, user: userId }),
@@ -90,10 +132,28 @@ export async function runOptimization(userId, resumeId, jdId) {
   if (!resume) throw new ApiError(404, "Resume not found");
   if (!jd) throw new ApiError(404, "Job description not found");
 
+  const snap = resumeSnapshot(resume);
+  const inputHash = buildInputHash(resume, jd);
+
+  if (!forceRefresh) {
+    const existing = await Optimization.findOne({
+      user: userId,
+      resumeId,
+      jdId,
+      inputHash,
+    })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    if (existing) {
+      return { ...existing, cached: true };
+    }
+  }
+
   let aiResult;
   try {
     const raw = await geminiService.optimizeResume({
-      resume: resumeSnapshot(resume),
+      resume: snap,
       jd: {
         title: jd.title,
         company: jd.company,
@@ -109,9 +169,11 @@ export async function runOptimization(userId, resumeId, jdId) {
     });
     aiResult = normalizeResult(raw);
   } catch (error) {
-    console.warn(`[optimizer] AI call or validation failed (${error.code || error.message}) — falling back to deterministic ATS analysis`);
+    console.warn(
+      `[optimizer] AI call or validation failed (${error.code || error.message}) — falling back to deterministic ATS analysis`,
+    );
     aiResult = normalizeResult({
-      summary: "ATS scoring and keyword analysis completed. AI qualitative suggestions were temporarily unavailable.",
+      summary: "Deterministic ATS scoring and keyword analysis completed. AI rewrite suggestions were temporarily unavailable.",
       weakBullets: [],
       grammarIssues: [],
       formattingSuggestions: [],
@@ -120,40 +182,75 @@ export async function runOptimization(userId, resumeId, jdId) {
     });
   }
 
-  // Override every verifiable metric with the deterministic computation so a
-  // hallucinating LLM can never inflate scores or invent matches.
-  const metrics = computeMatchMetrics({ resume: resumeSnapshot(resume), jd });
-  // Changes: prefer the AI's concrete additions; fall back to the
-  // deterministic missing-skills list so the report always has actions.
-  const changes =
+  // Deterministic report separates Job Match, Resume Quality, and Parsing Compatibility.
+  const atsReport = computeAtsReport({
+    parsedData: snap,
+    jd,
+    parseStatus: resume.status,
+    parseError: resume.parseError,
+  });
+
+  const fallbackChanges = [
+    ...atsReport.missingSkills.slice(0, 8).map((skill) => ({
+      type: "add-skill",
+      section: "skills",
+      field: "skills",
+      original: "",
+      value: skill,
+      reason: "Listed in target job requirements",
+    })),
+    ...(!snap.summary?.trim() || snap.summary.trim().split(/\s+/).length < 15
+      ? [
+          {
+            type: "improve-summary",
+            section: "summary",
+            field: "summary",
+            original: snap.summary || "",
+            value: snap.summary || "Write a concise 2-3 sentence summary highlighting your core experience and skills.",
+            reason: "Professional summary is missing or under 15 words",
+          },
+        ]
+      : []),
+  ];
+
+  const baseChanges =
     Array.isArray(aiResult.changes) && aiResult.changes.length > 0
       ? aiResult.changes
-      : metrics.missingSkills.map((skill) => ({
-          type: "add-skill",
-          section: "skills",
-          field: "skills",
-          value: skill,
-          reason: "Missing skill from the job description",
-        }));
+      : fallbackChanges;
+
+  const changes = enrichChangesWithOriginals(baseChanges, snap);
+
   const result = {
     ...aiResult,
     changes,
-    atsScore: metrics.atsScore,
-    matchPercent: metrics.matchPercent,
-    keywordDensity: metrics.keywordDensity,
-    matchedSkills: metrics.matchedSkills,
-    missingSkills: metrics.missingSkills,
+    atsScore: atsReport.atsScore,
+    matchPercent: atsReport.matchPercent ?? 0,
+    keywordDensity: atsReport.keywordDensity ?? 0,
+    matchedSkills: atsReport.matchedSkills,
+    missingSkills: atsReport.missingSkills,
+    breakdown: {
+      jobMatchScore: atsReport.jobMatchScore,
+      resumeQualityScore: atsReport.resumeQualityScore,
+      parsingCompatibilityScore: atsReport.parsingCompatibilityScore,
+      sectionRelevance: atsReport.sectionRelevance,
+      factors: atsReport.factors,
+      scoringConfig: atsReport.scoringConfig,
+      disclaimer: atsReport.disclaimer,
+    },
   };
 
-  return Optimization.create({
+  const created = await Optimization.create({
     user: userId,
     resumeId,
     jdId,
     resumeTitle: resume.fileName,
     jdTitle: jd.title || jd.fileName,
     jdCompany: jd.company,
+    inputHash,
     result,
   });
+
+  return { ...created.toObject(), cached: false };
 }
 
 export async function listOptimizations(userId, { page = 1, limit = 20 } = {}) {
@@ -187,4 +284,85 @@ export async function deleteOptimization(userId, id) {
   const deleted = await Optimization.findOneAndDelete({ _id: id, user: userId });
   if (!deleted) throw new ApiError(404, "Optimization not found");
   return { deleted: true };
+}
+
+/**
+ * Regenerate ONE individual suggestion without regenerating the whole resume.
+ * Preserves user facts and returns deterministic truthfulness flags/prompts.
+ */
+export async function regenerateSingleSuggestion(
+  userId,
+  optimizationId,
+  { section, type = "improve-clarity", targetIndex, original = "", currentValue = "", reason = "", userInstruction = "" },
+) {
+  const optimization = await Optimization.findOne({ _id: optimizationId, user: userId }).lean();
+  if (!optimization) throw new ApiError(404, "Optimization not found");
+
+  const [resume, jd] = await Promise.all([
+    Resume.findOne({ _id: optimization.resumeId, user: userId }).lean(),
+    JobDescription.findOne({ _id: optimization.jdId, user: userId }).lean(),
+  ]);
+  if (!resume) throw new ApiError(404, "Resume not found");
+  if (!jd) throw new ApiError(404, "Job description not found");
+
+  const snap = resumeSnapshot(resume);
+  const secLower = (section || "").toLowerCase();
+  let targetEntry = null;
+  let resolvedOriginal = original;
+
+  if ((secLower === "experience" || secLower === "achievements") && typeof targetIndex === "number") {
+    targetEntry = snap.experience?.[targetIndex] ?? null;
+    if (!resolvedOriginal && targetEntry) {
+      resolvedOriginal = secLower === "achievements" ? targetEntry.achievements || targetEntry.description || "" : targetEntry.description || "";
+    }
+  } else if (secLower === "projects" && typeof targetIndex === "number") {
+    targetEntry = snap.projects?.[targetIndex] ?? null;
+    if (!resolvedOriginal && targetEntry) {
+      resolvedOriginal = targetEntry.description || "";
+    }
+  } else if (secLower === "summary" && !resolvedOriginal) {
+    resolvedOriginal = snap.summary || "";
+  }
+
+  let nextValue = currentValue || resolvedOriginal;
+  let nextReason = reason || "Refreshed phrasing based on your verified background";
+  let nextPrompt = "";
+
+  try {
+    const raw = await geminiService.regenerateSuggestion({
+      section,
+      type,
+      targetEntry,
+      original: resolvedOriginal,
+      currentValue,
+      jd,
+      userInstruction,
+    });
+    if (typeof raw?.value === "string" && raw.value.trim()) {
+      nextValue = raw.value.trim();
+    }
+    if (typeof raw?.reason === "string" && raw.reason.trim()) {
+      nextReason = raw.reason.trim();
+    }
+    if (typeof raw?.missingInfoPrompt === "string" && raw.missingInfoPrompt.trim()) {
+      nextPrompt = raw.missingInfoPrompt.trim();
+    }
+  } catch (err) {
+    console.warn(`[optimizer] Single-suggestion regeneration failed (${err.code || err.message}) — returning grounded fallback`);
+    nextReason = "AI service unavailable — kept existing grounded phrasing; you can edit manually below.";
+  }
+
+  return auditSuggestionTruthfulness(
+    {
+      type,
+      section,
+      field: section,
+      ...(typeof targetIndex === "number" ? { targetIndex } : {}),
+      original: resolvedOriginal,
+      value: nextValue,
+      reason: nextReason,
+      missingInfoPrompt: nextPrompt,
+    },
+    snap,
+  );
 }

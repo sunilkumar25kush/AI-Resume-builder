@@ -8,6 +8,12 @@ const resumeVersionSchema = new mongoose.Schema(
     parsedData: { type: mongoose.Schema.Types.Mixed, default: {} },
     template: { type: String, default: "classic" },
     customization: { type: mongoose.Schema.Types.Mixed, default: {} },
+    source: {
+      type: String,
+      enum: ["initial", "manual", "ai-optimization", "ai-assist", "restore"],
+      default: "manual",
+    },
+    note: { type: String, default: "", maxlength: 300 },
   },
   { timestamps: true },
 );

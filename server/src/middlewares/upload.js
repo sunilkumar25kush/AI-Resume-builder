@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { fileTypeFromBuffer, fileTypeFromFile } from "file-type";
+import { fileTypeFromBuffer } from "file-type";
 
 import multer from "multer";
 
@@ -89,14 +89,30 @@ export const uploadReadmeAsset = createUpload({
   message: "Only JPEG, PNG, WebP, GIF, or SVG images up to 5MB are allowed",
 });
 
+const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const MIN_BINARY_DOC_BYTES = 64;
+
+/** Verify container-level signatures so renamed/corrupted files fail fast. */
+function isValidDocumentStructure(buffer, expectedMime, detectedMime) {
+  if (!buffer || buffer.length < MIN_BINARY_DOC_BYTES) return false;
+  if (detectedMime === "application/pdf") {
+    return buffer.subarray(0, 1024).includes(Buffer.from("%PDF-"));
+  }
+  if (expectedMime === DOCX_MIME && (detectedMime === DOCX_MIME || detectedMime === "application/zip")) {
+    const hasZipMagic = buffer[0] === 0x50 && buffer[1] === 0x4b;
+    const hasWordXml = buffer.includes(Buffer.from("word/document.xml"));
+    return hasZipMagic && hasWordXml;
+  }
+  return true;
+}
+
 /**
- * Second gate: validate actual file content via magic bytes.
+ * Second gate: validate actual file content via magic bytes & container signature.
  * Call AFTER multer has saved the file (req.file is populated).
  *
- * Reads the first bytes from disk and confirms the real MIME type is in the
- * allowed set. Deletes the file and throws 400 if it does not match.
- * Plain-text files have no magic bytes — file-type returns undefined for them,
- * which we allow through (content is harmless text the parser handles safely).
+ * Reads the file header/container bytes and confirms the real MIME type is in
+ * the allowed set. Deletes the file and throws 400 if empty, corrupted, or spoofed.
+ * Plain-text files have no magic bytes — allowed only when text/plain is permitted.
  *
  * @param {Express.Multer.File} file   req.file from the multer middleware
  * @param {Set<string>}         allowedMime  same set used by the fileFilter
@@ -105,9 +121,27 @@ export const uploadReadmeAsset = createUpload({
 export async function validateMagicBytes(file, allowedMime, message) {
   if (!file) return;
 
+  let fileBuffer;
+  try {
+    fileBuffer = await fs.promises.readFile(file.path);
+  } catch {
+    fs.unlink(file.path, () => {});
+    throw ApiError.badRequest("Could not verify file integrity — please try again");
+  }
+
+  if (fileBuffer.length === 0) {
+    fs.unlink(file.path, () => {});
+    throw ApiError.badRequest("Uploaded file is empty — please select a valid file with readable content");
+  }
+
+  if (fileBuffer.length < MIN_BINARY_DOC_BYTES && !allowedMime.has("text/plain")) {
+    fs.unlink(file.path, () => {});
+    throw ApiError.badRequest("Uploaded file is corrupted or incomplete — please upload a valid PDF or DOCX document");
+  }
+
   let detected;
   try {
-    detected = await fileTypeFromFile(file.path);
+    detected = await fileTypeFromBuffer(fileBuffer);
   } catch {
     fs.unlink(file.path, () => {});
     throw ApiError.badRequest("Could not verify file integrity — please try again");
@@ -115,14 +149,20 @@ export async function validateMagicBytes(file, allowedMime, message) {
 
   // Plain-text files have no binary magic bytes — allow only if text/plain is in allowedMime.
   if (detected === undefined) {
-    if (allowedMime.has("text/plain")) return;
+    if (allowedMime.has("text/plain") && !fileBuffer.subarray(0, 512).includes(0)) return;
     fs.unlink(file.path, () => {});
     throw ApiError.badRequest(message);
   }
 
-  if (!allowedMime.has(detected.mime)) {
+  const isDocxZipFallback = file.mimetype === DOCX_MIME && allowedMime.has(DOCX_MIME) && detected.mime === "application/zip";
+  if (!allowedMime.has(detected.mime) && !isDocxZipFallback) {
     fs.unlink(file.path, () => {});
     throw ApiError.badRequest(message);
+  }
+
+  if ((allowedMime.has("application/pdf") || allowedMime.has(DOCX_MIME)) && !isValidDocumentStructure(fileBuffer, file.mimetype, detected.mime)) {
+    fs.unlink(file.path, () => {});
+    throw ApiError.badRequest("Uploaded document appears corrupted or malformed — please verify the file and try again");
   }
 }
 
@@ -139,10 +179,16 @@ export const uploadPortfolioResume = multer({
   },
 });
 
-/** Validates binary magic bytes directly from an in-memory buffer */
+/** Validates binary magic bytes & container integrity directly from an in-memory buffer */
 export async function validateMemoryMagicBytes(file, allowedMime = RESUME_MIME, message = "Only PDF or DOCX files are allowed") {
   if (!file || !file.buffer) {
     throw ApiError.badRequest("No file uploaded");
+  }
+  if (file.buffer.length === 0) {
+    throw ApiError.badRequest("Uploaded file is empty — please select a valid file");
+  }
+  if (file.buffer.length < MIN_BINARY_DOC_BYTES) {
+    throw ApiError.badRequest("Uploaded file is corrupted or incomplete");
   }
 
   let detected;
@@ -152,8 +198,13 @@ export async function validateMemoryMagicBytes(file, allowedMime = RESUME_MIME, 
     throw ApiError.badRequest("Could not verify file integrity — please try again");
   }
 
-  if (!detected || !allowedMime.has(detected.mime)) {
+  const isDocxZipFallback = file.mimetype === DOCX_MIME && allowedMime.has(DOCX_MIME) && detected?.mime === "application/zip";
+  if (!detected || (!allowedMime.has(detected.mime) && !isDocxZipFallback)) {
     throw ApiError.badRequest(message);
+  }
+
+  if (!isValidDocumentStructure(file.buffer, file.mimetype, detected.mime)) {
+    throw ApiError.badRequest("Uploaded document appears corrupted or malformed — please verify the file and try again");
   }
 
   return detected;

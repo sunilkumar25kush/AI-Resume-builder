@@ -4,6 +4,18 @@ import { z } from "zod";
 export const runOptimizationSchema = z.object({
   resumeId: z.string().min(1),
   jdId: z.string().min(1),
+  forceRefresh: z.boolean().optional().default(false),
+});
+
+/** POST /api/optimizations/:id/regenerate-suggestion body. */
+export const regenerateSuggestionSchema = z.object({
+  section: z.string().trim().min(1).max(100),
+  type: z.string().trim().min(1).max(100).default("improve-clarity"),
+  targetIndex: z.number().int().min(0).max(100).optional(),
+  original: z.string().max(4000).optional().default(""),
+  currentValue: z.string().max(4000).optional().default(""),
+  reason: z.string().max(500).optional().default(""),
+  userInstruction: z.string().max(500).optional().default(""),
 });
 
 const stringOrArrayToString = (joiner = "\n") =>
@@ -26,12 +38,28 @@ const stringOrArrayToString = (joiner = "\n") =>
 /** One concrete addition the AI recommends (or made) to raise the ATS score. */
 const aiChangeSchema = z.object({
   type: z
-    .enum(["add-skill", "add-keyword", "add-section", "improve-description", "add-technologies", "add-project"])
+    .enum([
+      "add-skill",
+      "add-keyword",
+      "add-section",
+      "improve-description",
+      "improve-summary",
+      "improve-experience",
+      "improve-project",
+      "improve-achievements",
+      "improve-clarity",
+      "add-technologies",
+      "add-project",
+    ])
     .catch("add-skill"),
   section: z.string().max(100).default("skills"),
   field: z.string().max(100).default("skills"),
-  value: stringOrArrayToString(", ").pipe(z.string().max(2000)).default(""),
+  targetIndex: z.number().int().min(0).max(100).optional(),
+  original: stringOrArrayToString("\n").pipe(z.string().max(3000)).optional().default(""),
+  value: stringOrArrayToString(", ").pipe(z.string().max(3000)).default(""),
   reason: z.string().max(500).default(""),
+  missingInfoPrompt: z.string().max(400).optional().default(""),
+  truthFlags: z.array(z.string().max(200)).max(10).optional().default([]),
 });
 
 /**
