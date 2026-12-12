@@ -173,9 +173,9 @@ class GeminiService {
   // in the calling domain service.
   // ------------------------------------------------------------------
 
-  /** Rewrite an existing resume against a job description. */
-  generateResume({ resume, jd }) {
-    return this.generateJson(buildGenerationPrompt({ resume, jd }), {
+  /** Rewrite an existing resume against an optional job description. */
+  generateResume({ resume, jd = null, targetTitle = "", experienceLevel = "fresher" }) {
+    return this.generateJson(buildGenerationPrompt({ resume, jd, targetTitle, experienceLevel }), {
       timeoutMs: 40_000,
       temperature: 0.3,
     });

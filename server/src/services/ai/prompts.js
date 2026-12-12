@@ -115,8 +115,41 @@ Return ONLY a single JSON object, no text outside it, with exactly these keys:
 - Omit any top-level key whose section is empty in the resume.
 - Every experience/education/project entry from the resume must appear, with company/institution/dates/names copied verbatim.`;
 
-/** Build the prompt for a full AI resume generation run. */
-export function buildGenerationPrompt({ resume, jd }) {
+const NO_JD_GENERATION_INSTRUCTIONS = `You are an expert ATS resume writer. Polish and strengthen the existing resume for the candidate's target role and experience level, without inventing any facts.
+
+STRICT TRUTH-PRESERVATION RULES (never break these):
+- NEVER invent, change or remove: company names, job titles, employers, dates, institutions, degrees, projects, links, or people.
+- NEVER add fake numbers, metrics, or achievements. Quantify only when the resume already contains a concrete number.
+- Do not drop any experience, education or project entry that exists in the resume. If you cannot improve an entry, keep its original text.
+- Never invent unverified skills; you may reorder existing skills by relevance to the target role.
+
+HOW TO IMPROVE (writing quality):
+- Rewrite the summary: strong, specific, aligned with the target role and experience level, 2-4 sentences.
+- Rewrite experience and project descriptions as 3-5 clear, achievement-focused bullets.
+- Each bullet MUST start with a strong action verb (led, built, shipped, optimized, designed, delivered, reduced, automated).
+- Keep each bullet concise (max 2 lines each, no fluff).
+- Wrap 1-2 key metrics or technologies already present per bullet in **bold**.
+- NEVER generate HTML or CSS tags. Output pure clean text and markdown bold inside the JSON structure.
+
+OUTPUT FORMAT:
+Return ONLY a single JSON object, no text outside it, with exactly these keys:
+{
+  "summary": string,
+  "contact": { "email": string, "phone": string, "location": string, "linkedin": string, "github": string },
+  "skills": string[],
+  "experience": [{ "title": string, "company": string, "location": string, "startDate": string, "endDate": string, "description": string }],
+  "education": [{ "degree": string, "institution": string, "startDate": string, "endDate": string, "description": string }],
+  "projects": [{ "name": string, "description": string, "link": string, "technologies": string }],
+  "changes": [{ "type": "add-skill" | "add-technologies" | "improve-description" | "add-keyword", "section": "skills" | "projects" | "experience" | "summary", "field": string, "value": string, "reason": string }]
+}
+- Omit any top-level key whose section is empty in the resume.
+- Every experience/education/project entry from the resume must appear, with company/institution/dates/names copied verbatim.`;
+
+/** Build the prompt for a full AI resume generation run (with optional JD). */
+export function buildGenerationPrompt({ resume, jd, targetTitle = "", experienceLevel = "fresher" }) {
+  if (!jd) {
+    return `${NO_JD_GENERATION_INSTRUCTIONS}\n\nTARGET JOB TITLE: ${targetTitle || "General"}\nEXPERIENCE LEVEL: ${experienceLevel}\n\nRESUME (structured data):\n${JSON.stringify(resume, null, 2)}`;
+  }
   return `${GENERATION_INSTRUCTIONS}\n\nRESUME (structured data):\n${JSON.stringify(resume, null, 2)}\n\nJOB DESCRIPTION:\n${JSON.stringify(jd, null, 2)}`;
 }
 
@@ -143,8 +176,33 @@ Return ONLY a single JSON object, no text outside it, with exactly these keys:
   "projects": [{ "name": string, "description": string (2-3 sentences, no fabricated numbers or employers), "link": string (empty string), "technologies": string }]
 }`;
 
-/** Build the prompt for JD-only resume creation (Workflow 1). */
+const NO_JD_STARTER_INSTRUCTIONS = `You are an expert ATS resume writer. Create a clean, starter resume for a job seeker who has NOT provided a job description or existing resume.
+
+STRICT TRUTH RULES (never break these):
+- NEVER invent company names, employers, job titles held, dates, degrees, institutions, certifications, awards, languages, or any metric/number.
+- Skills: suggest 8-12 foundational, realistic technical and core skills aligned with the target job title and experience level.
+- Projects: suggest 2-3 realistic portfolio/practice project ideas relevant to the target job title. Describe what each project does and what technologies it uses WITHOUT any company, client, date, or fake quantitative achievement.
+- Do NOT create an experience, education, certifications, languages, or awards section — leave them out.
+- The summary must not claim any company, job, degree, or metric. Keep it focused on readiness, strengths, and target role fit.
+
+EXPERIENCE LEVEL TONE:
+- "fresher": emphasize fundamentals, learning agility, academic/portfolio projects, enthusiasm.
+- "junior" (1-3 years): emphasize practical project experience, quick learning, collaboration.
+- "senior": emphasize depth, ownership, architecture, mentoring — still WITHOUT inventing any employer.
+
+OUTPUT FORMAT:
+Return ONLY a single JSON object, no text outside it, with exactly these keys:
+{
+  "summary": string (3-4 sentences, plain English, no markdown),
+  "skills": string[] (8-12 relevant skills, ordered most relevant first),
+  "projects": [{ "name": string, "description": string (2-3 sentences, no fabricated numbers or employers), "link": string (empty string), "technologies": string }]
+}`;
+
+/** Build the prompt for JD-only or no-JD starter resume creation (Workflow 1). */
 export function buildJdOnlyPrompt({ jd, targetTitle, experienceLevel }) {
+  if (!jd) {
+    return `${NO_JD_STARTER_INSTRUCTIONS}\n\nTARGET JOB TITLE: ${targetTitle || "Software Developer"}\nEXPERIENCE LEVEL: ${experienceLevel}`;
+  }
   return `${JD_ONLY_INSTRUCTIONS}\n\nTARGET JOB TITLE: ${targetTitle || "(infer from job description)"}\nEXPERIENCE LEVEL: ${experienceLevel}\n\nJOB DESCRIPTION:\n${JSON.stringify(jd, null, 2)}`;
 }
 

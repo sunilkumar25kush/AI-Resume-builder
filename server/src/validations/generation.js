@@ -1,13 +1,15 @@
 import { z } from "zod";
 
-/** POST /api/resumes/:id/generate body. */
+/** POST /api/resumes/:id/generate body (JD optional for general AI polish). */
 export const generateResumeSchema = z.object({
-  jdId: z.string().min(1),
+  jdId: z.string().min(1).nullable().optional(),
+  targetTitle: z.string().trim().max(200).optional().default(""),
+  experienceLevel: z.enum(["fresher", "junior", "senior"]).optional().default("fresher"),
 });
 
-/** POST /api/resumes/generate-from-jd body (Workflow 1: JD-only wizard). */
+/** POST /api/resumes/generate-from-jd body (Workflow 1: JD-only or general starter wizard). */
 export const generateFromJdSchema = z.object({
-  jdId: z.string().min(1),
+  jdId: z.string().min(1).nullable().optional(),
   targetTitle: z.string().trim().max(200).optional().default(""),
   experienceLevel: z.enum(["fresher", "junior", "senior"]).optional().default("fresher"),
 });

@@ -3,10 +3,13 @@ import * as generationService from "../services/generation.service.js";
 import { assertOperationAllowed, recordCompletedOperation } from "../services/billing.service.js";
 
 export const generateTailoredResume = asyncHandler(async (req, res) => {
-  const { jdId } = req.validatedBody;
+  const { jdId, targetTitle, experienceLevel } = req.validatedBody;
   const idempotencyKey = req.headers["x-idempotency-key"];
   await assertOperationAllowed({ userId: req.user._id, operation: "ai_resume_generation", idempotencyKey });
-  const resume = await generationService.generateOptimizedResume(req.user.id, req.params.id, jdId);
+  const resume = await generationService.generateOptimizedResume(req.user.id, req.params.id, jdId, {
+    targetTitle,
+    experienceLevel,
+  });
   void recordCompletedOperation({
     userId: req.user._id,
     operation: "ai_resume_generation",
