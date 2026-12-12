@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { CheckCircle2, ClipboardList, FileText, ScanSearch, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CheckCircle2, ClipboardList, FileText, FolderOpen, ScanSearch, Search, X } from "lucide-react";
 import { toast } from "@/lib/toast";
 
 import { getApiErrorMessage } from "@/api/client";
@@ -7,12 +7,14 @@ import { jdsApi } from "@/api/jds";
 import { resumesApi } from "@/api/resumes";
 import { Ring, TextDots } from "@/components/loading-ui";
 import { UploadDropzone } from "@/components/resumes/UploadDropzone";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { useJdsStore } from "@/stores/jds";
 import type { JobDescription, Resume } from "@/types";
 
 export type ExperienceLevel = "fresher" | "junior" | "senior";
@@ -182,7 +184,7 @@ export function StepResume({
   );
 }
 
-/** Wizard Step 3 — job description: paste text or upload PDF/DOCX/TXT. */
+/** Wizard Step 3 — optional job description: paste text, upload PDF/DOCX/TXT, or pick an already parsed JD. */
 export function StepJd({
   jd,
   setJd,
@@ -190,11 +192,29 @@ export function StepJd({
   jd: JobDescription | null;
   setJd: (value: JobDescription | null) => void;
 }) {
+  const { items: savedJds, loading: loadingSavedJds, fetch: fetchJds, prepend: prependJd } = useJdsStore();
   const [tab, setTab] = useState("paste");
   const [text, setText] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void fetchJds();
+  }, [fetchJds]);
+
+  const filteredSavedJds = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return savedJds;
+    return savedJds.filter((item) => {
+      const hay = [item.title, item.company, item.fileName, ...(item.skills ?? [])]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [savedJds, searchQuery]);
 
   const onPaste = async () => {
     if (!text.trim() || busy) return;
@@ -202,6 +222,7 @@ export function StepJd({
     setError(null);
     try {
       const parsed = await jdsApi.createFromText(text);
+      prependJd(parsed);
       setJd(parsed);
       toast.success("Job description parsed");
     } catch (err) {
@@ -220,6 +241,7 @@ export function StepJd({
     setProgress(0);
     try {
       const parsed = await jdsApi.uploadFile(file, setProgress);
+      prependJd(parsed);
       setJd(parsed);
       toast.success("Job description uploaded and parsed");
     } catch (err) {
@@ -234,20 +256,28 @@ export function StepJd({
 
   if (jd) {
     return (
-      <Card className="border-emerald-200 bg-emerald-50/50">
-        <CardContent className="flex items-center gap-3 p-4">
-          <ScanSearch className="h-5 w-5 shrink-0 text-emerald-600" aria-hidden />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{jd.title || jd.fileName || "Job description"}</p>
-            <p className="text-xs text-muted-foreground">
-              {jd.skills?.length ?? 0} skills · {jd.responsibilities?.length ?? 0} responsibilities · {jd.atsKeywords?.length ?? 0} ATS keywords
-            </p>
-          </div>
-          <Button type="button" variant="ghost" size="icon" aria-label="Remove job description" onClick={() => setJd(null)}>
-            <X className="h-4 w-4" aria-hidden />
-          </Button>
-        </CardContent>
-      </Card>
+      <div className="flex flex-col gap-3">
+        <Card className="border-emerald-200 bg-emerald-50/50">
+          <CardContent className="flex items-center gap-3 p-4">
+            <ScanSearch className="h-5 w-5 shrink-0 text-emerald-600" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium">
+                {jd.title || jd.fileName || "Job description"}
+                {jd.company ? ` — ${jd.company}` : ""}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {jd.skills?.length ?? 0} skills · {jd.responsibilities?.length ?? 0} responsibilities · {jd.atsKeywords?.length ?? 0} ATS keywords
+              </p>
+            </div>
+            <Button type="button" variant="ghost" size="icon" aria-label="Remove job description" onClick={() => setJd(null)}>
+              <X className="h-4 w-4" aria-hidden />
+            </Button>
+          </CardContent>
+        </Card>
+        <p className="text-xs text-muted-foreground">
+          Job description selected — click Next to continue, or remove it to pick a different one or skip.
+        </p>
+      </div>
     );
   }
 
@@ -260,14 +290,18 @@ export function StepJd({
       ) : null}
 
       <Tabs value={tab} onValueChange={(val: string) => { setError(null); setTab(val); }}>
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="paste">
-            <ClipboardList className="mr-1.5 h-4 w-4" aria-hidden />
-            Paste text
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="paste" className="px-2 text-xs sm:text-sm">
+            <ClipboardList className="mr-1.5 h-4 w-4 shrink-0" aria-hidden />
+            <span className="truncate">Paste text</span>
           </TabsTrigger>
-          <TabsTrigger value="upload">
-            <FileText className="mr-1.5 h-4 w-4" aria-hidden />
-            Upload file
+          <TabsTrigger value="upload" className="px-2 text-xs sm:text-sm">
+            <FileText className="mr-1.5 h-4 w-4 shrink-0" aria-hidden />
+            <span className="truncate">Upload file</span>
+          </TabsTrigger>
+          <TabsTrigger value="saved" className="px-2 text-xs sm:text-sm">
+            <FolderOpen className="mr-1.5 h-4 w-4 shrink-0" aria-hidden />
+            <span className="truncate">Saved{savedJds.length > 0 ? ` (${savedJds.length})` : ""}</span>
           </TabsTrigger>
         </TabsList>
 
@@ -300,7 +334,73 @@ export function StepJd({
             ariaLabel="Upload job description"
           />
         </TabsContent>
+
+        <TabsContent value="saved" className="flex flex-col gap-3">
+          {loadingSavedJds && savedJds.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-8 text-center text-xs text-muted-foreground">
+              <Ring className="h-5 w-5 text-primary" aria-hidden />
+              <span>Loading saved job descriptions…</span>
+            </div>
+          ) : savedJds.length === 0 ? (
+            <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+              No parsed job descriptions saved yet. Paste or upload a job description, or click Next to continue without one.
+            </div>
+          ) : (
+            <>
+              {savedJds.length > 3 ? (
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                  <Input
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    placeholder="Search saved job descriptions by title, company, or skill…"
+                    className="pl-9"
+                    aria-label="Search saved job descriptions"
+                  />
+                </div>
+              ) : null}
+
+              {filteredSavedJds.length === 0 ? (
+                <p className="py-6 text-center text-xs text-muted-foreground">
+                  No saved job descriptions match "{searchQuery}".
+                </p>
+              ) : (
+                <div className="flex max-h-72 flex-col gap-2 overflow-y-auto pr-1">
+                  {filteredSavedJds.map((item) => (
+                    <button
+                      key={item._id}
+                      type="button"
+                      onClick={() => {
+                        setJd(item);
+                        toast.success("Job description selected");
+                      }}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3.5 text-left transition-colors hover:border-primary/60 hover:bg-primary/5"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-foreground">
+                          {item.title || item.fileName || "Untitled Job Description"}
+                          {item.company ? ` — ${item.company}` : ""}
+                        </p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {item.skills?.length ?? 0} skills · {item.atsKeywords?.length ?? 0} keywords
+                          {item.createdAt ? ` · ${new Date(item.createdAt).toLocaleDateString()}` : ""}
+                        </p>
+                      </div>
+                      <Badge variant="outline" className="shrink-0">
+                        Select
+                      </Badge>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </TabsContent>
       </Tabs>
+
+      <p className="text-xs text-muted-foreground">
+        Optional — select a saved JD, paste text, or upload a file, or click <span className="font-medium text-foreground">Next</span> to continue without a job description.
+      </p>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { AlertCircle, CheckCircle2, Download, ExternalLink, FileDown, Gauge, Lightbulb, Loader2, PenLine, RefreshCw, Sparkles, WandSparkles } from "lucide-react";
 
+import type { AtsReport } from "@/api/ats";
 import { Ring, TextDots } from "@/components/loading-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -57,31 +58,45 @@ function JdInsights({ jd }: { jd: JobDescription }) {
   );
 }
 
-/** Wizard Step 4 — AI analysis: full ATS comparison (resume) or JD insights. */
+/** Wizard Step 4 — AI analysis: full ATS comparison (resume+JD), general ATS readiness (resume only), or JD insights. */
 export function StepAnalysis({
   resume,
   jd,
   analysis,
+  atsReport,
   analyzing,
   onAnalyze,
   error,
+  targetTitle = "",
+  experienceLevel = "fresher",
 }: {
   resume: Resume | null;
-  jd: JobDescription;
+  jd: JobDescription | null;
   analysis: Optimization | null;
+  atsReport?: AtsReport | null;
   analyzing: boolean;
   onAnalyze: () => void;
   error?: string | null;
+  targetTitle?: string;
+  experienceLevel?: ExperienceLevel;
 }) {
+  const levelLabel = experienceLevel === "fresher" ? "Fresher" : experienceLevel === "junior" ? "1-3 Years" : "Senior";
+
   if (analyzing) {
     return (
       <div className="flex flex-col items-center gap-4 py-8 text-center" aria-busy="true" aria-label="Running AI analysis">
         <Ring className="h-8 w-8 text-primary" aria-hidden />
         <div className="flex flex-col gap-1">
           <p className="text-sm font-medium">
-            <TextDots>Thinking & analyzing resume against job description</TextDots>
+            <TextDots>
+              {jd ? "Thinking & analyzing resume against job description" : "Checking resume structure & ATS readiness"}
+            </TextDots>
           </p>
-          <p className="text-xs text-muted-foreground">Evaluating ATS keywords, skills match, and bullet impact (takes 15–45s)</p>
+          <p className="text-xs text-muted-foreground">
+            {jd
+              ? "Evaluating ATS keywords, skills match, and bullet impact (takes 15–45s)"
+              : "Evaluating section completeness, contact fields, and formatting"}
+          </p>
         </div>
         <Skeleton className="h-4 w-3/4 max-w-sm" />
         <Skeleton className="h-4 w-1/2 max-w-xs" />
@@ -89,7 +104,115 @@ export function StepAnalysis({
     );
   }
 
-  if (!resume) return <JdInsights jd={jd} />;
+  if (!resume && !jd) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-6">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <Lightbulb className="h-5 w-5 text-primary" aria-hidden />
+              <div>
+                <h3 className="text-base font-semibold">General Starter Resume</h3>
+                <p className="text-xs text-muted-foreground">No existing resume or job description provided</p>
+              </div>
+            </div>
+            <Badge variant="secondary">{levelLabel}</Badge>
+          </div>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            You skipped uploading a resume and job description. Click <span className="font-medium text-foreground">Next</span> to
+            generate a starter resume tailored to <span className="font-medium text-foreground">{targetTitle || "your target role"}</span>{" "}
+            ({levelLabel}), or go Back to add an existing resume or job description.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!resume && jd) return <JdInsights jd={jd} />;
+
+  if (resume && !jd) {
+    if (!atsReport) {
+      return (
+        <div className="flex flex-col items-center gap-4 py-8 text-center">
+          {error ? (
+            <div className="flex w-full max-w-md flex-col items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-left text-sm text-destructive" role="alert">
+              <div className="flex items-center gap-1.5 font-semibold">
+                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
+                <span>ATS check failed</span>
+              </div>
+              <p className="text-xs text-destructive/90">{error}</p>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">Run a general ATS and formatting check on your resume.</p>
+          )}
+          <Button type="button" onClick={onAnalyze} disabled={analyzing}>
+            {error ? <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden /> : <Sparkles className="mr-1.5 h-4 w-4" aria-hidden />}
+            {error ? "Retry ATS check" : "Run ATS check"}
+          </Button>
+        </div>
+      );
+    }
+
+    return (
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col items-center gap-3">
+          <ScoreRing score={atsReport.atsScore} />
+          <p className="text-xs text-muted-foreground">General ATS readiness score (no JD selected)</p>
+        </div>
+
+        <section className="flex flex-col gap-3">
+          <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+            <Gauge className="h-4 w-4" aria-hidden />
+            Quality & Parsing
+          </h3>
+          <div className="flex items-center gap-3">
+            <span className="w-28 text-xs text-muted-foreground">Resume quality</span>
+            <Progress value={atsReport.resumeQualityScore} className="h-2.5 flex-1" aria-label={`${atsReport.resumeQualityScore}% resume quality`} />
+            <span className="w-12 text-right text-sm font-semibold">{atsReport.resumeQualityScore}%</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="w-28 text-xs text-muted-foreground">ATS parsing</span>
+            <Progress value={atsReport.parsingCompatibilityScore} className="h-2 flex-1" aria-label={`${atsReport.parsingCompatibilityScore}% parsing compatibility`} />
+            <span className="w-12 text-right text-xs text-muted-foreground">{atsReport.parsingCompatibilityScore}%</span>
+          </div>
+        </section>
+
+        {atsReport.checklist?.length > 0 ? (
+          <div className="flex flex-col gap-2">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Readiness checklist</h3>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {atsReport.checklist.map((item) => (
+                <div key={item.label} className="flex items-start gap-2 rounded-lg border p-3 text-xs">
+                  {item.ok ? (
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
+                  ) : (
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-hidden />
+                  )}
+                  <div>
+                    <p className="font-medium text-foreground">{item.label}</p>
+                    <p className="text-muted-foreground">{item.hint}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        <Button
+          type="button"
+          variant={error ? "destructive" : "outline"}
+          size="sm"
+          className="self-start"
+          onClick={onAnalyze}
+          disabled={analyzing}
+        >
+          <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden />
+          Re-run ATS check
+        </Button>
+      </div>
+    );
+  }
+
   if (!analysis) {
     return (
       <div className="flex flex-col items-center gap-4 py-8 text-center">
@@ -191,7 +314,7 @@ export function StepGenerate({
   onChangeTemplate,
 }: {
   resume: Resume | null;
-  jd: JobDescription;
+  jd: JobDescription | null;
   targetTitle: string;
   experienceLevel: ExperienceLevel;
   generating: boolean;
@@ -218,7 +341,7 @@ export function StepGenerate({
               <div>
                 <h3 className="text-base font-semibold text-foreground">AI Resume Ready!</h3>
                 <p className="text-xs text-muted-foreground">
-                  Optimized for {targetTitle || jd.title || "your target role"} · {generated.parsedData?.skills?.length ?? 0} skills included
+                  Optimized for {targetTitle || jd?.title || "your target role"} · {generated.parsedData?.skills?.length ?? 0} skills included
                 </p>
               </div>
             </div>
@@ -290,9 +413,11 @@ export function StepGenerate({
             </div>
             <div className="flex items-start justify-between gap-4 border-t pt-3">
               <div>
-                <p className="text-sm font-semibold">Matched Job</p>
+                <p className="text-sm font-semibold">{jd ? "Matched Job" : "Generation Mode"}</p>
                 <p className="text-sm text-muted-foreground">
-                  {jd.title || jd.fileName || "JD"} · {jd.skills?.length ?? 0} required skills
+                  {jd
+                    ? `${jd.title || jd.fileName || "JD"} · ${jd.skills?.length ?? 0} required skills`
+                    : "General AI resume (no job description)"}
                 </p>
               </div>
               <Badge variant="outline">{resume ? "Optimized existing" : "Built fresh"}</Badge>
@@ -328,7 +453,9 @@ export function StepGenerate({
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-sm font-semibold">Target role</p>
-              <p className="text-sm text-muted-foreground">{targetTitle || jd.title || "Inferred from job description"}</p>
+              <p className="text-sm text-muted-foreground">
+                {targetTitle || jd?.title || (jd ? "Inferred from job description" : "General software profile")}
+              </p>
             </div>
             <Badge variant="secondary">{levelLabel}</Badge>
           </div>
@@ -336,18 +463,24 @@ export function StepGenerate({
             <div>
               <p className="text-sm font-semibold">Job description</p>
               <p className="text-sm text-muted-foreground">
-                {jd.title || jd.fileName || "JD"} · {jd.skills?.length ?? 0} skills
+                {jd
+                  ? `${jd.title || jd.fileName || "JD"} · ${jd.skills?.length ?? 0} skills`
+                  : "Skipped — generating general resume"}
               </p>
             </div>
-            <Badge variant="outline">{resume ? "Optimize existing" : "Build fresh"}</Badge>
+            <Badge variant="outline">{resume ? (jd ? "Optimize existing" : "Enhance existing") : jd ? "Build fresh" : "Starter resume"}</Badge>
           </div>
         </CardContent>
       </Card>
 
       <p className="text-sm leading-relaxed text-muted-foreground">
         {resume
-          ? "The AI will rewrite your summary, strengthen experience and project bullets, and weave in the JD's ATS keywords — while keeping every company, title, date and fact exactly as they are."
-          : "The AI will write a professional summary, pick skills from the job description, and suggest portfolio projects. It will never invent companies, experience, degrees or achievements — you add those in the editor."}
+          ? jd
+            ? "The AI will rewrite your summary, strengthen experience and project bullets, and weave in the JD's ATS keywords — while keeping every company, title, date and fact exactly as they are."
+            : "The AI will strengthen your summary and polish experience and project bullets for your target role — while keeping every company, title, date and fact exactly as they are."
+          : jd
+            ? "The AI will write a professional summary, pick skills from the job description, and suggest portfolio projects. It will never invent companies, experience, degrees or achievements — you add those in the editor."
+            : "The AI will draft a clean starter summary, suggest core skills for your target role, and propose portfolio project ideas — without inventing companies, experience, degrees or achievements."}
       </p>
 
       {error ? (

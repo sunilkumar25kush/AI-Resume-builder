@@ -40,21 +40,39 @@ export const resumesApi = {
     return res.data.data.resume;
   },
 
-  /** AI-generate an optimized resume against a job description (saved as a new resume). */
-  async generate(id: string, jdId: string): Promise<Resume> {
+  /** AI-generate an optimized resume against an optional job description (saved as a new resume). */
+  async generate(
+    id: string,
+    jdId?: string | null,
+    options?: { targetTitle?: string; experienceLevel?: "fresher" | "junior" | "senior" },
+  ): Promise<Resume> {
+    const payload = {
+      ...(jdId ? { jdId } : {}),
+      ...(options?.targetTitle !== undefined ? { targetTitle: options.targetTitle } : {}),
+      ...(options?.experienceLevel !== undefined ? { experienceLevel: options.experienceLevel } : {}),
+    };
     const res = await apiClient.post<ApiEnvelope<{ resume: Resume }>>(
       `/resumes/${id}/tailored-variants`,
-      { jdId },
+      payload,
       { timeout: AI_REQUEST_TIMEOUT },
     );
     return res.data.data.resume;
   },
 
-  /** Wizard Workflow 1: generate a fresh resume from a job description only. */
-  async generateFromJd(input: { jdId: string; targetTitle: string; experienceLevel: "fresher" | "junior" | "senior" }): Promise<Resume> {
+  /** Wizard Workflow 1: generate a fresh resume from a job description (or target role when JD omitted). */
+  async generateFromJd(input: {
+    jdId?: string | null;
+    targetTitle: string;
+    experienceLevel: "fresher" | "junior" | "senior";
+  }): Promise<Resume> {
+    const payload = {
+      ...(input.jdId ? { jdId: input.jdId } : {}),
+      targetTitle: input.targetTitle,
+      experienceLevel: input.experienceLevel,
+    };
     const res = await apiClient.post<ApiEnvelope<{ resume: Resume }>>(
       "/resumes/from-job-description",
-      input,
+      payload,
       { timeout: AI_REQUEST_TIMEOUT },
     );
     return res.data.data.resume;

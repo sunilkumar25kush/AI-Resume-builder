@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { ArrowLeft, ArrowRight, Check, Download, ExternalLink, FileDown, FileText, Loader2, PenLine, Route } from "lucide-react";
 import { toast } from "@/lib/toast";
 
+import { atsApi, type AtsReport } from "@/api/ats";
 import { getApiErrorMessage } from "@/api/client";
 import { optimizationsApi } from "@/api/optimizations";
 import { resumesApi } from "@/api/resumes";
@@ -14,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
+import { useResumesStore } from "@/stores/resumes";
 import { exportResumePdf } from "@/utils/exportPdfClient";
 import { exportResumeJson } from "@/utils/exportJson";
 import type { JobDescription, Optimization, Resume } from "@/types";
@@ -32,6 +34,7 @@ export default function ResumeWizardPage() {
   const [resume, setResume] = useState<Resume | null>(null);
   const [jd, setJd] = useState<JobDescription | null>(null);
   const [analysis, setAnalysis] = useState<Optimization | null>(null);
+  const [atsReport, setAtsReport] = useState<AtsReport | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
@@ -41,13 +44,36 @@ export default function ResumeWizardPage() {
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [downloadingDocx, setDownloadingDocx] = useState(false);
 
+  const handleSetResume = (nextResume: Resume | null) => {
+    setResume(nextResume);
+    setAnalysis(null);
+    setAtsReport(null);
+    setAnalysisError(null);
+    setGenerated(null);
+    setGenerationError(null);
+  };
+
+  const handleSetJd = (nextJd: JobDescription | null) => {
+    setJd(nextJd);
+    setAnalysis(null);
+    setAtsReport(null);
+    setAnalysisError(null);
+    setGenerated(null);
+    setGenerationError(null);
+  };
+
   const runAnalysis = async () => {
-    if (!jd || !resume || analyzing) return;
+    if (!resume || analyzing) return;
     setAnalyzing(true);
     setAnalysisError(null);
     try {
-      const result = await optimizationsApi.run(resume._id, jd._id);
-      setAnalysis(result);
+      if (jd) {
+        const result = await optimizationsApi.run(resume._id, jd._id);
+        setAnalysis(result);
+      } else {
+        const report = await atsApi.evaluate({ resumeId: resume._id });
+        setAtsReport(report);
+      }
     } catch (error) {
       const msg = getApiErrorMessage(error);
       setAnalysisError(msg);
@@ -57,13 +83,13 @@ export default function ResumeWizardPage() {
     }
   };
 
-  // Auto-run analysis when entering the analysis step with a resume + JD.
+  // Auto-run analysis when entering the analysis step with a resume (full optimization with JD, or general ATS check without JD).
   useEffect(() => {
-    if (step === ANALYSIS_STEP && resume && jd && !analysis && !analyzing && !analysisError) {
+    if (step === ANALYSIS_STEP && resume && !analyzing && !analysisError && (jd ? !analysis : !atsReport)) {
       void runAnalysis();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, resume, jd, analysis, analysisError]);
+  }, [step, resume, jd, analysis, atsReport, analysisError]);
 
   const handleDownloadPdf = async (targetResume = generated) => {
     if (!targetResume) return;
@@ -118,7 +144,7 @@ export default function ResumeWizardPage() {
   const canNext = (): boolean => {
     if (step === 0) return true;
     if (step === 1) return hasResume !== null && (!hasResume || resume !== null);
-    if (step === 2) return jd !== null;
+    if (step === 2) return true;
     if (step === ANALYSIS_STEP) return !analyzing;
     if (step === GENERATE_STEP) return generated !== null;
     return true;
@@ -132,13 +158,21 @@ export default function ResumeWizardPage() {
   const onBack = () => setStep((current) => Math.max(current - 1, 0));
 
   const onGenerate = async () => {
-    if (!jd || generating) return;
+    if (generating) return;
     setGenerating(true);
     setGenerationError(null);
     try {
       const created = resume
-        ? await resumesApi.generate(resume._id, jd._id)
-        : await resumesApi.generateFromJd({ jdId: jd._id, targetTitle: targetTitle.trim(), experienceLevel });
+        ? await resumesApi.generate(resume._id, jd?._id ?? null, {
+            targetTitle: targetTitle.trim(),
+            experienceLevel,
+          })
+        : await resumesApi.generateFromJd({
+            ...(jd ? { jdId: jd._id } : {}),
+            targetTitle: targetTitle.trim(),
+            experienceLevel,
+          });
+      useResumesStore.getState().prepend(created);
       setGenerated(created);
       setDesignOpen(true);
     } catch (error) {
@@ -211,19 +245,22 @@ export default function ResumeWizardPage() {
             setExperienceLevel={setExperienceLevel}
           />
         ) : null}
-        {step === 1 ? <StepResume hasResume={hasResume} setHasResume={setHasResume} resume={resume} setResume={setResume} /> : null}
-        {step === 2 ? <StepJd jd={jd} setJd={setJd} /> : null}
-        {step === ANALYSIS_STEP && jd ? (
+        {step === 1 ? <StepResume hasResume={hasResume} setHasResume={setHasResume} resume={resume} setResume={handleSetResume} /> : null}
+        {step === 2 ? <StepJd jd={jd} setJd={handleSetJd} /> : null}
+        {step === ANALYSIS_STEP ? (
           <StepAnalysis
             resume={resume}
             jd={jd}
             analysis={analysis}
+            atsReport={atsReport}
             analyzing={analyzing}
             onAnalyze={() => void runAnalysis()}
             error={analysisError}
+            targetTitle={targetTitle}
+            experienceLevel={experienceLevel}
           />
         ) : null}
-        {step === GENERATE_STEP && jd ? (
+        {step === GENERATE_STEP ? (
           <StepGenerate
             resume={resume}
             jd={jd}
