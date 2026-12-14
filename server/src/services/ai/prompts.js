@@ -519,3 +519,54 @@ ${JSON.stringify({
 REQUESTED ACTION: ${action || "optimize-layout"}
 ADDITIONAL USER INSTRUCTIONS: ${instruction || "Polish and improve the README while maintaining authentic information"}`;
 }
+
+/** Prompt for rewriting a single resume bullet/line to fix a specific ATS check. */
+export function buildAtsLineRewritePrompt({ lineText, section, entryTitle, targetCheckId = "", targetRole = "" }) {
+  return `You are an expert ATS resume editor helping fix a specific line flagged during ATS screening.
+
+STRICT TRUTH RULES:
+- NEVER invent fake metrics, fake percentages, fake companies, or unverified tools.
+- Preserve existing facts, tools, and numbers already in the line.
+- If the check is "quantify-impact" and the original line lacks a number, keep facts truthful and optionally include a clear placeholder like "[X%]" or "[N+]" in 1 suggestion so the candidate can fill in their real figure, AND provide clean impact-oriented rewrites without fabricated stats.
+- Every suggestion must open with a strong past-tense action verb (unless present role), avoid first-person pronouns (I/my/we), avoid vague buzzwords, and stay concise (10–25 words, 1 clear bullet).
+
+CHECK FLAGGED: ${targetCheckId || "general-impact"}
+SECTION: ${section} (${entryTitle || "Resume"})
+${targetRole ? `TARGET ROLE: ${targetRole}\n` : ""}ORIGINAL LINE:
+${lineText}
+
+Return ONLY valid JSON:
+{
+  "suggestions": [
+    { "text": string, "reason": string },
+    { "text": string, "reason": string },
+    { "text": string, "reason": string }
+  ]
+}`;
+}
+
+/** Prompt for whole-resume ATS AutoFix (optimizes summary + bullets while preserving all facts). */
+export function buildAtsAutoFixPrompt({ resume, failingChecks = [], careerLevel = "entry" }) {
+  return `You are an expert ATS resume writer running an AutoFix pass to resolve failing recruiter & ATS checks.
+
+STRICT TRUTH-PRESERVATION RULES:
+- NEVER invent, alter, or remove company names, job titles, dates, schools, degrees, project names, links, or existing numeric metrics.
+- NEVER fabricate fake numbers or unverified skills.
+- Rewrite ONLY:
+  1. "summary": 2–3 crisp, direct sentences tailored to the candidate's actual background (no "I/my/we", no buzzwords like "hard working" or "passionate").
+  2. "experience" and "projects" descriptions: clean single-line bullets separated by "\\n", each opening with a strong varied action verb (avoid repeating the same opener 3+ times), concise (<26 words per bullet), active voice, zero personal pronouns, zero buzzwords.
+
+CAREER LEVEL: ${careerLevel}
+FAILING CHECKS TO FIX:
+${failingChecks.map((c) => `- ${c.title} (${c.score}/10): ${c.summary}`).join("\n")}
+
+RESUME DATA:
+${JSON.stringify(resume, null, 2)}
+
+Return ONLY valid JSON:
+{
+  "summary": string,
+  "experience": [{ "title": string, "company": string, "location": string, "startDate": string, "endDate": string, "description": string }],
+  "projects": [{ "name": string, "description": string, "link": string, "technologies": string }]
+}`;
+}

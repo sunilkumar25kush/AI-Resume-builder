@@ -4,6 +4,8 @@ import { extractJson } from "./json.js";
 import { withRetry } from "./retry.js";
 import {
   buildAssistPrompt,
+  buildAtsAutoFixPrompt,
+  buildAtsLineRewritePrompt,
   buildGenerationPrompt,
   buildGithubReadmePrompt,
   buildGithubReadmeAssistPrompt,
@@ -251,6 +253,28 @@ class GeminiService {
       {
         timeoutMs: 45_000,
         temperature: 0.3,
+      },
+    );
+  }
+
+  /** Suggest 3 ATS-friendly rewrites for a single resume line or bullet. */
+  rewriteAtsLine({ lineText, section, entryTitle, targetCheckId, targetRole }) {
+    return this.generateJson(
+      buildAtsLineRewritePrompt({ lineText, section, entryTitle, targetCheckId, targetRole }),
+      {
+        timeoutMs: 30_000,
+        temperature: 0.35,
+      },
+    );
+  }
+
+  /** Whole-resume AutoFix rewrite targeting failing ATS & recruiter checks. */
+  autoFixResumeAts({ resume, failingChecks, careerLevel }) {
+    return this.generateJson(
+      buildAtsAutoFixPrompt({ resume, failingChecks, careerLevel }),
+      {
+        timeoutMs: 45_000,
+        temperature: 0.25,
       },
     );
   }

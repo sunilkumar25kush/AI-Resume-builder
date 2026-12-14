@@ -1,4 +1,5 @@
 import { computeMatchMetrics } from "./scoring.shared.js";
+import { evaluateResumeWordedChecks } from "./atsChecks.service.js";
 
 const ACTION_VERBS = [
   "led",
@@ -196,9 +197,14 @@ export function computeAtsStructureScore(parsedData) {
  * - parsingCompatibilityScore (extractability & formatting hygiene)
  * Preserves legacy keys (`atsScore`, `structureScore`, `matchPercent`, `keywordDensity`, etc.).
  */
-export function computeAtsReport({ parsedData, jd, parseStatus, parseError } = {}) {
+export function computeAtsReport({ parsedData, jd, parseStatus, parseError, careerLevel = "entry" } = {}) {
   const quality = computeAtsStructureScore(parsedData);
   const parsing = computeParsingCompatibilityScore(parsedData, { status: parseStatus, parseError });
+  const rwReport = evaluateResumeWordedChecks(parsedData, {
+    careerLevel,
+    parseStatus,
+    parseError,
+  });
 
   let match = null;
   if (jd) {
@@ -216,10 +222,7 @@ export function computeAtsReport({ parsedData, jd, parseStatus, parseError } = {
             ATS_SCORING_CONFIG.withJdWeights.resumeQuality * resumeQualityScore +
             ATS_SCORING_CONFIG.withJdWeights.parsingCompatibility * parsingCompatibilityScore,
         )
-      : Math.round(
-          ATS_SCORING_CONFIG.withoutJdWeights.resumeQuality * resumeQualityScore +
-            ATS_SCORING_CONFIG.withoutJdWeights.parsingCompatibility * parsingCompatibilityScore,
-        );
+      : rwReport.overallScore;
 
   const jobMatchFactors = match
     ? [
@@ -277,5 +280,6 @@ export function computeAtsReport({ parsedData, jd, parseStatus, parseError } = {
     },
     scoringConfig: ATS_SCORING_CONFIG,
     disclaimer: ATS_SCORE_DISCLAIMER,
+    rwReport,
   };
 }
