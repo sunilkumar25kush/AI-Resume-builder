@@ -94,16 +94,40 @@ function ScoreSparkline({ scores }: { scores: number[] }) {
   );
 }
 
-function scoreColorClass(score: number) {
-  if (score >= 80) return "text-[#177245]";
-  if (score >= 60) return "text-[#B4690E]";
-  return "text-[#C44424]";
-}
-
-function progressBarStyle(score: number) {
-  if (score >= 80) return "bg-gradient-to-r from-[#2E8555] to-[#177245]";
-  if (score >= 60) return "bg-gradient-to-r from-[#E09B3D] to-[#C97B16]";
-  return "bg-gradient-to-r from-[#C44424] to-[#E2955A]";
+function scoreBandInfo(score: number): { label: string; textClass: string; badgeClass: string } {
+  if (score >= 90) {
+    return {
+      label: "Exceptional ATS Ready",
+      textClass: "text-[#177245]",
+      badgeClass: "border-[#CBEBDA] bg-[#E9F6EF] text-[#177245]",
+    };
+  }
+  if (score >= 80) {
+    return {
+      label: "Strong Standing",
+      textClass: "text-[#2E7D32]",
+      badgeClass: "border-[#C8E6C9] bg-[#EDF7ED] text-[#2E7D32]",
+    };
+  }
+  if (score >= 60) {
+    return {
+      label: "Solid · Room to Improve",
+      textClass: "text-[#9A6700]",
+      badgeClass: "border-[#F3DFB1] bg-[#FDF5E6] text-[#9A6700]",
+    };
+  }
+  if (score >= 40) {
+    return {
+      label: "Needs Work",
+      textClass: "text-[#C65D21]",
+      badgeClass: "border-[#FAD7BE] bg-[#FEF2E8] text-[#C65D21]",
+    };
+  }
+  return {
+    label: "Weak ATS Standing",
+    textClass: "text-[#C44424]",
+    badgeClass: "border-[#F5C6CB] bg-[#FDECE8] text-[#C44424]",
+  };
 }
 
 function checkBadgeClasses(score: number) {
@@ -242,39 +266,110 @@ export function AtsScoreOverview({
       </p>
 
       {/* Score Summary Card */}
-      <div className="rounded-2xl border border-[#DBE3EF] bg-white p-5 shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-baseline gap-0.5">
-            <span className={`text-[36px] font-extrabold leading-none tracking-tight tabular-nums ${scoreColorClass(rw.overallScore)}`}>
-              {rw.overallScore}
-            </span>
-            <span className="text-base font-medium text-[#82858E]">/100</span>
+      {(() => {
+        const band = scoreBandInfo(rw.overallScore);
+        const potentialNum = Math.max(rw.overallScore, rw.potentialScore);
+        const potentialLabel = potentialNum >= 95 ? "95+" : String(potentialNum);
+        const fillWidthPct = Math.max(8, Math.min(100, potentialNum));
+        const pinLeftPct = Math.max(2, Math.min(98, rw.overallScore));
+
+        return (
+          <div className="rounded-2xl border border-[#DBE3EF] bg-white p-5 shadow-2xs">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-baseline gap-2">
+                <span className="inline-flex items-baseline gap-1">
+                  <span className={`text-[24px] font-bold leading-none tracking-tight tabular-nums ${band.textClass}`}>
+                    {rw.overallScore}
+                  </span>
+                  <span className="text-xs font-medium text-[#565D7A]">now</span>
+                </span>
+
+                <span className="text-sm font-medium text-[#82858E]" aria-hidden>
+                  →
+                </span>
+
+                <span className="inline-flex items-baseline gap-1">
+                  <span className="text-[32px] font-extrabold leading-none tracking-tight text-[#1B1C1F] tabular-nums">
+                    {potentialLabel}
+                  </span>
+                  <span className="text-sm font-medium text-[#82858E]">/ 100</span>
+                </span>
+
+                <span className="text-xs font-bold text-[#177245]">Potential</span>
+              </div>
+
+              <ScoreSparkline scores={scoreHistory} />
+            </div>
+
+            {/* Standing Banner */}
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+              <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${band.badgeClass}`}>
+                {band.label}
+              </span>
+              {rw.totalPointsGain > 0 ? (
+                <span className="text-[11.5px] font-medium text-[#177245]">
+                  +{rw.totalPointsGain} pts recoverable with fixes below
+                </span>
+              ) : (
+                <span className="text-[11.5px] font-medium text-[#177245]">
+                  Maximum score tier reached
+                </span>
+              )}
+            </div>
+
+            {/* Spectrum Score Scale: Red -> Light Red -> Orange -> Yellow -> Light Green -> Strong Green */}
+            <div className="mt-4">
+              <div
+                className="relative h-3 w-full rounded-full bg-[#E8EEF7]"
+                role="progressbar"
+                aria-valuenow={rw.overallScore}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={`ATS score ${rw.overallScore} out of 100, potential ${potentialLabel}`}
+              >
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{
+                    width: `${fillWidthPct}%`,
+                    backgroundImage:
+                      "linear-gradient(90deg, #D9535F 0%, #E7746B 18%, #EC9750 40%, #E3C152 62%, #A6C853 82%, #479B46 100%)",
+                    backgroundSize: `${(100 / fillWidthPct) * 100}% 100%`,
+                  }}
+                />
+                {/* Vertical White Marker Showing Exact Current Standing */}
+                <div
+                  className="absolute top-1/2 h-5 w-[4px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white ring-1 ring-black/20 shadow-xs transition-all duration-500"
+                  style={{ left: `${pinLeftPct}%` }}
+                  title={`Current score: ${rw.overallScore}/100`}
+                />
+              </div>
+
+              <div className="mt-1.5 flex items-center justify-between text-[10px] font-medium text-[#82858E]">
+                <span>0 · Weak</span>
+                <span>45 · Fair</span>
+                <span>65 · Solid</span>
+                <span>80 · Strong</span>
+                <span className="text-[#177245] font-semibold">90+ · Top Tier</span>
+              </div>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F0F4FA] pt-2.5">
+              <button
+                type="button"
+                onClick={onOpenScoringModal}
+                className="inline-flex items-center gap-1.5 text-left text-[11.5px] text-[#565D7A] transition-colors hover:text-[#1B1C1F]"
+              >
+                <span>Based on {rw.checksCount} recruiter and ATS screening checks.</span>
+                <Info className="h-3.5 w-3.5 shrink-0 text-[#82858E]" aria-hidden />
+              </button>
+
+              <span className="text-[11px] font-medium text-[#565D7A]">
+                Marker = where you stand now
+              </span>
+            </div>
           </div>
-          <ScoreSparkline scores={scoreHistory} />
-        </div>
-
-        <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-[#EDF1F7]">
-          <div
-            className={`h-full rounded-full transition-all duration-500 ${progressBarStyle(rw.overallScore)}`}
-            style={{ width: `${Math.max(4, rw.overallScore)}%` }}
-          />
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={onOpenScoringModal}
-            className="inline-flex items-center gap-1.5 text-left text-[11.5px] text-[#565D7A] transition-colors hover:text-[#1B1C1F]"
-          >
-            <span>Based on {rw.checksCount} recruiter and ATS screening checks.</span>
-            <Info className="h-3.5 w-3.5 shrink-0 text-[#82858E]" aria-hidden />
-          </button>
-
-          <span className="inline-flex items-center rounded-md border border-[#CBEBDA] bg-[#E9F6EF] px-2.5 py-0.5 text-[11px] font-medium text-[#177245]">
-            Potential: {rw.potentialScore >= 95 ? "95+" : rw.potentialScore}
-          </span>
-        </div>
-      </div>
+        );
+      })()}
 
       {/* What's working */}
       {rw.whatsWorking.length > 0 ? (
@@ -479,7 +574,7 @@ export function AtsScoreOverview({
                   <span className="text-xs font-semibold text-[#1B1C1F]">
                     Relevancy Score{report.parsedJd?.title ? ` — ${report.parsedJd.title}` : ""}
                   </span>
-                  <span className={`text-sm font-bold ${scoreColorClass(report.jobMatchScore)}`}>
+                  <span className={`text-sm font-bold ${scoreBandInfo(report.jobMatchScore).textClass}`}>
                     {report.jobMatchScore}/100 ({report.matchPercent ?? 0}% match)
                   </span>
                 </div>
