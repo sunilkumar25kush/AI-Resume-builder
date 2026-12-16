@@ -10,11 +10,18 @@
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=86400" }]
     },
     {
-      "source": "/(llms\\.txt|llms-full\\.txt|ai-catalog\\.json|robots\\.txt)",
+      "source": "/(llms\\.txt|llms-full\\.txt|robots\\.txt)",
       "headers": [
         { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
         { "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" },
         { "key": "Access-Control-Allow-Origin", "value": "*" }
+      ]
+    },
+    {
+      "source": "/sitemap\\.xml",
+      "headers": [
+        { "key": "Content-Type", "value": "application/xml; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" }
       ]
     },
     {
@@ -30,5 +37,5 @@
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
     }
   ],
-  "rewrites": [{ "source": "/((?!.*\\.[\\w]+$|_next|assets).*)", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/((?!.*\\.[\\w]+$|assets).*)", "destination": "/index.html" }]
 }

@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ColorPresetPicker } from "@/components/portfolios/common/ColorPresetPicker";
 import { ThemeModeToggle } from "@/components/portfolios/common/ThemeModeToggle";
+import { PageSeo } from "@/components/seo/PageSeo";
 import { REQUIRE_AUTH } from "@/constants";
 import { useAuthStore } from "@/stores/auth";
 import type { Portfolio, PortfolioDesignSettings, PortfolioTemplateId } from "@/types/portfolio";
@@ -418,6 +419,18 @@ export default function PortfolioPreviewPage() {
 
   return (
     <div className="min-h-screen w-full relative bg-background antialiased selection:bg-rose-500/20">
+      {templateId ? (
+        <PageSeo
+          title={`${currentTemplateMeta?.name || "Portfolio Template"} — Live Developer Portfolio Preview | ResumeBuddy`}
+          description={
+            currentTemplateMeta?.description ||
+            "Interactive developer portfolio website template preview built with ResumeBuddy."
+          }
+          path={`/portfolio-templates/${previewTemplate}`}
+        />
+      ) : (
+        <PageSeo title="Portfolio Preview | ResumeBuddy" description="Private portfolio preview" noindex />
+      )}
       {/* 
         Full-page live portfolio:
         Starts at (0, 0) with zero margin/padding, rendering edge-to-edge

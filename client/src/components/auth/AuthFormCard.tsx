@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 
 interface AuthFormCardProps {
   title: string;
@@ -14,7 +14,7 @@ export function AuthFormCard({ title, description, children, footer }: AuthFormC
   return (
     <Card className="w-full border-0 bg-card/80 shadow-xl backdrop-blur sm:border">
       <CardHeader>
-        <CardTitle className="text-2xl tracking-tight">{title}</CardTitle>
+        <h1 className="text-2xl font-semibold leading-none tracking-tight">{title}</h1>
         {description ? <CardDescription>{description}</CardDescription> : null}
       </CardHeader>
       <CardContent className="flex flex-col gap-4">{children}</CardContent>

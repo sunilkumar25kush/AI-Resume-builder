@@ -1,19 +1,16 @@
-import { useEffect } from "react";
 import { Link } from "react-router";
 
 import { Caveman404Scene } from "@/components/common/Caveman404Scene";
+import { PageSeo } from "@/components/seo/PageSeo";
 
 export default function NotFoundPage() {
-  useEffect(() => {
-    const previous = document.title;
-    document.title = "404 - Page Not Found | ResumeBuddy";
-    return () => {
-      document.title = previous;
-    };
-  }, []);
-
   return (
     <main className="flex min-h-dvh w-full flex-col items-center justify-center bg-white px-4 py-8 text-center text-[#2E2F33]">
+      <PageSeo
+        title="404 - Page Not Found | ResumeBuddy"
+        description="The page you are looking for is not available."
+        noindex
+      />
       <div className="flex w-full max-w-[800px] flex-col items-center">
         <Caveman404Scene />
 

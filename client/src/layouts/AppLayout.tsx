@@ -6,6 +6,7 @@ import { PageLoader } from "@/components/common/PageLoader";
 import { MobileDrawer } from "@/components/layout/MobileDrawer";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
+import { PageSeo } from "@/components/seo/PageSeo";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui";
@@ -19,6 +20,11 @@ export function AppLayout() {
 
   return (
     <TooltipProvider delayDuration={200}>
+      <PageSeo
+        title="Workspace | ResumeBuddy"
+        description="Private ResumeBuddy workspace for building resumes, running ATS audits, and managing portfolios."
+        noindex
+      />
       {/* Outer wrapper: no transform/filter so `fixed` children stay viewport-relative */}
       <div className="min-h-dvh bg-background">
         <Sidebar />

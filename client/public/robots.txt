@@ -1,7 +1,33 @@
 User-agent: *
 Allow: /
+Allow: /p/
+Allow: /portfolio-templates/
+Allow: /resume-templates/
+Allow: /blog/
+Disallow: /dashboard
+Disallow: /resumes
+Disallow: /portfolios
+Disallow: /github-readme/
+Disallow: /wizard
+Disallow: /build
+Disallow: /ats-check
+Disallow: /intelligence
+Disallow: /optimize
+Disallow: /jds
+Disallow: /plans
+Disallow: /usage
+Disallow: /settings
+Disallow: /profile
+Disallow: /notifications
+Disallow: /support
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /print/
+Disallow: /landing
 
-# Agentic Crawlers and AI Scrapers
+# Agentic Crawlers
 User-agent: GPTBot
 Allow: /
 
@@ -18,4 +44,3 @@ User-agent: PerplexityBot
 Allow: /
 
 Sitemap: https://ai-resume-builder-client-three.vercel.app/sitemap.xml
-

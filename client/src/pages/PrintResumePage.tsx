@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { apiClient } from "@/api/client";
+import { PageSeo } from "@/components/seo/PageSeo";
 import { getTemplateById } from "@/templates";
 import { getCustomizationCssVariables, getCustomizationClassNames } from "@/utils/customization";
 import type { Resume } from "@/types";
@@ -127,6 +128,7 @@ export default function PrintResumePage() {
         ...customCssVariables,
       }}
     >
+      <PageSeo title="Print Preview | ResumeBuddy" description="Resume print preview" noindex />
       <TemplateComponent data={resume.parsedData} theme={mergedTheme} customization={effectiveCustomization} />
 
       {/* Puppeteer wait marker: rendered when fonts and data are completely loaded */}
