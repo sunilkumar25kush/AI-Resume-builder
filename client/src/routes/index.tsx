@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { lazy, Suspense } from "react";
-import { createBrowserRouter } from "react-router";
+import { Navigate, createBrowserRouter } from "react-router";
 
 import { PageLoader } from "@/components/common/PageLoader";
 import { GuestOnlyRoute, ProtectedRoute } from "@/routes/ProtectedRoute";
@@ -12,10 +12,12 @@ import { useAuthStore } from "@/stores/auth";
  * the marketing page.
  */
 const loadAppLayout = () => import("@/layouts/AppLayout");
+const loadPublicLayout = () => import("@/layouts/PublicLayout");
 const loadDashboard = () => import("@/pages/DashboardPage");
 const loadLanding = () => import("@/pages/LandingPage");
 
 const AppLayoutLazy = lazy(() => loadAppLayout().then((m) => ({ default: m.AppLayout })));
+const PublicLayoutLazy = lazy(() => loadPublicLayout().then((m) => ({ default: m.PublicLayout })));
 const AuthLayoutLazy = lazy(() =>
   import("@/layouts/AuthLayout").then((m) => ({ default: m.AuthLayout })),
 );
@@ -27,6 +29,39 @@ const LoginPage = lazy(() => import("@/pages/auth/LoginPage"));
 const RegisterPage = lazy(() => import("@/pages/auth/RegisterPage"));
 const ForgotPasswordPage = lazy(() => import("@/pages/auth/ForgotPasswordPage"));
 const ResetPasswordPage = lazy(() => import("@/pages/auth/ResetPasswordPage"));
+
+// Public SEO & marketing pages
+const FeatureLandingPage = lazy(() => import("@/pages/public/FeatureLandingPage"));
+const AiResumeBuilderPage = lazy(() => import("@/pages/public/AiResumeBuilderPage"));
+const AtsResumeCheckerPage = lazy(() => import("@/pages/public/AtsResumeCheckerPage"));
+const AiResumeOptimizerPage = lazy(() => import("@/pages/public/AiResumeOptimizerPage"));
+const ResumeTemplatesPublicPage = lazy(() => import("@/pages/public/ResumeTemplatesPublicPage"));
+const ResumeTemplateDetailPage = lazy(() => import("@/pages/public/ResumeTemplateDetailPage"));
+const PortfolioTemplatesPublicPage = lazy(() => import("@/pages/public/PortfolioTemplatesPublicPage"));
+const PricingPublicPage = lazy(() => import("@/pages/public/PricingPublicPage"));
+const AboutPage = lazy(() =>
+  import("@/pages/public/AboutContactFaqPages").then((m) => ({ default: m.AboutPage })),
+);
+const ContactPage = lazy(() =>
+  import("@/pages/public/AboutContactFaqPages").then((m) => ({ default: m.ContactPage })),
+);
+const FaqPublicPage = lazy(() =>
+  import("@/pages/public/AboutContactFaqPages").then((m) => ({ default: m.FaqPublicPage })),
+);
+const BlogIndexPage = lazy(() =>
+  import("@/pages/public/BlogPages").then((m) => ({ default: m.BlogIndexPage })),
+);
+const BlogPostPage = lazy(() =>
+  import("@/pages/public/BlogPages").then((m) => ({ default: m.BlogPostPage })),
+);
+const PrivacyPolicyPage = lazy(() =>
+  import("@/pages/public/LegalPages").then((m) => ({ default: m.PrivacyPolicyPage })),
+);
+const TermsPage = lazy(() =>
+  import("@/pages/public/LegalPages").then((m) => ({ default: m.TermsPage })),
+);
+
+// Authenticated workspace pages
 const ProfilePage = lazy(() => import("@/pages/ProfilePage"));
 const SettingsPage = lazy(() => import("@/pages/SettingsPage"));
 const NotificationsPage = lazy(() => import("@/pages/NotificationsPage"));
@@ -55,12 +90,6 @@ const GithubReadmeLandingPage = lazy(() => import("@/pages/GithubReadmeLandingPa
 const GithubReadmeEditorPage = lazy(() => import("@/pages/GithubReadmeEditorPage"));
 const GithubReadmePreviewPage = lazy(() => import("@/pages/GithubReadmePreviewPage"));
 
-/*
- * Kick off the most likely first-screen chunks in parallel with the entry
- * bundle, instead of discovering them one level at a time (layout → page).
- * A persisted user from a previous visit means we will almost certainly show
- * the dashboard; otherwise the landing page.
- */
 if (typeof window !== "undefined" && window.location.pathname === "/") {
   if (useAuthStore.getState().user) {
     void loadAppLayout();
@@ -70,11 +99,18 @@ if (typeof window !== "undefined" && window.location.pathname === "/") {
   }
 }
 
-/** App shell with its own Suspense boundary so the shell can stream in. */
 function AppLayout() {
   return (
     <Suspense fallback={<PageLoader />}>
       <AppLayoutLazy />
+    </Suspense>
+  );
+}
+
+function PublicLayout() {
+  return (
+    <Suspense fallback={<PageLoader fullScreen />}>
+      <PublicLayoutLazy />
     </Suspense>
   );
 }
@@ -107,8 +143,6 @@ function RootGate() {
   const status = useAuthStore((state) => state.status);
   const hasPersistedUser = useAuthStore((state) => state.user !== null);
 
-  // Render optimistically while /auth/me is in flight: returning users get the
-  // dashboard shell, first-time visitors get the landing page right away.
   if (status === "guest" || (status === "loading" && !hasPersistedUser)) {
     return <LandingRoute />;
   }
@@ -134,9 +168,40 @@ export const router = createBrowserRouter([
     path: "/landing",
     element: <LandingRoute />,
   },
+
+  // Public SEO Marketing, Templates, Blog & Legal Routes
+  {
+    element: <PublicLayout />,
+    children: [
+      { path: "/ai-resume-builder", element: <AiResumeBuilderPage /> },
+      { path: "/ats-resume-checker", element: <AtsResumeCheckerPage /> },
+      { path: "/ai-resume-optimizer", element: <AiResumeOptimizerPage /> },
+      { path: "/portfolio-builder", element: <FeatureLandingPage pageKey="portfolio-builder" /> },
+      { path: "/github-readme-generator", element: <FeatureLandingPage pageKey="github-readme-generator" /> },
+      { path: "/resume-templates", element: <ResumeTemplatesPublicPage /> },
+      { path: "/resume-templates/:slug", element: <ResumeTemplateDetailPage /> },
+      { path: "/portfolio-templates", element: <PortfolioTemplatesPublicPage /> },
+      { path: "/pricing", element: <PricingPublicPage /> },
+      { path: "/about", element: <AboutPage /> },
+      { path: "/contact", element: <ContactPage /> },
+      { path: "/faq", element: <FaqPublicPage /> },
+      { path: "/blog", element: <BlogIndexPage /> },
+      { path: "/blog/:slug", element: <BlogPostPage /> },
+      { path: "/privacy-policy", element: <PrivacyPolicyPage /> },
+      { path: "/terms-and-conditions", element: <TermsPage /> },
+      { path: "/privacy", element: <Navigate to="/privacy-policy" replace /> },
+      { path: "/terms", element: <Navigate to="/terms-and-conditions" replace /> },
+    ],
+  },
+
+  // Public user portfolio & template full-screen previews
   {
     path: "/p/:slug",
     element: <PublicPortfolioPage />,
+  },
+  {
+    path: "/portfolio-templates/:templateId",
+    element: <PortfolioPreviewPage />,
   },
   {
     path: "/portfolios/:id",
@@ -155,13 +220,11 @@ export const router = createBrowserRouter([
     ),
   },
   {
-    path: "/portfolio-templates/:templateId",
-    element: <PortfolioPreviewPage />,
-  },
-  {
     path: "/print/:id",
     element: <PrintResumePage />,
   },
+
+  // Protected Application Shell Routes
   {
     element: (
       <ProtectedRoute>
@@ -169,104 +232,34 @@ export const router = createBrowserRouter([
       </ProtectedRoute>
     ),
     children: [
-      {
-        path: "/dashboard",
-        element: <DashboardPage />,
-      },
-      {
-        path: "/profile",
-        element: <ProfilePage />,
-      },
-      {
-        path: "/settings",
-        element: <SettingsPage />,
-      },
-      {
-        path: "/notifications",
-        element: <NotificationsPage />,
-      },
-      {
-        path: "/intelligence",
-        element: <ResumeIntelligencePage />,
-      },
-      {
-        path: "/plans",
-        element: <PlansPage />,
-      },
-      {
-        path: "/usage",
-        element: <UsageAnalyticsPage />,
-      },
-      {
-        path: "/support",
-        element: <HelpSupportPage />,
-      },
-      {
-        path: "/wizard",
-        element: <ResumeWizardPage />,
-      },
-      {
-        path: "/ats-check",
-        element: <AtsCheckPage />,
-      },
-      {
-        path: "/build",
-        element: <ScratchBuildPage />,
-      },
-      {
-        path: "/resumes",
-        element: <ResumesPage />,
-      },
-      {
-        path: "/resumes/new",
-        element: <CreateResumePage />,
-      },
-      {
-        path: "/resumes/:id",
-        element: <ResumePreviewPage />,
-      },
-      {
-        path: "/resumes/:id/edit",
-        element: <ResumeEditorPage />,
-      },
-      {
-        path: "/jds",
-        element: <JDsPage />,
-      },
-      {
-        path: "/jds/:id",
-        element: <JDPreviewPage />,
-      },
-      {
-        path: "/jds/:id/edit",
-        element: <JDEditPage />,
-      },
-      {
-        path: "/optimize",
-        element: <OptimizationsPage />,
-      },
-      {
-        path: "/optimize/:id",
-        element: <OptimizeResultPage />,
-      },
-      {
-        path: "/portfolios",
-        element: <PortfoliosPage />,
-      },
-      {
-        path: "/portfolios/:id/edit",
-        element: <PortfolioEditorPage />,
-      },
-      {
-        path: "/github-readme",
-        element: <GithubReadmeLandingPage />,
-      },
-      {
-        path: "/github-readme/:id/edit",
-        element: <GithubReadmeEditorPage />,
-      },
+      { path: "/dashboard", element: <DashboardPage /> },
+      { path: "/profile", element: <ProfilePage /> },
+      { path: "/settings", element: <SettingsPage /> },
+      { path: "/notifications", element: <NotificationsPage /> },
+      { path: "/intelligence", element: <ResumeIntelligencePage /> },
+      { path: "/plans", element: <PlansPage /> },
+      { path: "/usage", element: <UsageAnalyticsPage /> },
+      { path: "/support", element: <HelpSupportPage /> },
+      { path: "/wizard", element: <ResumeWizardPage /> },
+      { path: "/ats-check", element: <AtsCheckPage /> },
+      { path: "/build", element: <ScratchBuildPage /> },
+      { path: "/resumes", element: <ResumesPage /> },
+      { path: "/resumes/new", element: <CreateResumePage /> },
+      { path: "/resumes/:id", element: <ResumePreviewPage /> },
+      { path: "/resumes/:id/edit", element: <ResumeEditorPage /> },
+      { path: "/jds", element: <JDsPage /> },
+      { path: "/jds/:id", element: <JDPreviewPage /> },
+      { path: "/jds/:id/edit", element: <JDEditPage /> },
+      { path: "/optimize", element: <OptimizationsPage /> },
+      { path: "/optimize/:id", element: <OptimizeResultPage /> },
+      { path: "/portfolios", element: <PortfoliosPage /> },
+      { path: "/portfolios/:id/edit", element: <PortfolioEditorPage /> },
+      { path: "/github-readme", element: <GithubReadmeLandingPage /> },
+      { path: "/github-readme/:id/edit", element: <GithubReadmeEditorPage /> },
     ],
   },
+
+  // Guest-only Authentication Routes
   {
     element: <AuthLayout />,
     children: [
