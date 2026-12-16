@@ -428,7 +428,7 @@ export function LandingShowcase() {
           Live preview gallery with full developer templates
         </h2>
         <p className="mt-4 text-sm sm:text-base text-muted-foreground [text-wrap:pretty]">
-          Explore running previews of our 6 developer portfolio websites and 6 ATS resume designs.
+          Explore running previews of our 8 developer portfolio websites and featured ATS resume designs.
           Click into the preview frame to interact, test links, or jump between sections.
         </p>
 
@@ -443,7 +443,7 @@ export function LandingShowcase() {
               }`}
           >
             <Globe className="h-4 w-4 text-primary" />
-            <span>Developer Portfolios (6)</span>
+            <span>Developer Portfolios (8)</span>
           </button>
           <button
             type="button"
@@ -454,7 +454,7 @@ export function LandingShowcase() {
               }`}
           >
             <FileText className="h-4 w-4 text-primary" />
-            <span>Resume Templates (6)</span>
+            <span>Resume Previews (6)</span>
           </button>
         </div>
       </div>
@@ -477,8 +477,8 @@ export function LandingShowcase() {
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               <span className="truncate">
                 {tab === "portfolio"
-                  ? `resumebuddy.app/p/${activeTemplate.id}`
-                  : `resumebuddy.app/r/${activeTemplate.resumeId}`}
+                  ? `resumebuddy.app/portfolio-templates/${activeTemplate.id}`
+                  : `resumebuddy.app/resume-templates/${activeTemplate.resumeId}`}
               </span>
             </div>
 
@@ -641,28 +641,30 @@ export function LandingShowcase() {
           )}
 
           {/* Template Content */}
-          {!shouldMountPreview ? (
-            <PreviewLoadingState />
-          ) : tab === "portfolio" ? (
-            <Suspense fallback={<PreviewLoadingState />}>
-              <PortfolioRenderer
-                portfolio={activePortfolioPayload}
-                showEmpty={true}
-              />
-            </Suspense>
-          ) : (
-            <Suspense fallback={<PreviewLoadingState />}>
-              <div className="w-full min-h-full flex justify-center items-start p-4 sm:p-8 bg-muted/20">
-                <div className="w-full max-w-[794px] shadow-2xl rounded-sm overflow-hidden bg-white">
-                  <ResumePreview
-                    data={sampleResume}
-                    template={activeTemplate.resumeId}
-                    scale={1}
-                  />
+          <div aria-hidden="true">
+            {!shouldMountPreview ? (
+              <PreviewLoadingState />
+            ) : tab === "portfolio" ? (
+              <Suspense fallback={<PreviewLoadingState />}>
+                <PortfolioRenderer
+                  portfolio={activePortfolioPayload}
+                  showEmpty={true}
+                />
+              </Suspense>
+            ) : (
+              <Suspense fallback={<PreviewLoadingState />}>
+                <div className="w-full min-h-full flex justify-center items-start p-4 sm:p-8 bg-muted/20">
+                  <div className="w-full max-w-[794px] shadow-2xl rounded-sm overflow-hidden bg-white">
+                    <ResumePreview
+                      data={sampleResume}
+                      template={activeTemplate.resumeId}
+                      scale={1}
+                    />
+                  </div>
                 </div>
-              </div>
-            </Suspense>
-          )}
+              </Suspense>
+            )}
+          </div>
         </div>
 
         {/* Template Selector Rail (Clickable Pills) */}

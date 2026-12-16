@@ -40,9 +40,9 @@ export function LandingHero() {
           size="lg"
           className="w-full sm:w-auto h-11 px-5 rounded-xl text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90 active:scale-95 transition-all shadow-sm"
         >
-          <Link to={REQUIRE_AUTH ? "/login" : "/dashboard"} className="flex items-center justify-center gap-2">
-            <span>Start building free</span>
-            <ArrowRight className="h-4 w-4" />
+          <Link to={REQUIRE_AUTH ? "/login" : "/resumes/new"} className="flex items-center justify-center gap-2">
+            <span>Create Resume Free</span>
+            <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         </Button>
 
@@ -52,9 +52,9 @@ export function LandingHero() {
           size="lg"
           className="w-full sm:w-auto h-11 px-5 rounded-xl text-sm font-semibold border-border bg-background hover:bg-muted/60 active:scale-95 transition-all"
         >
-          <a href="#templates" className="flex items-center justify-center gap-2">
-            <span>Explore templates</span>
-          </a>
+          <Link to="/portfolio-templates" className="flex items-center justify-center gap-2">
+            <span>Explore Portfolios</span>
+          </Link>
         </Button>
       </div>
 

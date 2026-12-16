@@ -1,7 +1,9 @@
-import { Suspense, lazy, useEffect } from "react";
+import { Suspense, lazy } from "react";
 
 import { LandingHero } from "@/components/landing/LandingHero";
 import { LandingNav } from "@/components/landing/LandingNav";
+import { PageSeo } from "@/components/seo/PageSeo";
+import { LANDING_FAQS } from "@/data/faqs";
 
 // Below-the-fold sections live in a separate chunk (framer-motion, showcase,
 // FAQ, ...) so they never block the hero's first paint (FCP / LCP).
@@ -10,16 +12,42 @@ const LandingBelowFold = lazy(loadBelowFold);
 const LandingFooter = lazy(() => loadBelowFold().then((m) => ({ default: m.LandingFooter })));
 
 export default function LandingPage() {
-  useEffect(() => {
-    const prevTitle = document.title;
-    document.title = "ResumeBuddy — Deterministic ATS Resume & Developer Portfolio Generator";
-    return () => {
-      document.title = prevTitle;
-    };
-  }, []);
-
   return (
     <div className="min-h-screen bg-background dark:bg-[#131209] text-foreground antialiased selection:bg-primary/20 selection:text-primary transition-colors">
+      <PageSeo
+        title="AI Resume Builder, ATS Checker & Developer Portfolio Generator | ResumeBuddy"
+        description="Online AI Resume Builder and ATS Resume Builder with 17-check recruiter audits, 10 print-ready templates, AI Portfolio Builder, and GitHub README Generator."
+        path="/"
+        schema={[
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: "ResumeBuddy",
+            url: "https://ai-resume-builder-client-three.vercel.app/",
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "SoftwareApplication",
+            name: "ResumeBuddy AI Resume & Portfolio Builder",
+            applicationCategory: "BusinessApplication",
+            operatingSystem: "Web",
+            description:
+              "Online AI Resume Builder, deterministic 17-check ATS Resume Checker, AI Portfolio Builder, and GitHub Profile README Generator.",
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: LANDING_FAQS.map((item) => ({
+              "@type": "Question",
+              name: item.question,
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: item.answer,
+              },
+            })),
+          },
+        ]}
+      />
       {/* Keyboard accessible skip link */}
       <a
         href="#main-content"
@@ -33,7 +61,7 @@ export default function LandingPage() {
 
       {/* Main Content Landmark */}
       <main id="main-content" className="relative flex flex-col overflow-hidden">
-        {/* Hero Section with Dual Pane Visuals */}
+        {/* 1. Hero Section with Dual Pane Visuals */}
         <LandingHero />
 
         {/* Proof Brand Strip */}
@@ -69,4 +97,3 @@ export default function LandingPage() {
     </div>
   );
 }
-
