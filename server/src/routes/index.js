@@ -4,6 +4,8 @@ import aiRoutes from "./ai.routes.js";
 import atsRoutes from "./ats.routes.js";
 import authRoutes from "./auth.routes.js";
 import billingRoutes from "./billing.routes.js";
+import blogRoutes from "./blog.routes.js";
+import contactRoutes from "./contact.routes.js";
 import healthRoutes from "./health.routes.js";
 import jdRoutes from "./jd.routes.js";
 import notificationRoutes from "./notification.routes.js";
@@ -36,6 +38,8 @@ router.use("/ats-evaluations", atsRoutes);
 router.use("/ats", atsRoutes); // Alias
 
 router.use("/ai", aiRoutes);
+router.use("/blog", blogRoutes);
+router.use("/contact", contactRoutes);
 
 export default router;
 
