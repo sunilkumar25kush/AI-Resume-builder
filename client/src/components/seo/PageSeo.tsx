@@ -2,13 +2,23 @@ import { useEffect } from "react";
 
 const SITE_NAME = "ResumeBuddy";
 const DEFAULT_ORIGIN = "https://ai-resume-builder-client-three.vercel.app";
+const DEFAULT_OG_IMAGE = "/blog/ats-parsing-guide.svg";
+
+export interface BreadcrumbEntry {
+  name: string;
+  path: string;
+}
 
 export interface PageSeoProps {
   title: string;
   description: string;
   path?: string;
   type?: "website" | "article";
+  image?: string;
+  publishedTime?: string;
+  modifiedTime?: string;
   noindex?: boolean;
+  breadcrumbs?: BreadcrumbEntry[];
   schema?: Record<string, unknown> | Record<string, unknown>[];
 }
 
@@ -32,17 +42,51 @@ export function PageSeo({
   description,
   path = "/",
   type = "website",
+  image,
+  publishedTime,
+  modifiedTime,
   noindex = false,
+  breadcrumbs,
   schema,
 }: PageSeoProps) {
   const origin =
     typeof window !== "undefined" && window.location.origin
       ? window.location.origin
       : DEFAULT_ORIGIN;
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const rawPath = path.startsWith("/") ? path : `/${path}`;
+  const normalizedPath = rawPath.length > 1 ? rawPath.replace(/\/+$/, "") : rawPath;
   const canonicalUrl = `${origin}${normalizedPath === "/" ? "" : normalizedPath}`;
+  const resolvedImage = image
+    ? image.startsWith("http")
+      ? image
+      : `${origin}${image.startsWith("/") ? image : `/${image}`}`
+    : `${origin}${DEFAULT_OG_IMAGE}`;
   const robotsValue = noindex ? "noindex, nofollow" : "index, follow";
-  const schemaJson = schema ? JSON.stringify(schema).replace(/</g, "\\u003c") : "";
+
+  const combinedSchemas: Record<string, unknown>[] = [];
+  if (schema) {
+    if (Array.isArray(schema)) combinedSchemas.push(...schema);
+    else combinedSchemas.push(schema);
+  }
+  if (breadcrumbs && breadcrumbs.length > 0) {
+    combinedSchemas.push({
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: breadcrumbs.map((b, idx) => ({
+        "@type": "ListItem",
+        position: idx + 1,
+        name: b.name,
+        item: `${origin}${b.path === "/" ? "/" : b.path.startsWith("/") ? b.path : `/${b.path}`}`,
+      })),
+    });
+  }
+  const schemaPayload =
+    combinedSchemas.length === 1
+      ? combinedSchemas[0]
+      : combinedSchemas.length > 1
+        ? combinedSchemas
+        : null;
+  const schemaJson = schemaPayload ? JSON.stringify(schemaPayload).replace(/</g, "\\u003c") : "";
 
   useEffect(() => {
     const prevTitle = document.title;
@@ -55,9 +99,17 @@ export function PageSeo({
     upsertMeta('meta[property="og:description"]', "property", "og:description", description);
     upsertMeta('meta[property="og:type"]', "property", "og:type", type);
     upsertMeta('meta[property="og:url"]', "property", "og:url", canonicalUrl);
+    upsertMeta('meta[property="og:image"]', "property", "og:image", resolvedImage);
+    if (publishedTime) {
+      upsertMeta('meta[property="article:published_time"]', "property", "article:published_time", publishedTime);
+    }
+    if (modifiedTime) {
+      upsertMeta('meta[property="article:modified_time"]', "property", "article:modified_time", modifiedTime);
+    }
     upsertMeta('meta[name="twitter:card"]', "name", "twitter:card", "summary_large_image");
     upsertMeta('meta[name="twitter:title"]', "name", "twitter:title", title);
     upsertMeta('meta[name="twitter:description"]', "name", "twitter:description", description);
+    upsertMeta('meta[name="twitter:image"]', "name", "twitter:image", resolvedImage);
 
     let canonicalEl = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonicalEl) {
@@ -70,7 +122,7 @@ export function PageSeo({
     return () => {
       document.title = prevTitle;
     };
-  }, [title, description, robotsValue, type, canonicalUrl]);
+  }, [title, description, robotsValue, type, canonicalUrl, resolvedImage, publishedTime, modifiedTime]);
 
   return (
     <>
@@ -83,9 +135,13 @@ export function PageSeo({
       <meta property="og:description" content={description} />
       <meta property="og:type" content={type} />
       <meta property="og:url" content={canonicalUrl} />
+      <meta property="og:image" content={resolvedImage} />
+      {publishedTime && <meta property="article:published_time" content={publishedTime} />}
+      {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={title} />
       <meta name="twitter:description" content={description} />
+      <meta name="twitter:image" content={resolvedImage} />
       {schemaJson ? (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: schemaJson }} />
       ) : null}
