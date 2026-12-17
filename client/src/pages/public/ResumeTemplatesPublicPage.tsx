@@ -60,6 +60,11 @@ export default function ResumeTemplatesPublicPage() {
         title="ATS Resume Templates — 10 Software Engineering Designs | ResumeBuddy"
         description="Browse all 10 ATS-friendly and executive resume templates. Preview live layouts, inspect formatting safety, and start editing or exporting PDF and DOCX."
         path="/resume-templates"
+        image="/blog/column-layouts-comparison.svg"
+        breadcrumbs={[
+          { name: "Home", path: "/" },
+          { name: "Resume Templates", path: "/resume-templates" },
+        ]}
         schema={{
           "@context": "https://schema.org",
           "@type": "CollectionPage",
@@ -112,7 +117,11 @@ export default function ResumeTemplatesPublicPage() {
                 </Button>
                 <Button asChild size="sm" className="rounded-xl text-xs">
                   <Link
-                    to={isAuthenticated || !REQUIRE_AUTH ? `/wizard?template=${template.id}` : "/login"}
+                    to={
+                      isAuthenticated || !REQUIRE_AUTH
+                        ? `/resumes/new?mode=scratch&template=${template.id}`
+                        : "/login"
+                    }
                     className="inline-flex items-center gap-1"
                   >
                     Use Template

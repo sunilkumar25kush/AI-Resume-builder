@@ -22,6 +22,7 @@ export interface TemplateDefinition {
 
 export const TEMPLATES: TemplateDefinition[];
 export function getTemplateById(id?: string): TemplateDefinition;
+export function findResumeTemplateBySlug(slug?: string): TemplateDefinition | null;
 export function normalizeResume(data: any): any;
 export function getEmptyResume(): any;
 export const sampleResume: any;

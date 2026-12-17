@@ -148,6 +148,13 @@ export function getTemplateById(id) {
   return TEMPLATES.find((t) => t.id === targetId) || TEMPLATES[0];
 }
 
+export function findResumeTemplateBySlug(slug) {
+  if (!slug || typeof slug !== "string") return null;
+  const normalized = slug.toLowerCase().trim();
+  const targetId = LEGACY_MAP[normalized] || normalized;
+  return TEMPLATES.find((t) => t.id === targetId) || null;
+}
+
 export * from "./primitives/index.js";
 export { normalizeResume } from "./normalizeResume.js";
 export { sampleResume } from "./sampleResume.js";
