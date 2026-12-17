@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { Navigate, useLocation } from "react-router";
+import { Link, Navigate, useLocation } from "react-router";
 
 import { PageLoader } from "@/components/common/PageLoader";
+import { Button } from "@/components/ui/button";
 import { REQUIRE_AUTH } from "@/constants";
 import { useAuthStore } from "@/stores/auth";
 
@@ -42,5 +43,36 @@ export function GuestOnlyRoute({ children }: { children: ReactNode }) {
 
   if (status === "loading" && hasPersistedUser) return <PageLoader />;
   if (status === "authenticated") return <Navigate to="/" replace />;
+  return <>{children}</>;
+}
+
+/**
+ * Strictly restricts access to authenticated administrator accounts (`role === "admin"`).
+ */
+export function AdminRoute({ children }: { children: ReactNode }) {
+  const status = useAuthStore((state) => state.status);
+  const user = useAuthStore((state) => state.user);
+  const location = useLocation();
+
+  if (status === "loading" && !user) return <PageLoader />;
+
+  if (status === "guest" || !user) {
+    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+  }
+
+  if (user.role !== "admin") {
+    return (
+      <div className="mx-auto max-w-lg py-16 text-center space-y-4">
+        <h1 className="text-2xl font-bold tracking-tight">Administrator Access Required</h1>
+        <p className="text-sm text-muted-foreground">
+          You need an administrator account to create or manage published blog articles.
+        </p>
+        <Button asChild variant="outline" className="rounded-xl">
+          <Link to="/dashboard">Back to Dashboard</Link>
+        </Button>
+      </div>
+    );
+  }
+
   return <>{children}</>;
 }

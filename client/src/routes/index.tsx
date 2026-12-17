@@ -3,7 +3,7 @@ import { lazy, Suspense } from "react";
 import { Navigate, createBrowserRouter } from "react-router";
 
 import { PageLoader } from "@/components/common/PageLoader";
-import { GuestOnlyRoute, ProtectedRoute } from "@/routes/ProtectedRoute";
+import { AdminRoute, GuestOnlyRoute, ProtectedRoute } from "@/routes/ProtectedRoute";
 import { useAuthStore } from "@/stores/auth";
 
 /*
@@ -31,13 +31,15 @@ const ForgotPasswordPage = lazy(() => import("@/pages/auth/ForgotPasswordPage"))
 const ResetPasswordPage = lazy(() => import("@/pages/auth/ResetPasswordPage"));
 
 // Public SEO & marketing pages
-const FeatureLandingPage = lazy(() => import("@/pages/public/FeatureLandingPage"));
 const AiResumeBuilderPage = lazy(() => import("@/pages/public/AiResumeBuilderPage"));
 const AtsResumeCheckerPage = lazy(() => import("@/pages/public/AtsResumeCheckerPage"));
 const AiResumeOptimizerPage = lazy(() => import("@/pages/public/AiResumeOptimizerPage"));
 const ResumeTemplatesPublicPage = lazy(() => import("@/pages/public/ResumeTemplatesPublicPage"));
 const ResumeTemplateDetailPage = lazy(() => import("@/pages/public/ResumeTemplateDetailPage"));
 const PortfolioTemplatesPublicPage = lazy(() => import("@/pages/public/PortfolioTemplatesPublicPage"));
+const PortfolioTemplateDetailPage = lazy(() => import("@/pages/public/PortfolioTemplateDetailPage"));
+const PortfolioBuilderPublicPage = lazy(() => import("@/pages/public/PortfolioBuilderPublicPage"));
+const GithubReadmeGeneratorPublicPage = lazy(() => import("@/pages/public/GithubReadmeGeneratorPublicPage"));
 const PricingPublicPage = lazy(() => import("@/pages/public/PricingPublicPage"));
 const AboutPage = lazy(() =>
   import("@/pages/public/AboutContactFaqPages").then((m) => ({ default: m.AboutPage })),
@@ -60,6 +62,7 @@ const PrivacyPolicyPage = lazy(() =>
 const TermsPage = lazy(() =>
   import("@/pages/public/LegalPages").then((m) => ({ default: m.TermsPage })),
 );
+const AdminBlogPage = lazy(() => import("@/pages/admin/AdminBlogPage"));
 
 // Authenticated workspace pages
 const ProfilePage = lazy(() => import("@/pages/ProfilePage"));
@@ -176,11 +179,12 @@ export const router = createBrowserRouter([
       { path: "/ai-resume-builder", element: <AiResumeBuilderPage /> },
       { path: "/ats-resume-checker", element: <AtsResumeCheckerPage /> },
       { path: "/ai-resume-optimizer", element: <AiResumeOptimizerPage /> },
-      { path: "/portfolio-builder", element: <FeatureLandingPage pageKey="portfolio-builder" /> },
-      { path: "/github-readme-generator", element: <FeatureLandingPage pageKey="github-readme-generator" /> },
+      { path: "/portfolio-builder", element: <PortfolioBuilderPublicPage /> },
+      { path: "/github-readme-generator", element: <GithubReadmeGeneratorPublicPage /> },
       { path: "/resume-templates", element: <ResumeTemplatesPublicPage /> },
       { path: "/resume-templates/:slug", element: <ResumeTemplateDetailPage /> },
       { path: "/portfolio-templates", element: <PortfolioTemplatesPublicPage /> },
+      { path: "/portfolio-templates/:slug", element: <PortfolioTemplateDetailPage /> },
       { path: "/pricing", element: <PricingPublicPage /> },
       { path: "/about", element: <AboutPage /> },
       { path: "/contact", element: <ContactPage /> },
@@ -200,7 +204,7 @@ export const router = createBrowserRouter([
     element: <PublicPortfolioPage />,
   },
   {
-    path: "/portfolio-templates/:templateId",
+    path: "/portfolio-templates/:templateId/preview",
     element: <PortfolioPreviewPage />,
   },
   {
@@ -256,6 +260,15 @@ export const router = createBrowserRouter([
       { path: "/portfolios/:id/edit", element: <PortfolioEditorPage /> },
       { path: "/github-readme", element: <GithubReadmeLandingPage /> },
       { path: "/github-readme/:id/edit", element: <GithubReadmeEditorPage /> },
+      { path: "/admin", element: <Navigate to="/admin/blog" replace /> },
+      {
+        path: "/admin/blog",
+        element: (
+          <AdminRoute>
+            <AdminBlogPage />
+          </AdminRoute>
+        ),
+      },
     ],
   },
 

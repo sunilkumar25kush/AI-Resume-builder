@@ -8,6 +8,7 @@ import {
   Globe,
   HelpCircle,
   LayoutDashboard,
+  Newspaper,
   Route,
   Settings,
   type LucideIcon,
@@ -50,6 +51,13 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Usage & Analytics", href: "/usage", icon: BarChart3 },
       { label: "Settings", href: "/settings", icon: Settings },
       { label: "Help & Support", href: "/support", icon: HelpCircle },
+    ],
+  },
+  {
+    id: "admin",
+    label: "Admin",
+    items: [
+      { label: "Blog CMS", href: "/admin/blog", icon: Newspaper, adminOnly: true },
     ],
   },
 ];

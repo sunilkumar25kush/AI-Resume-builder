@@ -7,6 +7,7 @@ import { getApiErrorMessage } from "@/api/client";
 import { PageLoader } from "@/components/common/PageLoader";
 import { PortfolioRenderer } from "@/components/portfolios/PortfolioRenderer";
 import { PortfolioSeo } from "@/components/portfolios/common/PortfolioSeo";
+import { PageSeo } from "@/components/seo/PageSeo";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { Portfolio } from "@/types/portfolio";
@@ -52,6 +53,12 @@ export default function PublicPortfolioPage() {
   if (error || !portfolio) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100">
+        <PageSeo
+          title="Portfolio Not Found | ResumeBuddy"
+          description="This portfolio is currently private, unpublished, or unavailable."
+          path={slug ? `/p/${slug}` : "/p"}
+          noindex
+        />
         <Card className="max-w-md w-full p-8 text-center space-y-5 border border-neutral-200 dark:border-neutral-800 shadow-sm">
           <div className="w-14 h-14 mx-auto rounded-2xl bg-neutral-100 dark:bg-neutral-900 flex items-center justify-center text-neutral-500">
             <Globe className="h-7 w-7" />
