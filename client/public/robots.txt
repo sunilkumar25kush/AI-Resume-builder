@@ -1,13 +1,19 @@
 User-agent: *
 Allow: /
+Allow: /assets/
+Allow: /blog/
+Allow: /github-readme-generator
 Allow: /p/
 Allow: /portfolio-templates/
 Allow: /resume-templates/
-Allow: /blog/
+Disallow: /api/
+Disallow: /admin
 Disallow: /dashboard
 Disallow: /resumes
 Disallow: /portfolios
+Disallow: /github-readme$
 Disallow: /github-readme/
+Disallow: /portfolio-templates/*/preview
 Disallow: /wizard
 Disallow: /build
 Disallow: /ats-check
@@ -30,17 +36,27 @@ Disallow: /landing
 # Agentic Crawlers
 User-agent: GPTBot
 Allow: /
+Disallow: /api/
+Disallow: /admin
 
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /api/
+Disallow: /admin
 
 User-agent: Claude-Web
 Allow: /
+Disallow: /api/
+Disallow: /admin
 
 User-agent: Google-Extended
 Allow: /
+Disallow: /api/
+Disallow: /admin
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /api/
+Disallow: /admin
 
 Sitemap: https://ai-resume-builder-client-three.vercel.app/sitemap.xml
