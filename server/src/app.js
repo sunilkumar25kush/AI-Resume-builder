@@ -12,6 +12,7 @@ import { env } from "./config/env.js";
 import { isDbConnected, getDbError } from "./config/db.js";
 import { apiLimiter } from "./middlewares/rateLimiter.js";
 import { errorHandler, notFound } from "./middlewares/errorHandler.js";
+import { getRobotsTxt, getSitemapXml } from "./controllers/blog.controller.js";
 import routes from "./routes/index.js";
 
 // Ensure avatar upload dir exists before serving it
@@ -23,11 +24,35 @@ const app = express();
 // Trust reverse proxy (Render, Cloudflare, AWS) so express-rate-limit correctly resolves client IP
 app.set("trust proxy", 1);
 
-// Security headers — allow Google popup communication via same-origin-allow-popups
+// Security headers — configure CSP for SPA, inline pre-paint scripts, Google Sign-In, external badges/avatars, and API origins
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" },
     crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        baseUri: ["'self'"],
+        objectSrc: ["'none'"],
+        scriptSrc: ["'self'", "'unsafe-inline'", "https://accounts.google.com", "https://apis.google.com"],
+        scriptSrcAttr: ["'unsafe-inline'"],
+        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://accounts.google.com"],
+        fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+        imgSrc: ["'self'", "data:", "blob:", "https:", "http:"],
+        connectSrc: [
+          "'self'",
+          "https://ai-resume-builder-1-4vnz.onrender.com",
+          "https://api.github.com",
+          "https://accounts.google.com",
+          "https://oauth2.googleapis.com",
+          "https://fonts.googleapis.com",
+          "https://fonts.gstatic.com",
+        ],
+        frameSrc: ["'self'", "https://accounts.google.com"],
+        frameAncestors: ["'self'"],
+        upgradeInsecureRequests: null,
+      },
+    },
   }),
 );
 
@@ -89,6 +114,14 @@ app.use("/api", async (req, res, next) => {
 // Global rate limit + routes
 app.use("/api", apiLimiter, routes);
 
+// Live SEO XML Sitemap (with split chunk support) and robots.txt
+app.get("/sitemap.xml", getSitemapXml);
+app.get(/^\/sitemap-(\d+)\.xml$/, (req, res, next) => {
+  req.params.part = req.params[0];
+  return getSitemapXml(req, res, next);
+});
+app.get("/robots.txt", getRobotsTxt);
+
 // User-uploaded files.
 // Avatars are public (profile pictures). Uploaded resumes and JDs contain PII
 // and are strictly parsed server-side without public static HTTP exposure.
@@ -99,10 +132,14 @@ app.use("/uploads/avatars", express.static(join("uploads", "avatars"), { maxAge:
 // Skipped automatically in dev — Vite serves the client on its own port.
 const CLIENT_DIST = fileURLToPath(new URL("../../client/dist", import.meta.url));
 if (existsSync(CLIENT_DIST)) {
-  app.use(express.static(CLIENT_DIST, { maxAge: "1d", index: "index.html" }));
+  // Long-lived immutable cache for hashed Vite build assets
+  app.use("/assets", express.static(join(CLIENT_DIST, "assets"), { maxAge: "365d", immutable: true, fallthrough: false }));
+  // Disable directory index & trailing-slash redirects so routes like /blog and /portfolio-templates stay canonical
+  app.use(express.static(CLIENT_DIST, { maxAge: "1h", index: false, redirect: false }));
   // SPA fallback — anything that is not an API/upload path gets index.html
   app.use((req, res, next) => {
     if (req.method !== "GET" || req.path.startsWith("/api") || req.path.startsWith("/uploads")) return next();
+    res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
     res.sendFile(join(CLIENT_DIST, "index.html"));
   });
 }
