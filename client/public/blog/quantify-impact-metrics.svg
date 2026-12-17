@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#0A1914"/>
+  <rect x="80" y="84" width="1040" height="462" rx="28" fill="#10251E" stroke="#1E4638" stroke-width="2"/>
+  <text x="132" y="176" fill="#6EE7B7" font-family="monospace" font-size="20" font-weight="700">HONEST ENGINEERING METRICS</text>
+  <text x="132" y="246" fill="#FFFFFF" font-family="system-ui,sans-serif" font-size="46" font-weight="700">Quantify Impact Without Fake Numbers</text>
+  <rect x="132" y="306" width="430" height="168" rx="18" fill="#2A1215" stroke="#991B1B"/>
+  <text x="164" y="352" fill="#FCA5A5" font-family="monospace" font-size="18" font-weight="700">AVOID INVENTED CLAIMS</text>
+  <text x="164" y="396" fill="#FECACA" font-family="system-ui,sans-serif" font-size="20">"Increased revenue 42% on APIs"</text>
+  <rect x="610" y="306" width="456" height="168" rx="18" fill="#06281E" stroke="#059669"/>
+  <text x="642" y="352" fill="#6EE7B7" font-family="monospace" font-size="18" font-weight="700">USE VERIFIABLE SCOPE</text>
+  <text x="642" y="396" fill="#ECFDF5" font-family="system-ui,sans-serif" font-size="20">"Cut p95 query latency 920ms → 180ms"</text>
+</svg>
