@@ -340,14 +340,24 @@ export function ReadmeMarkdownPreview({
           </div>
 
           <div className="flex items-center gap-1.5">
-            <div className="flex rounded-lg border border-border bg-background/50 p-0.5 text-xs">
+            <div
+              className={`flex rounded-lg border p-0.5 text-xs ${
+                isDark
+                  ? "border-[#30363d] bg-[#0d1117]"
+                  : "border-[#d0d7de] bg-white"
+              }`}
+            >
               <button
                 type="button"
                 onClick={() => setActiveTab("preview")}
                 className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
                   activeTab === "preview"
-                    ? "bg-primary text-primary-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? isDark
+                      ? "bg-[#e6edf3] text-[#0d1117] shadow-xs"
+                      : "bg-[#1f2328] text-white shadow-xs"
+                    : isDark
+                      ? "text-[#d0d7de] hover:text-white"
+                      : "text-[#57606a] hover:text-[#1f2328]"
                 }`}
               >
                 Preview
@@ -357,8 +367,12 @@ export function ReadmeMarkdownPreview({
                 onClick={() => setActiveTab("raw")}
                 className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
                   activeTab === "raw"
-                    ? "bg-primary text-primary-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? isDark
+                      ? "bg-[#e6edf3] text-[#0d1117] shadow-xs"
+                      : "bg-[#1f2328] text-white shadow-xs"
+                    : isDark
+                      ? "text-[#d0d7de] hover:text-white"
+                      : "text-[#57606a] hover:text-[#1f2328]"
                 }`}
               >
                 Raw MD
@@ -369,9 +383,13 @@ export function ReadmeMarkdownPreview({
               variant="outline"
               size="sm"
               onClick={handleCopy}
-              className="h-7 px-2.5 text-xs gap-1.5 cursor-pointer"
+              className={`h-7 px-2.5 text-xs gap-1.5 cursor-pointer ${
+                isDark
+                  ? "border-[#30363d] bg-[#21262d] text-[#e6edf3] hover:bg-[#30363d] hover:text-white"
+                  : "border-[#d0d7de] bg-white text-[#1f2328] hover:bg-[#f3f4f6]"
+              }`}
             >
-              {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+              {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
               <span>{copied ? "Copied" : "Copy"}</span>
             </Button>
 
@@ -379,7 +397,11 @@ export function ReadmeMarkdownPreview({
               variant="default"
               size="sm"
               onClick={handleDownload}
-              className="h-7 px-2.5 text-xs gap-1.5 cursor-pointer"
+              className={`h-7 px-2.5 text-xs gap-1.5 cursor-pointer ${
+                isDark
+                  ? "bg-[#e6edf3] text-[#0d1117] hover:bg-white"
+                  : ""
+              }`}
             >
               <Download className="h-3.5 w-3.5" />
               <span>Download</span>
