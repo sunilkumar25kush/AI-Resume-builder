@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import {
   AlertCircle,
   Bookmark,
@@ -22,6 +22,7 @@ import {
   PortfolioTemplateShowcaseCard,
   SHOWCASE_TEMPLATES,
 } from "@/components/portfolios/common/PortfolioTemplateShowcaseCard";
+import { VALID_TEMPLATE_IDS } from "@/components/portfolios/templates/registry";
 import { normalizeAvatarUrl } from "@/components/portfolios/common/urlUtils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -98,9 +99,23 @@ export default function PortfoliosPage() {
     }
   });
 
+  const [searchParams, setSearchParams] = useSearchParams();
+
   useEffect(() => {
     void fetch();
   }, [fetch]);
+
+  // Honor ?template=<id> deep-link from public portfolio template pages
+  useEffect(() => {
+    const rawTpl = searchParams.get("template")?.toLowerCase().trim();
+    if (rawTpl && (VALID_TEMPLATE_IDS as readonly string[]).includes(rawTpl)) {
+      setPreselectedTemplate(rawTpl as PortfolioDesignSettings["template"]);
+      setCreateOpen(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete("template");
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   const handleToggleLike = (id: PortfolioDesignSettings["template"]) => {
     setLikedIds((prev) => {

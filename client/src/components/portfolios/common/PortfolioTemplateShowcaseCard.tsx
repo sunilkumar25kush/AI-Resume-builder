@@ -111,7 +111,7 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateItem[] = [
   },
 ];
 
-const SHOWCASE_DEMO_PORTFOLIO: Portfolio = {
+export const SHOWCASE_DEMO_PORTFOLIO: Portfolio = {
   _id: "showcase-demo",
   userId: "showcase-demo",
   title: "The Octocat — Portfolio",
@@ -573,8 +573,11 @@ function TemplatePreviewCover({
               <img
                 src={avatarUrl}
                 alt={fullName}
+                width={20}
+                height={20}
                 className="h-5 w-5 rounded-full object-cover border border-[#9AA5E2]"
                 loading="lazy"
+                decoding="async"
               />
               <span className="text-[11px] font-mono text-stone-300 truncate max-w-[140px]">
                 {fullName}
@@ -613,6 +616,8 @@ function TemplatePreviewCover({
               <img
                 src={avatarUrl}
                 alt={fullName}
+                width={20}
+                height={20}
                 className="h-5 w-5 rounded-full object-cover border border-white/25"
                 loading="lazy"
                 decoding="async"
@@ -648,6 +653,8 @@ function TemplatePreviewCover({
             <img
               src={avatarUrl}
               alt={fullName}
+              width={48}
+              height={48}
               className="h-12 w-12 rounded-xl object-cover ring-2 ring-[#e3141f]/40 shadow-sm shrink-0"
               loading="lazy"
               decoding="async"
@@ -752,6 +759,8 @@ function TemplatePreviewCover({
               <img
                 src={avatarUrl}
                 alt={fullName}
+                width={48}
+                height={48}
                 className="relative h-12 w-12 rounded-full object-cover ring-2 ring-cyan-400 shadow-md"
                 loading="lazy"
                 decoding="async"
@@ -793,6 +802,8 @@ function TemplatePreviewCover({
                 <img
                   src={avatarUrl}
                   alt={fullName}
+                  width={40}
+                  height={40}
                   className="h-10 w-10 rounded-lg object-cover ring-1 ring-purple-400/50"
                   loading="lazy"
                   decoding="async"
@@ -854,8 +865,11 @@ function TemplatePreviewCover({
             <img
               src={avatarUrl}
               alt={fullName}
+              width={48}
+              height={48}
               className="h-12 w-12 rounded-xl object-cover ring-1 ring-white/20 shrink-0"
               loading="lazy"
+              decoding="async"
             />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold text-white truncate">{fullName}</p>
@@ -880,6 +894,7 @@ export interface PortfolioTemplateShowcaseCardProps {
   onToggleLike: (id: PortfolioDesignSettings["template"]) => void;
   onToggleBookmark: (id: PortfolioDesignSettings["template"]) => void;
   onUseTemplate: (id: PortfolioDesignSettings["template"]) => void;
+  showDescription?: boolean;
 }
 
 export const PortfolioTemplateShowcaseCard: React.FC<PortfolioTemplateShowcaseCardProps> = ({
@@ -890,6 +905,7 @@ export const PortfolioTemplateShowcaseCard: React.FC<PortfolioTemplateShowcaseCa
   onToggleLike,
   onToggleBookmark,
   onUseTemplate,
+  showDescription = false,
 }) => {
   const isPremium = template.tier === "Premium";
   const isMobile = useIsMobile();
@@ -950,6 +966,12 @@ export const PortfolioTemplateShowcaseCard: React.FC<PortfolioTemplateShowcaseCa
           </div>
         </div>
 
+        {showDescription && (
+          <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
+            {template.description}
+          </p>
+        )}
+
         {/* Category Pills Row */}
         <div className="flex flex-wrap items-center gap-1.5">
           {template.tags.map((tag) => (
@@ -994,8 +1016,17 @@ export const PortfolioTemplateShowcaseCard: React.FC<PortfolioTemplateShowcaseCa
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
+            {showDescription && (
+              <Link
+                to={`/portfolio-templates/${template.id}`}
+                className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-background hover:bg-muted text-foreground px-3 py-1 text-xs font-medium transition-colors"
+              >
+                <span>Details</span>
+              </Link>
+            )}
+
             <Link
-              to={`/portfolio-templates/${template.id}`}
+              to={`/portfolio-templates/${template.id}/preview`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-muted/40 hover:bg-muted text-foreground px-3 py-1 text-xs font-medium transition-colors"

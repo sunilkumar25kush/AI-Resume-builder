@@ -421,12 +421,13 @@ export default function PortfolioPreviewPage() {
     <div className="min-h-screen w-full relative bg-background antialiased selection:bg-rose-500/20">
       {templateId ? (
         <PageSeo
-          title={`${currentTemplateMeta?.name || "Portfolio Template"} — Live Developer Portfolio Preview | ResumeBuddy`}
+          title={`${currentTemplateMeta?.name || "Portfolio Template"} — Full-Screen Preview | ResumeBuddy`}
           description={
             currentTemplateMeta?.description ||
-            "Interactive developer portfolio website template preview built with ResumeBuddy."
+            "Interactive full-screen developer portfolio website template preview built with ResumeBuddy."
           }
-          path={`/portfolio-templates/${previewTemplate}`}
+          path={`/portfolio-templates/${previewTemplate}/preview`}
+          noindex
         />
       ) : (
         <PageSeo title="Portfolio Preview | ResumeBuddy" description="Private portfolio preview" noindex />
