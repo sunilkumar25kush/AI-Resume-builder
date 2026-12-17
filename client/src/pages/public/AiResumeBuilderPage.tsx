@@ -75,6 +75,11 @@ export default function AiResumeBuilderPage() {
         title="AI Resume Builder — Parse, Customize & Export ATS Resumes | ResumeBuddy"
         description="Online AI Resume Builder: upload PDF/DOCX, start from scratch, or tailor to a job description. Edit live across 10 templates with font/color controls and A4 PDF/DOCX export."
         path="/ai-resume-builder"
+        image="/blog/ats-parsing-guide.svg"
+        breadcrumbs={[
+          { name: "Home", path: "/" },
+          { name: "AI Resume Builder", path: "/ai-resume-builder" },
+        ]}
         schema={[
           {
             "@context": "https://schema.org",
@@ -247,13 +252,23 @@ export default function AiResumeBuilderPage() {
                     <Link to={`/resume-templates/${activeTemplate.id}`}>Inspect Template</Link>
                   </Button>
                   <Button asChild size="sm" className="h-7 text-xs rounded-lg">
-                    <Link to={isAuthenticated || !REQUIRE_AUTH ? `/wizard?template=${activeTemplate.id}` : "/login"}>
+                    <Link
+                      to={
+                        isAuthenticated || !REQUIRE_AUTH
+                          ? `/resumes/new?mode=scratch&template=${activeTemplate.id}`
+                          : "/login"
+                      }
+                    >
                       Use Template
                     </Link>
                   </Button>
                 </div>
               </div>
-              <div aria-hidden="true" className="mx-auto max-w-[640px] overflow-hidden rounded-lg border border-border bg-white shadow-xs">
+              <div
+                aria-hidden="true"
+                inert
+                className="mx-auto max-w-[640px] overflow-hidden rounded-lg border border-border bg-white shadow-xs"
+              >
                 <ResumePreview
                   data={sampleResume}
                   template={activeTemplate.id}
@@ -344,7 +359,7 @@ export default function AiResumeBuilderPage() {
               <span className="font-mono text-xs font-semibold text-primary">03</span>
               <h3 className="mt-2 text-base font-semibold">Audit ATS &amp; Export</h3>
               <p className="mt-1.5 text-sm text-muted-foreground">
-                Run an instant <Link to="/ats-resume-checker" className="text-primary hover:underline">ATS check</Link>, then download print-ready PDF or DOCX files.
+                Run an instant <Link to="/ats-resume-checker" className="font-medium text-foreground underline underline-offset-4 hover:text-primary">ATS check</Link>, then download print-ready PDF or DOCX files.
               </p>
             </div>
           </div>

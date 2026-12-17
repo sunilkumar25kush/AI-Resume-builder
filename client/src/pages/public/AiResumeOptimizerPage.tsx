@@ -62,6 +62,11 @@ export default function AiResumeOptimizerPage() {
         title="AI Resume Optimizer — Job Description Match & Tailored Rewrites | ResumeBuddy"
         description="Upload your resume, paste a job description, inspect missing skills and keywords, review side-by-side AI bullet improvements, and recalculate your ATS match score."
         path="/ai-resume-optimizer"
+        image="/blog/tailor-resume-jd.svg"
+        breadcrumbs={[
+          { name: "Home", path: "/" },
+          { name: "AI Resume Optimizer", path: "/ai-resume-optimizer" },
+        ]}
         schema={[
           {
             "@context": "https://schema.org",

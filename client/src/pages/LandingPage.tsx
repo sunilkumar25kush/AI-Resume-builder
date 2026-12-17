@@ -18,7 +18,20 @@ export default function LandingPage() {
         title="AI Resume Builder, ATS Checker & Developer Portfolio Generator | ResumeBuddy"
         description="Online AI Resume Builder and ATS Resume Builder with 17-check recruiter audits, 10 print-ready templates, AI Portfolio Builder, and GitHub README Generator."
         path="/"
+        image="/blog/resume-vs-portfolio.svg"
         schema={[
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            name: "ResumeBuddy",
+            url: "https://ai-resume-builder-client-three.vercel.app/",
+            logo: "https://ai-resume-builder-client-three.vercel.app/favicon.svg",
+            contactPoint: {
+              "@type": "ContactPoint",
+              email: "support@resumebuddy.app",
+              contactType: "customer support",
+            },
+          },
           {
             "@context": "https://schema.org",
             "@type": "WebSite",

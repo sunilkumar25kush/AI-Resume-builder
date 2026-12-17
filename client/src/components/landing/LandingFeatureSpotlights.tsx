@@ -103,10 +103,10 @@ export function LandingFeatureSpotlights() {
             <div className="rounded-2xl border border-[#DBE3EF] bg-white p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-bold text-[#9A6700] tabular-nums">72</span>
+                  <span className="text-2xl font-bold text-[#855800] tabular-nums">72</span>
                   <span className="text-xs text-[#565D7A]">now →</span>
                   <span className="text-3xl font-extrabold text-[#1B1C1F] tabular-nums">95+</span>
-                  <span className="text-xs text-[#82858E]">/ 100</span>
+                  <span className="text-xs text-[#565D7A]">/ 100</span>
                   <span className="text-xs font-bold text-[#177245]">Potential</span>
                 </div>
                 <span className="rounded-full border border-[#CBEBDA] bg-[#E9F6EF] px-2.5 py-0.5 text-[11px] font-semibold text-[#177245]">
@@ -136,7 +136,7 @@ export function LandingFeatureSpotlights() {
                 <span className="rounded-full border border-[#CBEBDA] bg-[#E9F6EF] px-3 py-1 text-[11px] font-medium text-[#177245]">
                   ✓ Repetition 10/10
                 </span>
-                <span className="rounded-full border border-[#F3DFB1] bg-[#FDF5E6] px-3 py-1 text-[11px] font-medium text-[#9A6700]">
+                <span className="rounded-full border border-[#F3DFB1] bg-[#FDF5E6] px-3 py-1 text-[11px] font-medium text-[#855800]">
                   6/10 Quantify impact (+8 pts)
                 </span>
               </div>

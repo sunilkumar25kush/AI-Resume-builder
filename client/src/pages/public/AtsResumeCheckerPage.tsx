@@ -89,6 +89,11 @@ export default function AtsResumeCheckerPage() {
         title="ATS Resume Checker — 17-Check Compatibility & Impact Audit | ResumeBuddy"
         description="Run a deterministic 17-check ATS resume compatibility audit without needing a job description. Inspect formatting readability, flagged bullets, and line-by-line fixes."
         path="/ats-resume-checker"
+        image="/blog/quantify-impact-metrics.svg"
+        breadcrumbs={[
+          { name: "Home", path: "/" },
+          { name: "ATS Resume Checker", path: "/ats-resume-checker" },
+        ]}
         schema={[
           {
             "@context": "https://schema.org",
@@ -187,10 +192,10 @@ export default function AtsResumeCheckerPage() {
             <div className="space-y-4">
               <div className="rounded-2xl border border-[#DBE3EF] bg-white p-5 space-y-3">
                 <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-bold text-[#9A6700] tabular-nums">70</span>
+                  <span className="text-2xl font-bold text-[#855800] tabular-nums">70</span>
                   <span className="text-xs text-[#565D7A]">now →</span>
                   <span className="text-3xl font-extrabold text-[#1B1C1F] tabular-nums">95+</span>
-                  <span className="text-xs text-[#82858E]">/ 100</span>
+                  <span className="text-xs text-[#565D7A]">/ 100</span>
                   <span className="text-xs font-bold text-[#177245]">Potential</span>
                 </div>
                 <div className="relative h-3 w-full rounded-full bg-[#E8EEF7]">
@@ -215,7 +220,7 @@ export default function AtsResumeCheckerPage() {
               <div className="rounded-2xl border border-[#DBE3EF] bg-white divide-y divide-[#E5E7F2]">
                 <div className="flex items-center justify-between p-3.5 text-xs">
                   <div className="flex items-center gap-3">
-                    <span className="rounded-lg bg-[#FDECE8] px-2.5 py-1 font-bold text-[#C44424]">3/10</span>
+                    <span className="rounded-lg bg-[#FDECE8] px-2.5 py-1 font-bold text-[#B53819]">3/10</span>
                     <div>
                       <p className="font-semibold">Quantify impact</p>
                       <p className="text-[#565D7A]">4 bullets lack scope, count, or latency numbers</p>
@@ -225,7 +230,7 @@ export default function AtsResumeCheckerPage() {
                 </div>
                 <div className="flex items-center justify-between p-3.5 text-xs">
                   <div className="flex items-center gap-3">
-                    <span className="rounded-lg bg-[#FDF5E6] px-2.5 py-1 font-bold text-[#9A6700]">6/10</span>
+                    <span className="rounded-lg bg-[#FDF5E6] px-2.5 py-1 font-bold text-[#855800]">6/10</span>
                     <div>
                       <p className="font-semibold">Strong action verbs</p>
                       <p className="text-[#565D7A]">2 bullets start with passive openers (&quot;Helped with&quot;)</p>
@@ -244,7 +249,7 @@ export default function AtsResumeCheckerPage() {
                   Example Line Improvement &amp; Formatting Audit
                 </div>
                 <div className="rounded-xl border-l-4 border-l-amber-400 border border-[#E5E7F2] bg-[#FDFBF5] p-3 text-xs">
-                  <span className="font-semibold text-[#82858E] block">Flagged Line</span>
+                  <span className="font-semibold text-[#565D7A] block">Flagged Line</span>
                   <span className="font-serif italic text-[#2F3B51]">
                     &quot;Responsible for building API endpoints and helping with frontend bugs.&quot;
                   </span>
@@ -309,6 +314,18 @@ export default function AtsResumeCheckerPage() {
             ATS Resume Checker FAQs
           </h2>
           <FaqAccordion items={ATS_FAQS} />
+
+          <div className="flex flex-wrap items-center justify-center gap-4 pt-2 text-xs">
+            <Link to="/ai-resume-optimizer" className="text-primary hover:underline font-medium">
+              Tailor resume to a job in AI Resume Optimizer →
+            </Link>
+            <Link to="/ai-resume-builder" className="text-primary hover:underline font-medium">
+              Edit layout in AI Resume Builder →
+            </Link>
+            <Link to="/resume-templates" className="text-primary hover:underline font-medium">
+              Compare 10 ATS resume templates →
+            </Link>
+          </div>
         </div>
       </section>
 
