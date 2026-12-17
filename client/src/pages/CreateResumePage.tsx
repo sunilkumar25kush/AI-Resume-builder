@@ -8,6 +8,8 @@ import type { ResumeCreationMode } from "@/components/resumes/CreateResumeDialog
 import { OperationDisclosure } from "@/components/billing/OperationDisclosure";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { findResumeTemplateBySlug } from "@/templates";
+import type { ResumeTemplate } from "@/types";
 
 const MODE_TABS: {
   id: ResumeCreationMode;
@@ -43,9 +45,14 @@ function parseMode(raw: string | null): ResumeCreationMode {
 export default function CreateResumePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const mode = parseMode(searchParams.get("mode"));
+  const matchedTemplate = findResumeTemplateBySlug(searchParams.get("template") || undefined);
+  const initialTemplate = matchedTemplate ? (matchedTemplate.id as ResumeTemplate) : undefined;
 
   const setMode = (nextMode: ResumeCreationMode) => {
-    setSearchParams({ mode: nextMode }, { replace: true });
+    setSearchParams(
+      initialTemplate ? { mode: nextMode, template: initialTemplate } : { mode: nextMode },
+      { replace: true },
+    );
   };
 
   return (
@@ -120,7 +127,7 @@ export default function CreateResumePage() {
 
       {/* Active Mode Content */}
       {mode === "upload" && <UploadResumeFlow />}
-      {mode === "scratch" && <ScratchResumeFlow />}
+      {mode === "scratch" && <ScratchResumeFlow initialTemplate={initialTemplate} />}
       {mode === "tailor" && <TailorResumeFlow />}
     </div>
   );

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { ArrowRight, FilePlus2, Info, Loader2 } from "lucide-react";
 
@@ -13,12 +13,22 @@ import { toast } from "@/lib/toast";
 import { useResumesStore } from "@/stores/resumes";
 import type { ResumeTemplate } from "@/types";
 
-export function ScratchResumeFlow() {
+export interface ScratchResumeFlowProps {
+  initialTemplate?: ResumeTemplate;
+}
+
+export function ScratchResumeFlow({ initialTemplate }: ScratchResumeFlowProps) {
   const navigate = useNavigate();
   const prependResume = useResumesStore((s) => s.prepend);
   const updateResumeInStore = useResumesStore((s) => s.update);
 
-  const [template, setTemplate] = useState<ResumeTemplate>("classic-rose-serif");
+  const [template, setTemplate] = useState<ResumeTemplate>(initialTemplate || "classic-rose-serif");
+
+  useEffect(() => {
+    if (initialTemplate) {
+      setTemplate(initialTemplate);
+    }
+  }, [initialTemplate]);
   const [resumeTitle, setResumeTitle] = useState("");
   const [fullName, setFullName] = useState("");
   const [targetRole, setTargetRole] = useState("");
