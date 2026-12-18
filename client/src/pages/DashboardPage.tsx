@@ -6,12 +6,14 @@ import {
   CreditCard,
   Download,
   ExternalLink,
+  Eye,
   FileText,
   GitPullRequest,
   Globe,
   Loader2,
   PenLine,
   Plus,
+  ShieldCheck,
   Sparkles,
   Trash2,
 } from "lucide-react";
@@ -19,6 +21,7 @@ import {
 import { getApiErrorMessage } from "@/api/client";
 import { resumesApi } from "@/api/resumes";
 import { LiveAtsInsightsCard } from "@/components/dashboard/LiveAtsInsightsCard";
+import CreatePortfolioDialog from "@/components/portfolios/common/CreatePortfolioDialog";
 import { CreateResumeDialog } from "@/components/resumes/CreateResumeDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,6 +38,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/lib/toast";
 import { useAuthStore } from "@/stores/auth";
 import { useBillingStore } from "@/stores/billing";
+import { useGithubReadmeStore } from "@/stores/githubReadme";
 import { useJdsStore } from "@/stores/jds";
 import { useOptimizationsStore } from "@/stores/optimizations";
 import { usePortfoliosStore } from "@/stores/portfolios";
@@ -82,8 +86,15 @@ export default function DashboardPage() {
   const {
     items: portfolios,
     loading: loadingPortfolios,
+    error: portfoliosError,
     fetch: fetchPortfolios,
   } = usePortfoliosStore();
+  const {
+    items: readmes,
+    loading: loadingReadmes,
+    error: readmesError,
+    fetch: fetchReadmes,
+  } = useGithubReadmeStore();
   const {
     status: billingStatus,
     loading: loadingBilling,
@@ -91,6 +102,7 @@ export default function DashboardPage() {
   } = useBillingStore();
 
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [portfolioDialogOpen, setPortfolioDialogOpen] = useState(false);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Resume | null>(null);
@@ -101,8 +113,9 @@ export default function DashboardPage() {
     void fetchOptimizations();
     void fetchJds();
     void fetchPortfolios();
+    void fetchReadmes();
     void fetchBillingStatus();
-  }, [fetchResumes, fetchOptimizations, fetchJds, fetchPortfolios, fetchBillingStatus]);
+  }, [fetchResumes, fetchOptimizations, fetchJds, fetchPortfolios, fetchReadmes, fetchBillingStatus]);
 
   // Index latest optimization per resumeId so Recent Resumes displays real ATS scores when available
   const latestScoreByResumeId = useMemo(() => {
@@ -116,11 +129,17 @@ export default function DashboardPage() {
   }, [optimizations]);
 
   const recentResumes = useMemo(() => resumes.slice(0, 4), [resumes]);
-  const latestPortfolio = portfolios[0] ?? null;
+  const recentPortfolios = useMemo(() => portfolios.slice(0, 3), [portfolios]);
+  const recentReadmes = useMemo(() => readmes.slice(0, 3), [readmes]);
   const publishedPortfolioCount = useMemo(
     () => portfolios.filter((p) => p.status === "published").length,
     [portfolios],
   );
+  const publishedReadmeCount = useMemo(
+    () => readmes.filter((r) => r.status === "published").length,
+    [readmes],
+  );
+  const latestAtsScore = optimizations[0]?.result?.atsScore;
   const tailoredCount = useMemo(
     () => resumes.filter((r) => (r.aiChanges?.length ?? 0) > 0).length,
     [resumes],
@@ -192,8 +211,8 @@ export default function DashboardPage() {
     <div className="flex flex-col gap-6 pb-8">
       {/* A. Welcome Section */}
       <section className="rounded-2xl border bg-card p-5 sm:p-6 shadow-2xs">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="space-y-2">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+          <div className="min-w-0 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 to="/plans"
@@ -209,22 +228,155 @@ export default function DashboardPage() {
               {firstName ? `${greeting()}, ${firstName}` : greeting()}
             </h1>
             <p className="max-w-2xl text-sm text-muted-foreground">
-              Manage your resumes, inspect ATS match intelligence, publish developer portfolios, and export print-ready documents from one workspace.
+              Build ATS-ready resumes, run standalone score checks, publish developer portfolios, and craft GitHub profile READMEs from one workspace.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 xl:max-w-[560px] xl:justify-end">
             <Button
               type="button"
-              size="lg"
               onClick={() => setCreateDialogOpen(true)}
-              className="h-11 rounded-xl px-5 font-semibold shadow-sm"
+              className="h-10 rounded-xl px-4 font-semibold shadow-sm"
             >
-              <Plus className="mr-2 h-4 w-4" aria-hidden />
-              Create New Resume
+              <Plus className="mr-1.5 h-4 w-4" aria-hidden />
+              New Resume
+            </Button>
+            <Button asChild variant="outline" className="h-10 rounded-xl px-3.5">
+              <Link to="/ats-check">
+                <ShieldCheck className="mr-1.5 h-4 w-4" aria-hidden />
+                ATS Check
+              </Link>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPortfolioDialogOpen(true)}
+              className="h-10 rounded-xl px-3.5"
+            >
+              <Globe className="mr-1.5 h-4 w-4" aria-hidden />
+              New Portfolio
+            </Button>
+            <Button asChild variant="outline" className="h-10 rounded-xl px-3.5">
+              <Link to="/github-readme">
+                <GitPullRequest className="mr-1.5 h-4 w-4" aria-hidden />
+                GitHub README
+              </Link>
             </Button>
           </div>
         </div>
+      </section>
+
+      {/* Workspace Tools Hub — Quick access to every core platform feature */}
+      <section aria-label="Workspace Tools" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Card className="flex flex-col justify-between transition-colors hover:border-primary/40">
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <FileText className="h-4 w-4" aria-hidden />
+              </div>
+              <Badge variant="secondary" className="text-[11px] font-medium">
+                {loadingResumes ? "…" : `${resumes.length} saved`}
+              </Badge>
+            </div>
+            <CardTitle className="pt-2 text-base">AI Resume Builder</CardTitle>
+            <CardDescription className="text-xs leading-relaxed">
+              Upload PDF/DOCX, edit across 10 templates, or run the 8-step AI Resume Wizard.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap items-center gap-2 pt-2">
+            <Button type="button" size="sm" className="rounded-lg" onClick={() => setCreateDialogOpen(true)}>
+              <Plus className="mr-1 h-3.5 w-3.5" aria-hidden />
+              Create Resume
+            </Button>
+            <Button asChild variant="ghost" size="sm" className="rounded-lg">
+              <Link to="/wizard">AI Wizard</Link>
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card className="flex flex-col justify-between transition-colors hover:border-primary/40">
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
+                <ShieldCheck className="h-4 w-4" aria-hidden />
+              </div>
+              <Badge variant="secondary" className="text-[11px] font-medium">
+                {typeof latestAtsScore === "number" ? `Latest ${latestAtsScore}/100` : `${optimizations.length} scans`}
+              </Badge>
+            </div>
+            <CardTitle className="pt-2 text-base">ATS Resume Checker</CardTitle>
+            <CardDescription className="text-xs leading-relaxed">
+              Audit formatting, impact bullets &amp; readability without a JD, or compare JD keywords.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap items-center gap-2 pt-2">
+            <Button asChild size="sm" variant="outline" className="rounded-lg">
+              <Link to="/ats-check">
+                <ShieldCheck className="mr-1 h-3.5 w-3.5" aria-hidden />
+                Check ATS Score
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm" className="rounded-lg">
+              <Link to="/intelligence">Intelligence</Link>
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card className="flex flex-col justify-between transition-colors hover:border-primary/40">
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/10 text-blue-700 dark:text-blue-400">
+                <Globe className="h-4 w-4" aria-hidden />
+              </div>
+              <Badge variant="secondary" className="text-[11px] font-medium">
+                {loadingPortfolios ? "…" : `${portfolios.length} saved · ${publishedPortfolioCount} live`}
+              </Badge>
+            </div>
+            <CardTitle className="pt-2 text-base">Portfolio Builder</CardTitle>
+            <CardDescription className="text-xs leading-relaxed">
+              Turn any resume into an interactive site across 8 themes and publish to /p/slug.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap items-center gap-2 pt-2">
+            <Button type="button" size="sm" variant="outline" className="rounded-lg" onClick={() => setPortfolioDialogOpen(true)}>
+              <Plus className="mr-1 h-3.5 w-3.5" aria-hidden />
+              New Portfolio
+            </Button>
+            <Button asChild variant="ghost" size="sm" className="rounded-lg">
+              <Link to="/portfolios">View all</Link>
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card className="flex flex-col justify-between transition-colors hover:border-primary/40">
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/10 text-violet-700 dark:text-violet-400">
+                <GitPullRequest className="h-4 w-4" aria-hidden />
+              </div>
+              <Badge variant="secondary" className="text-[11px] font-medium">
+                {loadingReadmes ? "…" : `${readmes.length} saved · ${publishedReadmeCount} live`}
+              </Badge>
+            </div>
+            <CardTitle className="pt-2 text-base">GitHub README Studio</CardTitle>
+            <CardDescription className="text-xs leading-relaxed">
+              Build dynamic profile READMEs with stats cards, badges, ZIP assets &amp; GitHub publish.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap items-center gap-2 pt-2">
+            <Button asChild size="sm" variant="outline" className="rounded-lg">
+              <Link to="/github-readme">
+                <GitPullRequest className="mr-1 h-3.5 w-3.5" aria-hidden />
+                Open Generator
+              </Link>
+            </Button>
+            {recentReadmes[0] ? (
+              <Button asChild variant="ghost" size="sm" className="rounded-lg">
+                <Link to={`/github-readme/${recentReadmes[0]._id}/edit`}>Edit latest</Link>
+              </Button>
+            ) : null}
+          </CardContent>
+        </Card>
       </section>
 
       {/* Main Content Grid: B (Recent Resumes) + C (Resume Intelligence) */}
@@ -391,79 +543,253 @@ export default function DashboardPage() {
         />
       </div>
 
-      {/* Secondary Row: D (Portfolio Section) + E (Usage & Plan) */}
+      {/* Secondary Row: D (Portfolios) + E (GitHub READMEs) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* D. Portfolio Section */}
+        {/* D. My Portfolios */}
         <Card className="lg:col-span-6 flex flex-col justify-between">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Globe className="h-4 w-4 text-primary" aria-hidden />
+                Recent Portfolios
+              </CardTitle>
+              <CardDescription>
+                Live developer showcase websites generated from your resumes.
+              </CardDescription>
+            </div>
+            <Button asChild variant="ghost" size="sm" className="shrink-0">
+              <Link to="/portfolios">
+                View all ({portfolios.length}) <ArrowRight className="ml-1 h-3.5 w-3.5" aria-hidden />
+              </Link>
+            </Button>
+          </CardHeader>
+
+          <CardContent className="flex-1 space-y-3">
+            {loadingPortfolios ? (
+              <div className="flex flex-col gap-2.5">
+                <Skeleton className="h-16 w-full rounded-xl" />
+                <Skeleton className="h-16 w-full rounded-xl" />
+              </div>
+            ) : portfoliosError && recentPortfolios.length === 0 ? (
+              <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-5 text-center">
+                <p className="text-sm font-medium text-destructive">Unable to load portfolios</p>
+                <Button type="button" variant="outline" size="sm" onClick={() => void fetchPortfolios(true)}>
+                  Retry
+                </Button>
+              </div>
+            ) : recentPortfolios.length === 0 ? (
+              <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed p-6 text-center">
+                <Globe className="h-7 w-7 text-muted-foreground" aria-hidden />
+                <div className="space-y-1">
+                  <p className="text-sm font-medium">No portfolios yet</p>
+                  <p className="text-xs text-muted-foreground max-w-sm">
+                    Pick from 8 interactive templates and generate a website straight from your resume.
+                  </p>
+                </div>
+                <Button type="button" size="sm" onClick={() => setPortfolioDialogOpen(true)}>
+                  <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+                  Create Portfolio
+                </Button>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-2.5">
+                {recentPortfolios.map((portfolio) => (
+                  <li
+                    key={portfolio._id}
+                    className="flex flex-col gap-2.5 rounded-xl border bg-muted/15 p-3 sm:flex-row sm:items-center sm:justify-between hover:border-primary/40 transition-colors"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Link
+                          to={`/portfolios/${portfolio._id}/edit`}
+                          className="truncate text-sm font-semibold text-foreground hover:text-primary transition-colors"
+                        >
+                          {portfolio.title}
+                        </Link>
+                        <Badge
+                          variant={portfolio.status === "published" ? "default" : "outline"}
+                          className="shrink-0 text-[11px] capitalize"
+                        >
+                          {portfolio.status}
+                        </Badge>
+                      </div>
+                      <p className="truncate text-xs text-muted-foreground">
+                        Template: {portfolio.design?.template || "spotlight"} · /p/{portfolio.slug}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Button asChild variant="outline" size="sm">
+                        <Link to={`/portfolios/${portfolio._id}/edit`}>
+                          <PenLine className="mr-1 h-3.5 w-3.5" aria-hidden />
+                          Edit
+                        </Link>
+                      </Button>
+                      {portfolio.status === "published" && (
+                        <Button
+                          asChild
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          aria-label={`Open live portfolio ${portfolio.title}`}
+                          title="Open live portfolio"
+                        >
+                          <Link to={`/p/${portfolio.slug}`}>
+                            <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                          </Link>
+                        </Button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* E. GitHub Profile READMEs */}
+        <Card className="lg:col-span-6 flex flex-col justify-between">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <GitPullRequest className="h-4 w-4 text-primary" aria-hidden />
+                GitHub Profile READMEs
+              </CardTitle>
+              <CardDescription>
+                Profile Markdown projects ready to export or publish to GitHub.
+              </CardDescription>
+            </div>
+            <Button asChild variant="ghost" size="sm" className="shrink-0">
+              <Link to="/github-readme">
+                View all ({readmes.length}) <ArrowRight className="ml-1 h-3.5 w-3.5" aria-hidden />
+              </Link>
+            </Button>
+          </CardHeader>
+
+          <CardContent className="flex-1 space-y-3">
+            {loadingReadmes ? (
+              <div className="flex flex-col gap-2.5">
+                <Skeleton className="h-16 w-full rounded-xl" />
+                <Skeleton className="h-16 w-full rounded-xl" />
+              </div>
+            ) : readmesError && recentReadmes.length === 0 ? (
+              <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-5 text-center">
+                <p className="text-sm font-medium text-destructive">Unable to load GitHub READMEs</p>
+                <Button type="button" variant="outline" size="sm" onClick={() => void fetchReadmes(true)}>
+                  Retry
+                </Button>
+              </div>
+            ) : recentReadmes.length === 0 ? (
+              <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed p-6 text-center">
+                <GitPullRequest className="h-7 w-7 text-muted-foreground" aria-hidden />
+                <div className="space-y-1">
+                  <p className="text-sm font-medium">No GitHub READMEs yet</p>
+                  <p className="text-xs text-muted-foreground max-w-sm">
+                    Create a developer profile README from 17 templates, badges, and live GitHub metrics.
+                  </p>
+                </div>
+                <Button asChild size="sm">
+                  <Link to="/github-readme">
+                    <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+                    Create GitHub README
+                  </Link>
+                </Button>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-2.5">
+                {recentReadmes.map((readme) => (
+                  <li
+                    key={readme._id}
+                    className="flex flex-col gap-2.5 rounded-xl border bg-muted/15 p-3 sm:flex-row sm:items-center sm:justify-between hover:border-primary/40 transition-colors"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Link
+                          to={`/github-readme/${readme._id}/edit`}
+                          className="truncate text-sm font-semibold text-foreground hover:text-primary transition-colors"
+                        >
+                          {readme.title}
+                        </Link>
+                        <Badge
+                          variant={readme.status === "published" ? "default" : "outline"}
+                          className="shrink-0 text-[11px] capitalize"
+                        >
+                          {readme.status}
+                        </Badge>
+                      </div>
+                      <p className="truncate text-xs text-muted-foreground">
+                        Template: {readme.template}
+                        {readme.profile?.githubUsername ? ` · @${readme.profile.githubUsername}` : ""}
+                        {` · Updated ${formatDate(readme.updatedAt || readme.createdAt)}`}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Button asChild variant="outline" size="sm">
+                        <Link to={`/github-readme/${readme._id}/edit`}>
+                          <PenLine className="mr-1 h-3.5 w-3.5" aria-hidden />
+                          Edit
+                        </Link>
+                      </Button>
+                      <Button
+                        asChild
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        aria-label={`Preview ${readme.title}`}
+                        title="Preview Markdown"
+                      >
+                        <Link to={`/github-readme/${readme._id}/preview`}>
+                          <Eye className="h-3.5 w-3.5" aria-hidden />
+                        </Link>
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Tertiary Row: F (ATS Check Standalone & Intelligence) + G (Usage & Plan) */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* F. ATS Resume Checker Quick Card */}
+        <Card className="lg:col-span-5 flex flex-col justify-between">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2 text-base">
-                <Globe className="h-4 w-4 text-primary" aria-hidden />
-                Portfolio & Developer Showcase
+                <ShieldCheck className="h-4 w-4 text-primary" aria-hidden />
+                ATS Resume Checker
               </CardTitle>
-              <Badge variant="secondary">
-                {loadingPortfolios ? "…" : `${portfolios.length} saved · ${publishedPortfolioCount} live`}
-              </Badge>
+              <Badge variant="outline">17 Checks</Badge>
             </div>
             <CardDescription>
-              Turn your resume into an interactive website or customize your GitHub profile README.
+              Check your resume ATS score anytime by uploading a file — no job description required.
             </CardDescription>
           </CardHeader>
 
           <CardContent className="space-y-4">
-            {loadingPortfolios ? (
-              <Skeleton className="h-16 w-full rounded-xl" />
-            ) : latestPortfolio ? (
-              <div className="flex flex-col gap-3 rounded-xl border bg-muted/20 p-3.5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0 space-y-0.5">
-                  <div className="flex items-center gap-2">
-                    <p className="truncate text-sm font-medium">{latestPortfolio.title}</p>
-                    <Badge variant={latestPortfolio.status === "published" ? "default" : "outline"} className="text-[11px]">
-                      {latestPortfolio.status}
-                    </Badge>
-                  </div>
-                  <p className="truncate text-xs text-muted-foreground">
-                    Template: {latestPortfolio.design?.template || "spotlight"} · /p/{latestPortfolio.slug}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <Button asChild variant="outline" size="sm">
-                    <Link to={`/portfolios/${latestPortfolio._id}/edit`}>Edit Portfolio</Link>
-                  </Button>
-                  {latestPortfolio.status === "published" && (
-                    <Button asChild variant="ghost" size="icon" className="h-8 w-8" aria-label="Open live portfolio">
-                      <Link to={`/p/${latestPortfolio.slug}`}>
-                        <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-                      </Link>
-                    </Button>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <p className="text-xs sm:text-sm text-muted-foreground">
-                Pick from interactive portfolio templates, extract content directly from your resume, and export static HTML or React code.
+            <div className="rounded-xl border bg-muted/20 p-3.5 space-y-1.5 text-xs text-muted-foreground">
+              <p className="font-medium text-foreground text-sm">What gets evaluated:</p>
+              <p>
+                Quantified impact, action verbs, section structure, readability, brevity, and line-level AI rewrite suggestions with score potential.
               </p>
-            )}
-
+            </div>
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <Button asChild variant="outline">
-                <Link to="/portfolios">
-                  <Globe className="mr-2 h-4 w-4" aria-hidden />
-                  Open My Portfolios
+              <Button asChild size="sm">
+                <Link to="/ats-check">
+                  <ShieldCheck className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+                  Open ATS Checker
                 </Link>
               </Button>
-              <Button asChild variant="ghost">
-                <Link to="/github-readme">
-                  <GitPullRequest className="mr-2 h-4 w-4" aria-hidden />
-                  GitHub README Generator
-                </Link>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/intelligence">Open Resume Intelligence</Link>
               </Button>
             </div>
           </CardContent>
         </Card>
 
-        {/* E. Usage and Plan */}
-        <Card className="lg:col-span-6 flex flex-col justify-between">
+        {/* G. Usage and Plan */}
+        <Card className="lg:col-span-7 flex flex-col justify-between">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2 text-base">
@@ -525,6 +851,9 @@ export default function DashboardPage() {
 
       {/* Create New Resume Dialog */}
       <CreateResumeDialog open={createDialogOpen} onOpenChange={setCreateDialogOpen} />
+
+      {/* Create New Portfolio Dialog */}
+      <CreatePortfolioDialog open={portfolioDialogOpen} onOpenChange={setPortfolioDialogOpen} />
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={deleteTarget !== null} onOpenChange={(open) => !open && !deleting && setDeleteTarget(null)}>
