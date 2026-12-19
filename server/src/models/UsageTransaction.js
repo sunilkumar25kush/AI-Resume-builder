@@ -20,7 +20,7 @@ const usageTransactionSchema = new mongoose.Schema(
     idempotencyKey: { type: String, trim: true, maxlength: 160 },
     creditsRequired: { type: Number, default: 0, min: 0 },
     creditsCharged: { type: Number, default: 0, min: 0 },
-    status: { type: String, enum: ["completed", "cached", "blocked"], default: "completed" },
+    status: { type: String, enum: ["completed", "cached", "blocked", "failed"], default: "completed" },
     description: { type: String, default: "", maxlength: 300 },
     metadata: { type: mongoose.Schema.Types.Mixed, default: null },
   },
@@ -33,5 +33,7 @@ usageTransactionSchema.index(
   { unique: true, partialFilterExpression: { idempotencyKey: { $type: "string" } } },
 );
 usageTransactionSchema.index({ user: 1, createdAt: -1 });
+usageTransactionSchema.index({ operation: 1, status: 1, createdAt: -1 });
+usageTransactionSchema.index({ resourceId: 1, createdAt: -1 });
 
 export const UsageTransaction = mongoose.model("UsageTransaction", usageTransactionSchema);

@@ -87,7 +87,11 @@ export function verifyPrintToken(token, resumeId) {
  * Guarantees 100% visual fidelity matching the live preview.
  */
 export async function renderResumePdf(userId, resumeId, { density = "density-1", theme = {}, atsMode = false } = {}) {
-  const resume = await Resume.findOne({ _id: resumeId, user: userId }).lean();
+  const resume = await Resume.findOne({
+    _id: resumeId,
+    user: userId,
+    "moderation.isRemoved": { $ne: true },
+  }).lean();
   if (!resume) throw ApiError.notFound("Resume not found");
 
   // Step 3: Name/header handling

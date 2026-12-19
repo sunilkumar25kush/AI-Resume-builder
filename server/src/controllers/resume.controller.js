@@ -1,18 +1,28 @@
 import { asyncHandler } from "../utils/asyncHandler.js";
 import * as resumeService from "../services/resume.service.js";
-import { assertOperationAllowed, recordCompletedOperation } from "../services/billing.service.js";
+import { assertOperationAllowed, recordCompletedOperation, recordFailedOperation } from "../services/billing.service.js";
 
 export const createResumeFromFile = asyncHandler(async (req, res) => {
   const idempotencyKey = req.headers["x-idempotency-key"];
   await assertOperationAllowed({ userId: req.user._id, operation: "resume_upload_parse", idempotencyKey });
-  const resume = await resumeService.createResume({ userId: req.user.id, file: req.file });
-  void recordCompletedOperation({
-    userId: req.user._id,
-    operation: "resume_upload_parse",
-    resourceId: resume._id,
-    idempotencyKey,
-  }).catch(() => {});
-  res.status(201).json({ success: true, data: { resume } });
+  try {
+    const resume = await resumeService.createResume({ userId: req.user.id, file: req.file });
+    void recordCompletedOperation({
+      userId: req.user._id,
+      operation: "resume_upload_parse",
+      resourceId: resume._id,
+      idempotencyKey,
+    }).catch(() => {});
+    res.status(201).json({ success: true, data: { resume } });
+  } catch (err) {
+    void recordFailedOperation({
+      userId: req.user._id,
+      operation: "resume_upload_parse",
+      reason: err?.message || "Resume upload parsing failed",
+      metadata: { fileName: req.file?.originalname || "" },
+    });
+    throw err;
+  }
 });
 
 export const getUserResumes = asyncHandler(async (req, res) => {
@@ -73,23 +83,33 @@ export const exportResumePdf = asyncHandler(async (req, res) => {
     }
   }
 
-  const { buffer, fileName } = await resumeService.exportPdf(req.user.id, req.params.id, {
-    density,
-    theme,
-    atsMode: atsMode === "true" || atsMode === "1",
-  });
+  try {
+    const { buffer, fileName } = await resumeService.exportPdf(req.user.id, req.params.id, {
+      density,
+      theme,
+      atsMode: atsMode === "true" || atsMode === "1",
+    });
 
-  void recordCompletedOperation({
-    userId: req.user._id,
-    operation: "pdf_export",
-    resourceId: req.params.id,
-    idempotencyKey,
-  }).catch(() => {});
+    void recordCompletedOperation({
+      userId: req.user._id,
+      operation: "pdf_export",
+      resourceId: req.params.id,
+      idempotencyKey,
+    }).catch(() => {});
 
-  res.setHeader("Content-Type", "application/pdf");
-  res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(fileName)}"`);
-  res.setHeader("Content-Length", buffer.length);
-  res.send(buffer);
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(fileName)}"`);
+    res.setHeader("Content-Length", buffer.length);
+    res.send(buffer);
+  } catch (err) {
+    void recordFailedOperation({
+      userId: req.user._id,
+      operation: "pdf_export",
+      resourceId: req.params.id,
+      reason: err?.message || "PDF export failed",
+    });
+    throw err;
+  }
 });
 
 /**

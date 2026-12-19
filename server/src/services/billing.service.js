@@ -202,6 +202,34 @@ export async function recordCompletedOperation({
 }
 
 /**
+ * Records a non-billable failure event for generation/export failure monitoring.
+ */
+export async function recordFailedOperation({
+  userId,
+  operation,
+  resourceId = "",
+  reason = "",
+  metadata = null,
+}) {
+  if (!userId || !BILLING_OPERATIONS.includes(operation)) return null;
+  try {
+    const created = await UsageTransaction.create({
+      user: userId,
+      operation,
+      resourceId: resourceId ? String(resourceId) : "",
+      creditsRequired: 0,
+      creditsCharged: 0,
+      status: "failed",
+      description: String(reason || `${operation} failed`).slice(0, 290),
+      metadata,
+    });
+    return created.toObject();
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Returns authoritative server-computed plan status, credits, usage, and feature pricing.
  */
 export async function getBillingStatus(userId, policyOverride = null) {

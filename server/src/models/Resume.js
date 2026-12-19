@@ -126,8 +126,20 @@ const resumeSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.Mixed,
       default: () => ({}),
     },
+    moderation: {
+      isRemoved: { type: Boolean, default: false, index: true },
+      reason: { type: String, default: "", trim: true, maxlength: 300 },
+      removedAt: { type: Date, default: null },
+      removedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+      restoredAt: { type: Date, default: null },
+      restoredBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    },
   },
   { timestamps: true },
 );
+
+resumeSchema.index({ createdAt: -1 });
+resumeSchema.index({ template: 1, status: 1, createdAt: -1 });
+resumeSchema.index({ "moderation.isRemoved": 1, updatedAt: -1 });
 
 export const Resume = mongoose.model("Resume", resumeSchema);
