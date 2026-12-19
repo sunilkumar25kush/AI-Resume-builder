@@ -1,6 +1,5 @@
 import { Router } from "express";
 
-import { ROLES } from "../constants/index.js";
 import {
   createAdminPost,
   deleteAdminPost,
@@ -10,7 +9,7 @@ import {
   getSitemapXml,
   updateAdminPost,
 } from "../controllers/blog.controller.js";
-import { protect, restrictTo } from "../middlewares/auth.js";
+import { protectAdmin, requirePermission } from "../middlewares/auth.js";
 import { validate } from "../middlewares/validate.js";
 import {
   createBlogPostSchema,
@@ -25,22 +24,22 @@ router.get("/", validate({ query: listBlogQuerySchema }), getPublishedPosts);
 router.get("/sitemap.xml", getSitemapXml);
 
 // Protected Admin Blog Management Endpoints (must appear before /:slug)
-router.get("/admin/posts", protect, restrictTo(ROLES.ADMIN), getAdminPosts);
+router.get("/admin/posts", protectAdmin, requirePermission("content:manage"), getAdminPosts);
 router.post(
   "/admin/posts",
-  protect,
-  restrictTo(ROLES.ADMIN),
+  protectAdmin,
+  requirePermission("content:manage"),
   validate({ body: createBlogPostSchema }),
   createAdminPost,
 );
 router.put(
   "/admin/posts/:id",
-  protect,
-  restrictTo(ROLES.ADMIN),
+  protectAdmin,
+  requirePermission("content:manage"),
   validate({ body: updateBlogPostSchema }),
   updateAdminPost,
 );
-router.delete("/admin/posts/:id", protect, restrictTo(ROLES.ADMIN), deleteAdminPost);
+router.delete("/admin/posts/:id", protectAdmin, requirePermission("content:manage"), deleteAdminPost);
 
 // Public Published Article Lookup by Slug (strictly excludes drafts)
 router.get("/:slug", getPublishedPost);

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+import { adminApi } from "@/api/admin";
 import { authApi } from "@/api/auth";
 import { setUnauthorizedHandler } from "@/api/client";
 import { REQUIRE_AUTH } from "@/constants";
@@ -14,11 +15,13 @@ interface AuthState {
   setUser: (user: User | null) => void;
   fetchMe: () => Promise<void>;
   login: (data: LoginInput) => Promise<void>;
+  adminLogin: (data: LoginInput) => Promise<User>;
   register: (data: RegisterInput) => Promise<void>;
   googleLogin: (credential: string) => Promise<void>;
   updateProfile: (data: UpdateProfileInput) => Promise<void>;
   uploadAvatar: (file: File) => Promise<void>;
   logout: () => Promise<void>;
+  adminLogout: (allDevices?: boolean) => Promise<void>;
 }
 
 let inflightFetchMe: Promise<void> | null = null;
@@ -70,6 +73,12 @@ export const useAuthStore = create<AuthState>()(
     set({ user, status: "authenticated" });
   },
 
+  adminLogin: async (data) => {
+    const session = await adminApi.login(data);
+    set({ user: session.user, status: "authenticated" });
+    return session.user;
+  },
+
   register: async (data) => {
     const user = await authApi.register(data);
     set({ user, status: "authenticated" });
@@ -93,6 +102,18 @@ export const useAuthStore = create<AuthState>()(
   logout: async () => {
     try {
       await authApi.logout();
+    } finally {
+      set({ user: null, status: "guest" });
+    }
+  },
+
+  adminLogout: async (allDevices = false) => {
+    try {
+      if (allDevices) {
+        await adminApi.logoutAll();
+      } else {
+        await adminApi.logout();
+      }
     } finally {
       set({ user: null, status: "guest" });
     }

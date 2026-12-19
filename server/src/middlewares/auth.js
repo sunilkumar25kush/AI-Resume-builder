@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { GUEST_EXPLORER_EMAIL, REQUIRE_AUTH, ROLES } from "../constants/index.js";
+import { ADMIN_ROLES, GUEST_EXPLORER_EMAIL, REQUIRE_AUTH, ROLE_PERMISSIONS, ROLES } from "../constants/index.js";
 import User from "../models/User.js";
 import { ApiError } from "../utils/ApiError.js";
 import { verifyToken } from "../utils/token.js";
@@ -76,7 +76,19 @@ export async function protect(req, res, next) {
         req.user = await resolveGuestUser();
         return next();
       }
-      throw ApiError.unauthorized("Account unavailable");
+      throw ApiError.unauthorized(user && !user.isActive ? "This account has been suspended" : "Account unavailable");
+    }
+
+    const dbTokenVersion = user.tokenVersion ?? 0;
+    if ((payload.tv ?? 0) !== dbTokenVersion) {
+      throw ApiError.unauthorized("Session has expired or been revoked. Please log in again.");
+    }
+
+    // Throttled activity heartbeat (updates at most once every 5 minutes)
+    const now = Date.now();
+    if (!user.lastActiveAt || now - new Date(user.lastActiveAt).getTime() > 5 * 60 * 1000) {
+      user.lastActiveAt = new Date(now);
+      void User.updateOne({ _id: user._id }, { $set: { lastActiveAt: user.lastActiveAt } }).catch(() => {});
     }
 
     req.user = user;
@@ -109,11 +121,75 @@ export async function optionalProtect(req, res, next) {
   }
 }
 
-/** Role-based access control — must run after protect. */
+/** Role-based access control — must run after protect or protectAdmin. */
 export function restrictTo(...roles) {
   return (req, res, next) => {
     if (!req.user || !roles.includes(req.user.role)) {
       return next(ApiError.forbidden("Insufficient permissions"));
+    }
+    next();
+  };
+}
+
+/**
+ * Strict Admin authentication middleware:
+ * - Never falls back to Guest Explorer even if REQUIRE_AUTH=false.
+ * - Verifies JWT signature, live account active status, tokenVersion revocation,
+ *   role parity with DB, and staff admin role membership.
+ */
+export async function protectAdmin(req, res, next) {
+  try {
+    const bearer = req.headers.authorization?.replace(/^Bearer\s+/i, "");
+    const token = req.cookies?.token || bearer;
+
+    if (!token) {
+      throw ApiError.unauthorized("Administrator authentication required");
+    }
+
+    const payload = verifyToken(token);
+
+    if (mongoose.connection.readyState === 2) {
+      await mongoose.connection.asPromise().catch(() => {});
+    }
+
+    const user = await User.findById(payload.sub);
+    if (!user || user.email === GUEST_EXPLORER_EMAIL) {
+      throw ApiError.unauthorized("Administrator session invalid");
+    }
+
+    if (!user.isActive) {
+      const reason = user.suspendedReason ? `: ${user.suspendedReason}` : "";
+      throw ApiError.forbidden(`Account suspended${reason}`);
+    }
+
+    const dbTokenVersion = user.tokenVersion ?? 0;
+    if ((payload.tv ?? 0) !== dbTokenVersion) {
+      throw ApiError.unauthorized("Admin session revoked or expired. Please log in again.");
+    }
+
+    if (payload.role && payload.role !== user.role) {
+      throw ApiError.unauthorized("Role permissions updated. Please log in again.");
+    }
+
+    if (!ADMIN_ROLES.includes(user.role)) {
+      throw ApiError.forbidden("Administrator privileges required");
+    }
+
+    req.user = user;
+    req.adminPermissions = ROLE_PERMISSIONS[user.role] || [];
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
+
+/** Fine-grained permission guard — must run after protectAdmin. */
+export function requirePermission(permission) {
+  return (req, res, next) => {
+    const role = req.user?.role;
+    const perms = (role && ROLE_PERMISSIONS[role]) || [];
+    if (!perms.includes(permission)) {
+      return next(ApiError.forbidden(`Insufficient permissions: requires ${permission}`));
     }
     next();
   };

@@ -11,6 +11,7 @@ import {
   Newspaper,
   Route,
   Settings,
+  ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
 
@@ -57,7 +58,8 @@ export const NAV_GROUPS: NavGroup[] = [
     id: "admin",
     label: "Admin",
     items: [
-      { label: "Blog CMS", href: "/admin/blog", icon: Newspaper, adminOnly: true },
+      { label: "Admin Panel", href: "/admin/dashboard", icon: ShieldCheck, adminOnly: true },
+      { label: "Blog CMS", href: "/admin/content", icon: Newspaper, adminOnly: true },
     ],
   },
 ];

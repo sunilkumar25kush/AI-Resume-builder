@@ -19,7 +19,14 @@ const contactMessageSchema = new mongoose.Schema(
     subject: { type: String, required: true, trim: true, maxlength: 140 },
     message: { type: String, required: true, trim: true, maxlength: 3000 },
     ipHash: { type: String, default: "" },
-    status: { type: String, enum: ["new", "reviewed"], default: "new" },
+    status: {
+      type: String,
+      enum: ["new", "in_progress", "reviewed", "resolved", "archived"],
+      default: "new",
+    },
+    adminNotes: { type: String, default: "", trim: true, maxlength: 2000 },
+    resolvedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    resolvedAt: { type: Date, default: null },
   },
   { timestamps: true },
 );

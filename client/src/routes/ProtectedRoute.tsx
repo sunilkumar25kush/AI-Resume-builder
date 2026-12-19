@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation } from "react-router";
 import { PageLoader } from "@/components/common/PageLoader";
 import { Button } from "@/components/ui/button";
 import { REQUIRE_AUTH } from "@/constants";
+import { hasAdminPermission, isAdminRole, ROLE_LABELS, type AdminPermission } from "@/constants/roles";
 import { useAuthStore } from "@/stores/auth";
 
 /**
@@ -47,28 +48,54 @@ export function GuestOnlyRoute({ children }: { children: ReactNode }) {
 }
 
 /**
- * Strictly restricts access to authenticated administrator accounts (`role === "admin"`).
+ * Strictly restricts access to authenticated staff accounts with optional permission checking.
+ * Note: This UI guard never replaces backend `protectAdmin` / `requirePermission` enforcement.
  */
-export function AdminRoute({ children }: { children: ReactNode }) {
+export function AdminRoute({
+  children,
+  permission,
+}: {
+  children: ReactNode;
+  permission?: AdminPermission;
+}) {
   const status = useAuthStore((state) => state.status);
   const user = useAuthStore((state) => state.user);
   const location = useLocation();
 
-  if (status === "loading" && !user) return <PageLoader />;
+  if (status === "loading" && !user) return <PageLoader fullScreen />;
 
   if (status === "guest" || !user) {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    return <Navigate to="/admin/login" state={{ from: location.pathname }} replace />;
   }
 
-  if (user.role !== "admin") {
+  if (!isAdminRole(user.role)) {
     return (
-      <div className="mx-auto max-w-lg py-16 text-center space-y-4">
+      <div className="mx-auto max-w-lg px-4 py-16 text-center space-y-4">
         <h1 className="text-2xl font-bold tracking-tight">Administrator Access Required</h1>
         <p className="text-sm text-muted-foreground">
-          You need an administrator account to create or manage published blog articles.
+          Your account ({user.email}) is signed in as a standard user and does not have permission to view the Admin Panel.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <Button asChild variant="outline" className="rounded-xl">
+            <Link to="/dashboard">Back to Workspace</Link>
+          </Button>
+          <Button asChild className="rounded-xl">
+            <Link to="/admin/login">Sign In as Admin</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (permission && !hasAdminPermission(user.role, permission)) {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-16 text-center space-y-4">
+        <h1 className="text-2xl font-bold tracking-tight">Insufficient Role Permissions</h1>
+        <p className="text-sm text-muted-foreground">
+          Your current role (<strong>{ROLE_LABELS[user.role]}</strong>) cannot access this section. Contact a Super Admin if you need elevated privileges.
         </p>
         <Button asChild variant="outline" className="rounded-xl">
-          <Link to="/dashboard">Back to Dashboard</Link>
+          <Link to="/admin/dashboard">Back to Admin Overview</Link>
         </Button>
       </div>
     );

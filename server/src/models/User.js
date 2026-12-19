@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 
-import { ROLES } from "../constants/index.js";
+import { PLAN_TIERS, ROLES } from "../constants/index.js";
 
 const userSchema = new mongoose.Schema(
   {
@@ -10,8 +10,17 @@ const userSchema = new mongoose.Schema(
     passwordHash: { type: String, select: false },
     googleId: { type: String, unique: true, sparse: true },
     avatar: { type: String, default: "" },
-    role: { type: String, enum: Object.values(ROLES), default: ROLES.USER },
-    isActive: { type: Boolean, default: true },
+    role: { type: String, enum: Object.values(ROLES), default: ROLES.USER, index: true },
+    isActive: { type: Boolean, default: true, index: true },
+    planTier: { type: String, enum: PLAN_TIERS, default: "free", index: true },
+    tokenVersion: { type: Number, default: 0, min: 0 },
+    lastLoginAt: { type: Date, default: null },
+    lastLogoutAt: { type: Date, default: null },
+    lastActiveAt: { type: Date, default: null, index: true },
+    failedLoginAttempts: { type: Number, default: 0, min: 0, select: false },
+    lockUntil: { type: Date, default: null, select: false },
+    suspendedReason: { type: String, default: "", trim: true, maxlength: 300 },
+    suspendedAt: { type: Date, default: null },
     phone: { type: String, default: "", trim: true, maxlength: 40 },
     location: { type: String, default: "", trim: true, maxlength: 200 },
     targetJobTitle: { type: String, default: "", trim: true, maxlength: 120 },
@@ -38,6 +47,9 @@ const userSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+userSchema.index({ createdAt: -1 });
+userSchema.index({ role: 1, isActive: 1, planTier: 1, createdAt: -1 });
+
 userSchema.methods.comparePassword = function comparePassword(plain) {
   if (!this.passwordHash) return Promise.resolve(false);
   return bcrypt.compare(plain, this.passwordHash);
@@ -50,6 +62,12 @@ userSchema.methods.toSafeJSON = function toSafeJSON() {
     email: this.email,
     avatar: this.avatar,
     role: this.role,
+    isActive: this.isActive !== false,
+    planTier: this.planTier || "free",
+    lastLoginAt: this.lastLoginAt || null,
+    lastActiveAt: this.lastActiveAt || this.lastLoginAt || null,
+    suspendedReason: this.suspendedReason || "",
+    suspendedAt: this.suspendedAt || null,
     phone: this.phone || "",
     location: this.location || "",
     targetJobTitle: this.targetJobTitle || "",

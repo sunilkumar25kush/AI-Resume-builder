@@ -38,6 +38,17 @@ export const authLimiter = rateLimit({
   handler,
 });
 
+/** Dedicated strict limiter — applied to /api/admin/auth/login brute-force attempts. */
+export const adminAuthLimiter = rateLimit({
+  windowMs: RATE_LIMITS.ADMIN_AUTH.windowMs,
+  limit: RATE_LIMITS.ADMIN_AUTH.max,
+  keyGenerator: (req) => resolveClientIpKey(req),
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  validate: { xForwardedForHeader: false },
+  handler,
+});
+
 /** AI route limiter — per-user if authenticated, otherwise per-IP. */
 export const aiLimiter = rateLimit({
   windowMs: RATE_LIMITS.AI.windowMs,

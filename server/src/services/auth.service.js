@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import { OAuth2Client } from "google-auth-library";
 
 import { env } from "../config/env.js";
-import { ROLES } from "../constants/index.js";
+import { ADMIN_LOCKOUT, HTTP_STATUS, ROLES } from "../constants/index.js";
 import User from "../models/User.js";
 import { notificationService } from "./notification.service.js";
 import { ApiError } from "../utils/ApiError.js";
@@ -21,7 +21,14 @@ const RESET_TOKEN_TTL_MS = 60 * 60 * 1000; // 1 hour
 const hashToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
 
 async function issueAuthPayload(user) {
-  const token = signToken({ sub: user._id.toString(), role: user.role });
+  const tokenVersion = user.tokenVersion ?? 0;
+  const now = new Date();
+  await User.updateOne(
+    { _id: user._id },
+    { $set: { lastLoginAt: now, failedLoginAttempts: 0, lockUntil: null } },
+  );
+  user.lastLoginAt = now;
+  const token = signToken({ sub: user._id.toString(), role: user.role, tv: tokenVersion });
   return { user: user.toSafeJSON(), token };
 }
 
@@ -63,16 +70,40 @@ async function register({ name, email, password }) {
 
 async function login({ email, password }) {
   const normalizedEmail = String(email || "").trim().toLowerCase();
-  const user = await User.findOne({ email: normalizedEmail }).select("+passwordHash");
+  const user = await User.findOne({ email: normalizedEmail }).select("+passwordHash +failedLoginAttempts +lockUntil");
   if (!user) throw ApiError.unauthorized("Invalid email or password");
-  if (!user.isActive) throw ApiError.forbidden("This account has been deactivated");
+  if (!user.isActive) {
+    const detail = user.suspendedReason ? `: ${user.suspendedReason}` : "";
+    throw ApiError.forbidden(`This account has been suspended${detail}`);
+  }
+
+  if (user.lockUntil && user.lockUntil > new Date()) {
+    const mins = Math.max(1, Math.ceil((user.lockUntil.getTime() - Date.now()) / 60000));
+    throw new ApiError(
+      HTTP_STATUS.LOCKED,
+      `Too many failed login attempts. Try again in ${mins} minute${mins === 1 ? "" : "s"}.`,
+    );
+  }
 
   if (!user.passwordHash) {
     throw ApiError.badRequest("This account was created using Google Sign-In. Please sign in with Google or reset your password.");
   }
 
   const valid = await user.comparePassword(password);
-  if (!valid) throw ApiError.unauthorized("Invalid email or password");
+  if (!valid) {
+    const nextAttempts = (user.failedLoginAttempts ?? 0) + 1;
+    const shouldLock = nextAttempts >= ADMIN_LOCKOUT.MAX_FAILED_ATTEMPTS;
+    await User.updateOne(
+      { _id: user._id },
+      {
+        $set: {
+          failedLoginAttempts: shouldLock ? 0 : nextAttempts,
+          lockUntil: shouldLock ? new Date(Date.now() + ADMIN_LOCKOUT.LOCK_WINDOW_MS) : null,
+        },
+      },
+    );
+    throw ApiError.unauthorized("Invalid email or password");
+  }
 
   return issueAuthPayload(user);
 }
@@ -113,6 +144,9 @@ async function resetPassword({ token, password }) {
   user.passwordHash = await hashPassword(password);
   user.passwordResetToken = undefined;
   user.passwordResetExpires = undefined;
+  user.failedLoginAttempts = 0;
+  user.lockUntil = undefined;
+  user.tokenVersion = (user.tokenVersion ?? 0) + 1;
   await user.save();
 }
 

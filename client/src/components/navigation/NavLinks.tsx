@@ -3,6 +3,7 @@ import { Link, NavLink } from "react-router";
 
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { isAdminRole } from "@/constants/roles";
 import { cn } from "@/lib/utils";
 import { NAV_GROUPS } from "@/constants/nav";
 import { useAuthStore } from "@/stores/auth";
@@ -25,7 +26,7 @@ export function NavLinks({ collapsed = false, onNavigate }: NavLinksProps) {
   return (
     <div className="flex flex-col gap-5">
       {NAV_GROUPS.map((group) => {
-        const items = group.items.filter((item) => !item.adminOnly || role === "admin");
+        const items = group.items.filter((item) => !item.adminOnly || isAdminRole(role));
         if (items.length === 0) return null;
         return (
           <div key={group.id} className="flex flex-col gap-1">

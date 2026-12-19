@@ -3,12 +3,19 @@ export interface UserCustomLink {
   url: string;
 }
 
+export type AdminRole = "super_admin" | "admin" | "support_admin" | "content_manager";
+export type UserRole = "user" | AdminRole;
+
 export interface User {
   id: string;
   name: string;
   email: string;
   avatar: string;
-  role: "user" | "admin";
+  role: UserRole;
+  isActive?: boolean;
+  lastLoginAt?: string | null;
+  suspendedReason?: string;
+  suspendedAt?: string | null;
   phone?: string;
   location?: string;
   targetJobTitle?: string;
