@@ -81,7 +81,7 @@ export const PORTFOLIO_TEMPLATES = Object.freeze([
 ]);
 
 const designSettingsSchema = z.object({
-  template: z.enum(PORTFOLIO_TEMPLATES).optional().default("spotlight"),
+  template: z.string().trim().toLowerCase().min(1).max(100).regex(SLUG_REGEX, "Invalid template slug").optional().default("spotlight"),
   templateVersion: z.string().trim().max(50).optional().default("1.0.0"),
   theme: z.enum(["light", "dark", "system"]).optional().default("system"),
   primaryColor: z.string().trim().max(50).optional().default("#e3141f"),

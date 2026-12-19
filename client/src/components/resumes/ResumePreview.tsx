@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getTemplateById } from "@/templates";
+import { useTemplatesStore } from "@/stores/templates";
 import { getCustomizationCssVariables, getCustomizationClassNames } from "@/utils/customization";
 import type { ParsedResumeData, ResumeCustomization, ResumeTemplate } from "@/types";
 import "@/styles/resume-canvas.css";
@@ -46,26 +46,59 @@ export function ResumePreview({
   const [autoScale, setAutoScale] = useState(1);
   const [contentHeight, setContentHeight] = useState(1123);
 
-  // Lookup the dedicated template component
-  const tplDef = getTemplateById(template);
+  const fetchTemplates = useTemplatesStore((s) => s.fetchTemplates);
+  const resolveResumeRenderer = useTemplatesStore((s) => s.resolveResumeRenderer);
+  const templateItems = useTemplatesStore((s) => s.items);
+
+  useEffect(() => {
+    void fetchTemplates();
+  }, [fetchTemplates]);
+
+  // Lookup the dedicated template component + designTokens from dynamic registry
+  const tplDef = useMemo(
+    () =>
+      resolveResumeRenderer(
+        template,
+        (data as { resolvedTemplate?: { baseRendererId?: string; designTokens?: Record<string, unknown> } } | undefined)
+          ?.resolvedTemplate,
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [template, resolveResumeRenderer, templateItems, data],
+  );
   const TemplateComponent = tplDef.component;
 
-  // Active theme (custom theme or template default merged with customization)
+  // Active theme (custom theme or template default merged with customization & DB designTokens)
+  const effectiveCustomization = useMemo(
+    () => ({
+      ...(tplDef.designTokens.fontFamily ? { fontFamily: tplDef.designTokens.fontFamily } : {}),
+      ...(tplDef.designTokens.headerLayout
+        ? { headerLayout: tplDef.designTokens.headerLayout as "split" | "center" | "left" }
+        : {}),
+      ...(tplDef.designTokens.showPhoto !== undefined ? { showPhoto: tplDef.designTokens.showPhoto } : {}),
+      ...(customization || {}),
+    }),
+    [customization, tplDef.designTokens],
+  );
+
   const activeTheme = useMemo(
     () => ({
       ...tplDef.defaultTheme,
-      accentColor: customization?.accentColor || theme?.accentColor || tplDef.defaultTheme.accentColor,
-      fontSize: customization?.baseFontSize || customization?.fontSize || theme?.fontSize || tplDef.defaultTheme.fontSize,
+      accentColor: effectiveCustomization?.accentColor || theme?.accentColor || tplDef.defaultTheme.accentColor,
+      fontSize:
+        effectiveCustomization?.baseFontSize ||
+        effectiveCustomization?.fontSize ||
+        theme?.fontSize ||
+        tplDef.defaultTheme.fontSize,
       ...theme,
     }),
-    [tplDef.defaultTheme, theme, customization]
+    [tplDef.defaultTheme, theme, effectiveCustomization],
   );
 
-  const isCustomized = Boolean(customization && Object.keys(customization).length > 0);
+  const isCustomized = Boolean(effectiveCustomization && Object.keys(effectiveCustomization).length > 0);
 
   const customCssVariables = useMemo(
-    () => (isCustomized ? getCustomizationCssVariables(customization, activeTheme.accentColor) : undefined),
-    [isCustomized, customization, activeTheme.accentColor]
+    () => (isCustomized ? getCustomizationCssVariables(effectiveCustomization, activeTheme.accentColor) : undefined),
+    [isCustomized, effectiveCustomization, activeTheme.accentColor],
   );
 
   // Measure container and content to compute pixel-perfect scale

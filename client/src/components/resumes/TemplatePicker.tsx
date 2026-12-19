@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from "react";
-import { Check } from "lucide-react";
-import { TEMPLATES, getTemplateById, sampleResume } from "@/templates";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Check, Crown } from "lucide-react";
+import { sampleResume } from "@/templates";
+import { resolveAvatarUrl } from "@/lib/utils";
+import { useTemplatesStore, type DynamicResumeTemplateEntry } from "@/stores/templates";
 import type { ResumeTemplate } from "@/types";
 
 interface TemplatePickerProps {
@@ -14,14 +16,13 @@ interface TemplatePickerProps {
 }
 
 /**
- * Scaled thumbnail card rendering the REAL template component with REAL sample data.
- * Dynamic ResizeObserver calculates exact transform scale so the A4 794px canvas
- * scales down flawlessly into the card.
+ * Scaled thumbnail card rendering either the uploaded preview image OR the REAL
+ * template component with sample data.
  */
 function ScaledTemplateThumbnail({
   template,
 }: {
-  template: (typeof TEMPLATES)[number];
+  template: DynamicResumeTemplateEntry;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.18);
@@ -41,6 +42,22 @@ function ScaledTemplateThumbnail({
     ro.observe(containerRef.current);
     return () => ro.disconnect();
   }, []);
+
+  if (template.previewImage) {
+    return (
+      <div
+        ref={containerRef}
+        className="w-full aspect-[794/1050] overflow-hidden rounded-md border border-neutral-200/90 bg-white relative shadow-2xs"
+      >
+        <img
+          src={resolveAvatarUrl(template.previewImage)}
+          alt={`${template.name} preview`}
+          className="h-full w-full object-cover object-top"
+          loading="lazy"
+        />
+      </div>
+    );
+  }
 
   const Component = template.component;
 
@@ -65,8 +82,17 @@ function ScaledTemplateThumbnail({
 }
 
 export function TemplatePicker({ value, onChange, theme, onThemeChange }: TemplatePickerProps) {
-  const activeDef = getTemplateById(value);
-  const activeId = activeDef?.id || value;
+  const fetchTemplates = useTemplatesStore((s) => s.fetchTemplates);
+  const getActiveResumeTemplates = useTemplatesStore((s) => s.getActiveResumeTemplates);
+  const items = useTemplatesStore((s) => s.items);
+
+  useEffect(() => {
+    void fetchTemplates();
+  }, [fetchTemplates]);
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const activeTemplates = useMemo(() => getActiveResumeTemplates(), [getActiveResumeTemplates, items]);
+  const activeId = activeTemplates.find((t) => t.slug === value)?.slug || value;
 
   return (
     <div className="space-y-4">
@@ -75,22 +101,18 @@ export function TemplatePicker({ value, onChange, theme, onThemeChange }: Templa
         role="radiogroup"
         aria-label="Resume template"
       >
-        {TEMPLATES.map((template) => {
-          const selected = template.id === activeId;
-          const displayRef = template.reference
-            ? template.reference.includes("(")
-              ? template.reference.match(/\(([^)]+)\)/)?.[1] || template.reference
-              : template.reference
-            : null;
+        {activeTemplates.map((template) => {
+          const selected = template.slug === activeId;
+          const displayRef = template.badge || template.reference || null;
 
           return (
             <button
-              key={template.id}
+              key={template.slug}
               type="button"
               role="radio"
               aria-checked={selected}
               onClick={() => {
-                onChange(template.id as ResumeTemplate);
+                onChange(template.slug as ResumeTemplate);
                 if (onThemeChange && template.defaultTheme) {
                   onThemeChange({
                     accentColor: template.defaultTheme.accentColor,
@@ -104,12 +126,20 @@ export function TemplatePicker({ value, onChange, theme, onThemeChange }: Templa
                   : "border-border hover:border-neutral-400 bg-card"
               }`}
             >
-              {/* Reference Badge (top-left) */}
-              {displayRef && (
-                <span className="absolute top-2 left-2 z-10 text-[9.5px] font-bold px-1.5 py-0.5 rounded-md bg-background/90 backdrop-blur-xs text-foreground/80 shadow-xs border border-border/70 select-none">
-                  {displayRef}
-                </span>
-              )}
+              {/* Reference / Tier Badges */}
+              <div className="absolute top-2 left-2 z-10 flex items-center gap-1 select-none">
+                {displayRef && (
+                  <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-md bg-background/90 backdrop-blur-xs text-foreground/80 shadow-xs border border-border/70">
+                    {displayRef}
+                  </span>
+                )}
+                {template.tier === "premium" && (
+                  <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded-md bg-amber-500/90 text-white shadow-xs">
+                    <Crown className="h-2.5 w-2.5" aria-hidden />
+                    Pro
+                  </span>
+                )}
+              </div>
 
               {/* Selected indicator check badge (top-right) */}
               {selected && (

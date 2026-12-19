@@ -371,7 +371,14 @@ const GOOGLE_FONTS_LINK_TAG = `<link rel="preconnect" href="https://fonts.google
  * Sanitizes portfolio data to exclude private DB metadata or internal IDs.
  */
 export function sanitizePortfolioData(portfolio) {
-  const rawTemplate = (portfolio.design?.template || "spotlight").toLowerCase().trim();
+  const rawTemplate = (
+    portfolio._baseRendererId ||
+    portfolio.resolvedTemplate?.baseRendererId ||
+    portfolio.design?.template ||
+    "spotlight"
+  )
+    .toLowerCase()
+    .trim();
   const template =
     rawTemplate === "spotlight"
       ? "spotlight"

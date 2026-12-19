@@ -29,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePortfoliosStore } from "@/stores/portfolios";
+import { useTemplatesStore } from "@/stores/templates";
 import type { Portfolio, PortfolioDesignSettings } from "@/types";
 
 const CreatePortfolioDialog = lazy(
@@ -148,13 +149,45 @@ export default function PortfoliosPage() {
     setCreateOpen(true);
   };
 
+  const fetchTemplates = useTemplatesStore((s) => s.fetchTemplates);
+  const getActivePortfolioTemplates = useTemplatesStore((s) => s.getActivePortfolioTemplates);
+  const templateStoreItems = useTemplatesStore((s) => s.items);
+
+  useEffect(() => {
+    void fetchTemplates();
+  }, [fetchTemplates]);
+
+  const showcaseList = useMemo(() => {
+    if (templateStoreItems.length === 0) return SHOWCASE_TEMPLATES;
+    const active = getActivePortfolioTemplates();
+    if (active.length === 0) return SHOWCASE_TEMPLATES;
+    return active.map((tpl) => {
+      const built = SHOWCASE_TEMPLATES.find((s) => s.id === tpl.slug || s.id === tpl.baseRendererId);
+      const normalizedCat: "creative" | "technical" | "minimal" =
+        tpl.category === "technical" || tpl.category === "minimal" ? tpl.category : "creative";
+      return {
+        id: tpl.slug as PortfolioDesignSettings["template"],
+        name: tpl.name,
+        tier: (tpl.tier === "premium" ? "Premium" : "Free") as "Premium" | "Pro" | "Free",
+        category: normalizedCat,
+        tags: (built?.tags || [tpl.category || "Portfolio", "Dynamic", "Responsive"]) as [string, string, string],
+        defaultLikes: built?.defaultLikes ?? 12,
+        primaryColor: tpl.designTokens?.primaryColor || built?.primaryColor || "#e3141f",
+        theme: ((tpl.designTokens?.theme === "light" || tpl.designTokens?.theme === "dark"
+          ? tpl.designTokens.theme
+          : built?.theme) || "dark") as "light" | "dark",
+        description: tpl.description || built?.description || "",
+      };
+    });
+  }, [getActivePortfolioTemplates, templateStoreItems]);
+
   const filteredTemplates = useMemo(() => {
-    return SHOWCASE_TEMPLATES.filter((tpl) => {
+    return showcaseList.filter((tpl) => {
       if (categoryFilter === "all") return true;
       if (categoryFilter === "bookmarked") return bookmarkedIds.includes(tpl.id);
       return tpl.category === categoryFilter;
     });
-  }, [categoryFilter, bookmarkedIds]);
+  }, [categoryFilter, bookmarkedIds, showcaseList]);
 
   const handleDelete = async (portfolio: Portfolio) => {
     if (!confirm(`Are you sure you want to delete "${portfolio.title}"?`)) return;
@@ -261,7 +294,7 @@ export default function PortfoliosPage() {
                   Portfolio Templates
                 </h2>
                 <Badge variant="secondary" className="rounded-full text-xs font-medium">
-                  {SHOWCASE_TEMPLATES.length} Templates
+                  {showcaseList.length} Templates
                 </Badge>
               </div>
               <p className="text-xs sm:text-sm text-muted-foreground">

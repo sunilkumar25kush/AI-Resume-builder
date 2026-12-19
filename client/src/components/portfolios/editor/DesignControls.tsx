@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   Check,
+  Crown,
   Laptop,
   Layers,
   Moon,
@@ -15,7 +16,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { TEMPLATE_METADATA, type TemplateCategory } from "@/components/portfolios/templates/registry";
+import { type TemplateCategory } from "@/components/portfolios/templates/registry";
+import { useTemplatesStore } from "@/stores/templates";
 import {
   APPROVED_FONTS,
   COMMON_COLOR_PRESETS,
@@ -43,8 +45,28 @@ export function DesignControls({ design, onChange }: DesignControlsProps) {
   const [selectedCategory, setSelectedCategory] = useState<TemplateCategory>("all");
   const [hexInputError, setHexInputError] = useState<string | null>(null);
 
+  const fetchTemplates = useTemplatesStore((s) => s.fetchTemplates);
+  const getActivePortfolioTemplates = useTemplatesStore((s) => s.getActivePortfolioTemplates);
+  const resolvePortfolioRenderer = useTemplatesStore((s) => s.resolvePortfolioRenderer);
+  const storeItems = useTemplatesStore((s) => s.items);
+
+  useEffect(() => {
+    void fetchTemplates();
+  }, [fetchTemplates]);
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const activePortfolioTemplates = useMemo(() => getActivePortfolioTemplates(), [getActivePortfolioTemplates, storeItems]);
+
   const currentTemplate: PortfolioTemplateId = (design.template as PortfolioTemplateId) || "spotlight";
-  const config = useMemo(() => getTemplateCustomizationConfig(currentTemplate), [currentTemplate]);
+  const resolvedPortfolio = useMemo(
+    () => resolvePortfolioRenderer(currentTemplate),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentTemplate, resolvePortfolioRenderer, storeItems],
+  );
+  const config = useMemo(
+    () => getTemplateCustomizationConfig(resolvedPortfolio.baseRendererId as PortfolioTemplateId),
+    [resolvedPortfolio.baseRendererId],
+  );
 
   const currentTheme = design.theme || "system";
   const currentColor = design.primaryColor || "#2563eb";
@@ -65,21 +87,30 @@ export function DesignControls({ design, onChange }: DesignControlsProps) {
     onChange(sanitized);
   };
 
-  const handleTemplateSwitch = (newTemplateId: PortfolioTemplateId) => {
-    // When switching templates, use defaults for the new template while preserving existing theme preference
-    const defaults = getDefaultDesignSettings(newTemplateId);
+  const handleTemplateSwitch = (newTemplateId: PortfolioTemplateId, baseRendererId?: string, tokens?: { primaryColor?: string; fontFamily?: string; theme?: string }) => {
+    const resolvedId = (baseRendererId || resolvePortfolioRenderer(newTemplateId).baseRendererId) as PortfolioTemplateId;
+    const defaults = getDefaultDesignSettings(resolvedId);
     onChange({
       ...defaults,
-      theme: design.theme || defaults.theme,
+      template: newTemplateId,
+      primaryColor: tokens?.primaryColor || defaults.primaryColor,
+      fontFamily: tokens?.fontFamily || defaults.fontFamily,
+      theme: (design.theme || tokens?.theme || defaults.theme) as PortfolioDesignSettings["theme"],
       sectionOrder: design.sectionOrder || defaults.sectionOrder,
       sectionVisibility: design.sectionVisibility || defaults.sectionVisibility,
     });
   };
 
   const handleResetDefaults = () => {
-    const defaults = getDefaultDesignSettings(currentTemplate);
+    const defaults = getDefaultDesignSettings(resolvedPortfolio.baseRendererId as PortfolioTemplateId);
     onChange({
       ...defaults,
+      template: currentTemplate,
+      ...(resolvedPortfolio.designTokens?.primaryColor ? { primaryColor: resolvedPortfolio.designTokens.primaryColor } : {}),
+      ...(resolvedPortfolio.designTokens?.fontFamily ? { fontFamily: resolvedPortfolio.designTokens.fontFamily } : {}),
+      ...(resolvedPortfolio.designTokens?.theme
+        ? { theme: resolvedPortfolio.designTokens.theme as PortfolioDesignSettings["theme"] }
+        : {}),
       sectionOrder: design.sectionOrder || defaults.sectionOrder,
       sectionVisibility: design.sectionVisibility || defaults.sectionVisibility,
     });
@@ -120,7 +151,7 @@ export function DesignControls({ design, onChange }: DesignControlsProps) {
     });
   };
 
-  const filteredTemplates = TEMPLATE_METADATA.filter((tpl) => {
+  const filteredTemplates = activePortfolioTemplates.filter((tpl) => {
     if (selectedCategory === "all") return true;
     return tpl.category === selectedCategory;
   });
@@ -179,26 +210,40 @@ export function DesignControls({ design, onChange }: DesignControlsProps) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[380px] overflow-y-auto pr-1">
           {filteredTemplates.map((tpl) => {
-            const isSelected = currentTemplate === tpl.id;
+            const isSelected = currentTemplate === tpl.slug;
             return (
               <div
-                key={tpl.id}
-                onClick={() => handleTemplateSwitch(tpl.id)}
+                key={tpl.slug}
+                onClick={() =>
+                  handleTemplateSwitch(
+                    tpl.slug as PortfolioTemplateId,
+                    tpl.baseRendererId,
+                    tpl.designTokens,
+                  )
+                }
                 className={`p-3.5 rounded-xl border-2 text-left cursor-pointer transition-all relative ${
                   isSelected
                     ? "border-blue-600 bg-blue-50/40 dark:bg-blue-950/20 shadow-xs"
                     : "border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 bg-white dark:bg-neutral-900"
                 }`}
               >
-                <div className="flex items-center justify-between mb-1">
-                  <span className="font-semibold text-sm text-neutral-900 dark:text-neutral-100">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className="font-semibold text-sm text-neutral-900 dark:text-neutral-100 truncate">
                     {tpl.name}
                   </span>
-                  {tpl.badge && (
-                    <span className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
-                      {tpl.badge}
-                    </span>
-                  )}
+                  <div className="flex items-center gap-1 shrink-0">
+                    {tpl.tier === "premium" && (
+                      <span className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-amber-500/15 text-amber-700 dark:text-amber-400">
+                        <Crown className="h-2.5 w-2.5" aria-hidden />
+                        Pro
+                      </span>
+                    )}
+                    {tpl.badge && (
+                      <span className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
+                        {tpl.badge}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed mb-2 line-clamp-2">
                   {tpl.description}

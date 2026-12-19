@@ -3,7 +3,8 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { RESUME_MIME, validateMemoryMagicBytes } from "../middlewares/upload.js";
 import * as portfolioService from "../services/portfolio.service.js";
 import * as portfolioExportService from "../services/portfolioExport.service.js";
-import { assertOperationAllowed, recordCompletedOperation } from "../services/billing.service.js";
+import { resolveTemplateConfig } from "../services/template.service.js";
+import { assertOperationAllowed, recordCompletedOperation, recordFailedOperation } from "../services/billing.service.js";
 
 /**
  * Creates a blank or initialized portfolio draft for the authenticated candidate.
@@ -99,24 +100,42 @@ export const generatePortfolioFromUpload = asyncHandler(async (req, res) => {
     req.file.mimetype,
   );
 
-  // 3. Run Gemini extraction pipeline and persist draft
-  const portfolio = await portfolioService.generatePortfolioFromResumeText(
-    req.user.id,
-    resumeText,
-    {
-      preferredTemplate: req.validatedBody?.template || req.body?.template,
-      customTitle: req.validatedBody?.title || req.body?.title,
-    },
-  );
+  const resolvedTplCfg = await resolveTemplateConfig("portfolio", portfolio.design?.template);
+  portfolio._baseRendererId = resolvedTplCfg.baseRendererId;
+  if (!portfolio.design?.primaryColor && resolvedTplCfg.designTokens?.primaryColor) {
+    portfolio.design = { ...portfolio.design, primaryColor: resolvedTplCfg.designTokens.primaryColor };
+  }
+  if (!portfolio.design?.fontFamily && resolvedTplCfg.designTokens?.fontFamily) {
+    portfolio.design = { ...portfolio.design, fontFamily: resolvedTplCfg.designTokens.fontFamily };
+  }
 
-  void recordCompletedOperation({
-    userId: req.user._id,
-    operation: "portfolio_generation",
-    resourceId: portfolio._id,
-    idempotencyKey,
-  }).catch(() => {});
+  try {
+    // 3. Run Gemini extraction pipeline and persist draft
+    const portfolio = await portfolioService.generatePortfolioFromResumeText(
+      req.user.id,
+      resumeText,
+      {
+        preferredTemplate: req.validatedBody?.template || req.body?.template,
+        customTitle: req.validatedBody?.title || req.body?.title,
+      },
+    );
 
-  res.status(201).json({ success: true, data: { portfolio } });
+    void recordCompletedOperation({
+      userId: req.user._id,
+      operation: "portfolio_generation",
+      resourceId: portfolio._id,
+      idempotencyKey,
+    }).catch(() => {});
+
+    res.status(201).json({ success: true, data: { portfolio } });
+  } catch (err) {
+    void recordFailedOperation({
+      userId: req.user._id,
+      operation: "portfolio_generation",
+      reason: err?.message || "Portfolio generation from upload failed",
+    });
+    throw err;
+  }
 });
 
 /** Generate a portfolio draft from an existing saved resume in the user's account */
@@ -124,23 +143,42 @@ export const generatePortfolioFromResume = asyncHandler(async (req, res) => {
   const { resumeId, template, title } = req.validatedBody;
   const idempotencyKey = req.headers["x-idempotency-key"];
   await assertOperationAllowed({ userId: req.user._id, operation: "portfolio_generation", idempotencyKey });
-  const portfolio = await portfolioService.generatePortfolioFromExistingResume(
-    req.user.id,
-    resumeId,
-    {
-      preferredTemplate: template,
-      customTitle: title,
-    },
-  );
+  const resolvedTplCfg = await resolveTemplateConfig("portfolio", portfolio.design?.template);
+  portfolio._baseRendererId = resolvedTplCfg.baseRendererId;
+  if (!portfolio.design?.primaryColor && resolvedTplCfg.designTokens?.primaryColor) {
+    portfolio.design = { ...portfolio.design, primaryColor: resolvedTplCfg.designTokens.primaryColor };
+  }
+  if (!portfolio.design?.fontFamily && resolvedTplCfg.designTokens?.fontFamily) {
+    portfolio.design = { ...portfolio.design, fontFamily: resolvedTplCfg.designTokens.fontFamily };
+  }
 
-  void recordCompletedOperation({
-    userId: req.user._id,
-    operation: "portfolio_generation",
-    resourceId: portfolio._id,
-    idempotencyKey,
-  }).catch(() => {});
+  try {
+    const portfolio = await portfolioService.generatePortfolioFromExistingResume(
+      req.user.id,
+      resumeId,
+      {
+        preferredTemplate: template,
+        customTitle: title,
+      },
+    );
 
-  res.status(201).json({ success: true, data: { portfolio } });
+    void recordCompletedOperation({
+      userId: req.user._id,
+      operation: "portfolio_generation",
+      resourceId: portfolio._id,
+      idempotencyKey,
+    }).catch(() => {});
+
+    res.status(201).json({ success: true, data: { portfolio } });
+  } catch (err) {
+    void recordFailedOperation({
+      userId: req.user._id,
+      operation: "portfolio_generation",
+      resourceId: resumeId,
+      reason: err?.message || "Portfolio generation from resume failed",
+    });
+    throw err;
+  }
 });
 
 /** Export a portfolio as React Source ZIP or Static Website ZIP */
@@ -223,17 +261,36 @@ export const exportPortfolioById = asyncHandler(async (req, res) => {
     }
   }
 
-  if (format === "static") {
-    await portfolioExportService.exportPortfolioAsStaticZip(portfolio, res);
-  } else {
-    await portfolioExportService.exportPortfolioAsSourceZip(portfolio, res);
+  const resolvedTplCfg = await resolveTemplateConfig("portfolio", portfolio.design?.template);
+  portfolio._baseRendererId = resolvedTplCfg.baseRendererId;
+  if (!portfolio.design?.primaryColor && resolvedTplCfg.designTokens?.primaryColor) {
+    portfolio.design = { ...portfolio.design, primaryColor: resolvedTplCfg.designTokens.primaryColor };
+  }
+  if (!portfolio.design?.fontFamily && resolvedTplCfg.designTokens?.fontFamily) {
+    portfolio.design = { ...portfolio.design, fontFamily: resolvedTplCfg.designTokens.fontFamily };
   }
 
-  void recordCompletedOperation({
-    userId: req.user._id,
-    operation: "portfolio_export",
-    resourceId: req.params.id,
-    idempotencyKey,
-  }).catch(() => {});
+  try {
+    if (format === "static") {
+      await portfolioExportService.exportPortfolioAsStaticZip(portfolio, res);
+    } else {
+      await portfolioExportService.exportPortfolioAsSourceZip(portfolio, res);
+    }
+
+    void recordCompletedOperation({
+      userId: req.user._id,
+      operation: "portfolio_export",
+      resourceId: req.params.id,
+      idempotencyKey,
+    }).catch(() => {});
+  } catch (err) {
+    void recordFailedOperation({
+      userId: req.user._id,
+      operation: "portfolio_export",
+      resourceId: req.params.id,
+      reason: err?.message || "Portfolio export failed",
+    });
+    throw err;
+  }
 });
 

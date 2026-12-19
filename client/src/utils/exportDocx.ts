@@ -11,7 +11,7 @@ import {
   convertInchesToTwip,
 } from "docx";
 
-import { getTemplate } from "@/templates/resumeTemplates";
+import { useTemplatesStore } from "@/stores/templates";
 import { resolveExportStyle, exportFileName } from "@/utils/exportStyles";
 import { normalizeExportData, normalizeExportUrl } from "@/utils/normalizeExportData";
 import { downloadBlob } from "@/utils/download";
@@ -58,8 +58,14 @@ export async function buildResumeDocx({
   customization,
   atsMode = false,
 }: BuildDocxOptions): Promise<Blob> {
-  const canonicalId = atsMode ? "classic-ats-executive" : getTemplate(template).id;
-  const style = resolveExportStyle(canonicalId, atsMode ? "#000000" : customization?.accentColor);
+  const resolved = atsMode
+    ? { baseRendererId: "classic-ats-executive", defaultTheme: { accentColor: "#000000" } }
+    : useTemplatesStore.getState().resolveResumeRenderer(template);
+  const canonicalId = atsMode ? "classic-ats-executive" : resolved.baseRendererId;
+  const style = resolveExportStyle(
+    canonicalId,
+    atsMode ? "#000000" : customization?.accentColor || resolved.defaultTheme.accentColor,
+  );
   const accentHex = style.accent.replace(/^#/, "");
   const fontFamily = atsMode
     ? "Arial"

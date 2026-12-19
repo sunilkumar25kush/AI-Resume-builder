@@ -1,7 +1,7 @@
-import { Component, Suspense, type ErrorInfo, type ReactNode } from "react";
+import { Component, Suspense, useEffect, type ErrorInfo, type ReactNode } from "react";
 import { Ring } from "@/components/loading-ui";
 import { ThemeWrapper } from "@/components/portfolios/common/ThemeWrapper";
-import { getPortfolioTemplate } from "@/components/portfolios/templates/registry";
+import { useTemplatesStore } from "@/stores/templates";
 import type { Portfolio } from "@/types/portfolio";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -85,8 +85,30 @@ export function PortfolioRenderer({
   overrideTemplate,
   previewMode,
 }: PortfolioRendererProps) {
+  const fetchTemplates = useTemplatesStore((s) => s.fetchTemplates);
+  const resolvePortfolioRenderer = useTemplatesStore((s) => s.resolvePortfolioRenderer);
+
+  useEffect(() => {
+    void fetchTemplates();
+  }, [fetchTemplates]);
+
   const activeTemplateId = overrideTemplate || portfolio.design?.template;
-  const TemplateComponent = getPortfolioTemplate(activeTemplateId);
+  const serverResolved = (
+    portfolio as Partial<Portfolio> & { resolvedTemplate?: { baseRendererId?: string; designTokens?: Record<string, unknown> } }
+  ).resolvedTemplate;
+  const resolved = resolvePortfolioRenderer(String(activeTemplateId || ""), serverResolved);
+  const TemplateComponent = resolved.Component;
+  const mergedDesign = {
+    ...(resolved.designTokens.theme ? { theme: resolved.designTokens.theme as "light" | "dark" | "system" } : {}),
+    ...(resolved.designTokens.primaryColor ? { primaryColor: resolved.designTokens.primaryColor } : {}),
+    ...(resolved.designTokens.fontFamily ? { fontFamily: resolved.designTokens.fontFamily } : {}),
+    ...portfolio.design,
+    template: resolved.baseRendererId as NonNullable<Portfolio["design"]>["template"],
+  };
+  const mergedPortfolio: Partial<Portfolio> = {
+    ...portfolio,
+    design: mergedDesign as Portfolio["design"],
+  };
 
   const baseOrder =
     sectionOrder ||
@@ -113,7 +135,7 @@ export function PortfolioRenderer({
       : []);
 
   return (
-    <ThemeWrapper design={portfolio.design} className={className}>
+    <ThemeWrapper design={mergedDesign} className={className}>
       <RendererErrorBoundary templateName={String(activeTemplateId)}>
         <Suspense
           fallback={
@@ -123,7 +145,7 @@ export function PortfolioRenderer({
           }
         >
           <TemplateComponent
-            portfolio={portfolio}
+            portfolio={mergedPortfolio}
             showEmpty={showEmpty}
             sectionOrder={resolvedSectionOrder}
             hiddenSections={resolvedHiddenSections}

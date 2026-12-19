@@ -89,18 +89,9 @@ const designSettingsSchema = new mongoose.Schema(
   {
     template: {
       type: String,
-      enum: [
-        "spotlight",
-        "poster",
-        "devport",
-        "creative",
-        "developer",
-        "minimal",
-        "modern",
-        "executive",
-        "editorial",
-        "doodle",
-      ],
+      trim: true,
+      lowercase: true,
+      maxlength: 100,
       default: "spotlight",
     },
     theme: {
@@ -204,6 +195,15 @@ const portfolioSchema = new mongoose.Schema(
       type: publicationSchema,
       default: () => ({}),
     },
+    moderation: {
+      isRemoved: { type: Boolean, default: false, index: true },
+      reason: { type: String, default: "", trim: true, maxlength: 300 },
+      previousStatus: { type: String, enum: ["draft", "published", "archived", ""], default: "" },
+      removedAt: { type: Date, default: null },
+      removedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+      restoredAt: { type: Date, default: null },
+      restoredBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    },
   },
   {
     timestamps: true,
@@ -226,5 +226,7 @@ portfolioSchema.virtual("user").get(function () {
 // Compound indexes for user listing and fast public search
 portfolioSchema.index({ userId: 1, createdAt: -1 });
 portfolioSchema.index({ status: 1, slug: 1 });
+portfolioSchema.index({ "design.template": 1, status: 1, createdAt: -1 });
+portfolioSchema.index({ "moderation.isRemoved": 1, updatedAt: -1 });
 
 export const Portfolio = mongoose.model("Portfolio", portfolioSchema);

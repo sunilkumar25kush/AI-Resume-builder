@@ -21,6 +21,9 @@ const PublicLayoutLazy = lazy(() => loadPublicLayout().then((m) => ({ default: m
 const AuthLayoutLazy = lazy(() =>
   import("@/layouts/AuthLayout").then((m) => ({ default: m.AuthLayout })),
 );
+const AdminLayoutLazy = lazy(() =>
+  import("@/layouts/AdminLayout").then((m) => ({ default: m.AdminLayout })),
+);
 
 const LandingPage = lazy(loadLanding);
 const DashboardPage = lazy(loadDashboard);
@@ -61,6 +64,29 @@ const PrivacyPolicyPage = lazy(() =>
 );
 const TermsPage = lazy(() =>
   import("@/pages/public/LegalPages").then((m) => ({ default: m.TermsPage })),
+);
+const AdminLoginPage = lazy(() => import("@/pages/admin/AdminLoginPage"));
+const AdminDashboardPage = lazy(() => import("@/pages/admin/AdminDashboardPage"));
+const AdminUsersPage = lazy(() => import("@/pages/admin/AdminUsersPage"));
+const AdminUserDetailPage = lazy(() => import("@/pages/admin/AdminUserDetailPage"));
+const AdminAuditLogsPage = lazy(() => import("@/pages/admin/AdminAuditLogsPage"));
+const AdminSupportPage = lazy(() => import("@/pages/admin/AdminSupportPage"));
+const AdminResumesPage = lazy(() => import("@/pages/admin/AdminResumesPage"));
+const AdminResumeDetailPage = lazy(() => import("@/pages/admin/AdminResumeDetailPage"));
+const AdminPortfoliosPage = lazy(() => import("@/pages/admin/AdminPortfoliosPage"));
+const AdminPortfolioDetailPage = lazy(() => import("@/pages/admin/AdminPortfolioDetailPage"));
+const AdminTemplatesPage = lazy(() => import("@/pages/admin/AdminTemplatesPage"));
+const AdminAiUsagePage = lazy(() =>
+  import("@/pages/admin/AdminSectionViews").then((m) => ({ default: m.AdminAiUsagePage })),
+);
+const AdminSubscriptionsPage = lazy(() =>
+  import("@/pages/admin/AdminSectionViews").then((m) => ({ default: m.AdminSubscriptionsPage })),
+);
+const AdminAnalyticsPage = lazy(() =>
+  import("@/pages/admin/AdminSectionViews").then((m) => ({ default: m.AdminAnalyticsPage })),
+);
+const AdminSettingsPage = lazy(() =>
+  import("@/pages/admin/AdminSectionViews").then((m) => ({ default: m.AdminSettingsPage })),
 );
 const AdminBlogPage = lazy(() => import("@/pages/admin/AdminBlogPage"));
 
@@ -122,6 +148,14 @@ function AuthLayout() {
   return (
     <Suspense fallback={<PageLoader />}>
       <AuthLayoutLazy />
+    </Suspense>
+  );
+}
+
+function AdminLayout() {
+  return (
+    <Suspense fallback={<PageLoader fullScreen />}>
+      <AdminLayoutLazy />
     </Suspense>
   );
 }
@@ -260,12 +294,151 @@ export const router = createBrowserRouter([
       { path: "/portfolios/:id/edit", element: <PortfolioEditorPage /> },
       { path: "/github-readme", element: <GithubReadmeLandingPage /> },
       { path: "/github-readme/:id/edit", element: <GithubReadmeEditorPage /> },
-      { path: "/admin", element: <Navigate to="/admin/blog" replace /> },
+    ],
+  },
+
+  // Admin Login & Role-Protected Admin Console Routes
+  {
+    path: "/admin/login",
+    element: (
+      <Suspense fallback={<PageLoader fullScreen />}>
+        <AdminLoginPage />
+      </Suspense>
+    ),
+  },
+  {
+    element: (
+      <AdminRoute>
+        <AdminLayout />
+      </AdminRoute>
+    ),
+    children: [
+      { path: "/admin", element: <Navigate to="/admin/dashboard" replace /> },
+      {
+        path: "/admin/dashboard",
+        element: (
+          <AdminRoute permission="dashboard:read">
+            <AdminDashboardPage />
+          </AdminRoute>
+        ),
+      },
+      {
+        path: "/admin/users",
+        element: (
+          <AdminRoute permission="users:read">
+            <AdminUsersPage />
+          </AdminRoute>
+        ),
+      },
+      {
+        path: "/admin/users/:id",
+        element: (
+          <AdminRoute permission="users:read">
+            <AdminUserDetailPage />
+          </AdminRoute>
+        ),
+      },
+      {
+        path: "/admin/resumes",
+        element: (
+          <AdminRoute permission="resumes:read">
+            <AdminResumesPage />
+          </AdminRoute>
+        ),
+      },
+      {
+        path: "/admin/resumes/:id",
+        element: (
+          <AdminRoute permission="resumes:read">
+            <AdminResumeDetailPage />
+          </AdminRoute>
+        ),
+      },
+      {
+        path: "/admin/portfolios",
+        element: (
+          <AdminRoute permission="portfolios:read">
+            <AdminPortfoliosPage />
+          </AdminRoute>
+        ),
+      },
+      {
+        path: "/admin/portfolios/:id",
+        element: (
+          <AdminRoute permission="portfolios:read">
+            <AdminPortfolioDetailPage />
+          </AdminRoute>
+        ),
+      },
+      {
+        path: "/admin/templates",
+        element: (
+          <AdminRoute permission="templates:read">
+            <AdminTemplatesPage />
+          </AdminRoute>
+        ),
+      },
+      {
+        path: "/admin/ai-usage",
+        element: (
+          <AdminRoute permission="ai_usage:read">
+            <AdminAiUsagePage />
+          </AdminRoute>
+        ),
+      },
+      {
+        path: "/admin/subscriptions",
+        element: (
+          <AdminRoute permission="subscriptions:read">
+            <AdminSubscriptionsPage />
+          </AdminRoute>
+        ),
+      },
+      {
+        path: "/admin/analytics",
+        element: (
+          <AdminRoute permission="analytics:read">
+            <AdminAnalyticsPage />
+          </AdminRoute>
+        ),
+      },
+      {
+        path: "/admin/support",
+        element: (
+          <AdminRoute permission="support:manage">
+            <AdminSupportPage />
+          </AdminRoute>
+        ),
+      },
+      {
+        path: "/admin/content",
+        element: (
+          <AdminRoute permission="content:manage">
+            <AdminBlogPage />
+          </AdminRoute>
+        ),
+      },
       {
         path: "/admin/blog",
         element: (
-          <AdminRoute>
+          <AdminRoute permission="content:manage">
             <AdminBlogPage />
+          </AdminRoute>
+        ),
+      },
+      {
+        path: "/admin/settings",
+        element: (
+          <AdminRoute permission="settings:read">
+            <AdminSettingsPage />
+          </AdminRoute>
+        ),
+      },
+      {
+        path: "/admin/audit-logs",
+        element: (
+          <AdminRoute permission="audit:read">
+            <AdminAuditLogsPage />
           </AdminRoute>
         ),
       },

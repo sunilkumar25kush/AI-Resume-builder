@@ -1,5 +1,6 @@
 import { Router } from "express";
 
+import adminRoutes from "./admin.routes.js";
 import aiRoutes from "./ai.routes.js";
 import atsRoutes from "./ats.routes.js";
 import authRoutes from "./auth.routes.js";
@@ -13,16 +14,19 @@ import optimizationRoutes from "./optimization.routes.js";
 import portfolioRoutes from "./portfolio.routes.js";
 import githubReadmeRoutes from "./githubReadme.routes.js";
 import resumeRoutes from "./resume.routes.js";
+import templateRoutes from "./template.routes.js";
 import userRoutes from "./user.routes.js";
 
 const router = Router();
 
 router.use("/health", healthRoutes);
+router.use("/admin", adminRoutes);
 router.use("/auth", authRoutes);
 router.use("/users", userRoutes);
 router.use("/billing", billingRoutes);
 router.use("/notifications", notificationRoutes);
 router.use("/resumes", resumeRoutes);
+router.use("/templates", templateRoutes);
 router.use("/portfolios", portfolioRoutes);
 router.use("/github-readme", githubReadmeRoutes);
 router.use("/readmes", githubReadmeRoutes); // Alias

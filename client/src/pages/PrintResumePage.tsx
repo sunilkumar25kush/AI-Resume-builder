@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { apiClient } from "@/api/client";
 import { PageSeo } from "@/components/seo/PageSeo";
-import { getTemplateById } from "@/templates";
+import { useTemplatesStore } from "@/stores/templates";
 import { getCustomizationCssVariables, getCustomizationClassNames } from "@/utils/customization";
 import type { Resume } from "@/types";
 import "@/styles/resume-canvas.css";
@@ -89,7 +89,10 @@ export default function PrintResumePage() {
   }
 
   const effectiveTemplate = atsMode ? "classic-ats-executive" : resume.template;
-  const templateDef = getTemplateById(effectiveTemplate);
+  const serverResolved = (
+    resume as Resume & { resolvedTemplate?: { baseRendererId?: string; designTokens?: Record<string, unknown> } }
+  ).resolvedTemplate;
+  const templateDef = useTemplatesStore.getState().resolveResumeRenderer(effectiveTemplate, atsMode ? null : serverResolved);
   const TemplateComponent = templateDef.component;
   const effectiveCustomization = atsMode
     ? {
@@ -98,7 +101,14 @@ export default function PrintResumePage() {
       accentColor: "#000000",
       headerLayout: "center" as const,
     }
-    : resume.customization;
+    : {
+      ...(templateDef.designTokens.fontFamily ? { fontFamily: templateDef.designTokens.fontFamily } : {}),
+      ...(templateDef.designTokens.headerLayout
+        ? { headerLayout: templateDef.designTokens.headerLayout as "split" | "center" | "left" }
+        : {}),
+      ...(templateDef.designTokens.showPhoto !== undefined ? { showPhoto: templateDef.designTokens.showPhoto } : {}),
+      ...(resume.customization ?? {}),
+    };
 
   const mergedTheme = {
     ...templateDef.defaultTheme,

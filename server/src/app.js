@@ -15,9 +15,10 @@ import { errorHandler, notFound } from "./middlewares/errorHandler.js";
 import { getRobotsTxt, getSitemapXml } from "./controllers/blog.controller.js";
 import routes from "./routes/index.js";
 
-// Ensure avatar upload dir exists before serving it
-const UPLOADS_DIR = "uploads/avatars";
-if (!existsSync(UPLOADS_DIR)) mkdirSync(UPLOADS_DIR, { recursive: true });
+// Ensure public upload dirs exist before serving them
+for (const dir of ["uploads/avatars", "uploads/templates"]) {
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+}
 
 const app = express();
 
@@ -126,6 +127,7 @@ app.get("/robots.txt", getRobotsTxt);
 // Avatars are public (profile pictures). Uploaded resumes and JDs contain PII
 // and are strictly parsed server-side without public static HTTP exposure.
 app.use("/uploads/avatars", express.static(join("uploads", "avatars"), { maxAge: "7d" }));
+app.use("/uploads/templates", express.static(join("uploads", "templates"), { maxAge: "7d" }));
 
 
 // Production: serve the built client from this same service (single deploy).

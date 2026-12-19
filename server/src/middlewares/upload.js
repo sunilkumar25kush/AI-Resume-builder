@@ -9,8 +9,9 @@ const AVATAR_DIR = "uploads/avatars";
 const RESUME_DIR = "uploads/resumes";
 const JD_DIR = "uploads/jds";
 const README_ASSET_DIR = "uploads/readme-assets";
+const TEMPLATE_PREVIEW_DIR = "uploads/templates";
 
-for (const dir of [AVATAR_DIR, RESUME_DIR, JD_DIR, README_ASSET_DIR]) {
+for (const dir of [AVATAR_DIR, RESUME_DIR, JD_DIR, README_ASSET_DIR, TEMPLATE_PREVIEW_DIR]) {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 }
 
@@ -66,6 +67,13 @@ export const uploadAvatar = createUpload({
   maxBytes: 2 * 1024 * 1024,
   allowedMime: AVATAR_MIME,
   message: "Only JPEG, PNG or WebP images are allowed",
+});
+
+export const uploadTemplatePreview = createUpload({
+  dir: TEMPLATE_PREVIEW_DIR,
+  maxBytes: 5 * 1024 * 1024,
+  allowedMime: AVATAR_MIME,
+  message: "Only JPEG, PNG or WebP preview images are allowed",
 });
 
 export const uploadResume = createUpload({

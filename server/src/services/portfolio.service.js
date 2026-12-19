@@ -6,7 +6,8 @@ import { Resume } from "../models/Resume.js";
 import { ApiError } from "../utils/ApiError.js";
 import { geminiService } from "./ai/gemini.service.js";
 import { cleanText, normalizeResumeText } from "./resumeParser.js";
-import { createPortfolioSchema, PORTFOLIO_TEMPLATES } from "../validations/portfolio.validation.js";
+import { createPortfolioSchema } from "../validations/portfolio.validation.js";
+import { getDefaultTemplateSlug, resolveTemplateConfig } from "./template.service.js";
 
 /** Convert text into a URL-friendly slug */
 export function slugify(text = "") {
@@ -59,6 +60,16 @@ export async function createPortfolio(userId, input) {
     }
   }
 
+  const requestedTpl = input.design?.template || (await getDefaultTemplateSlug("portfolio"));
+  const resolvedTpl = await resolveTemplateConfig("portfolio", requestedTpl);
+  const designInput = {
+    ...(resolvedTpl.designTokens?.theme ? { theme: resolvedTpl.designTokens.theme } : {}),
+    ...(resolvedTpl.designTokens?.primaryColor ? { primaryColor: resolvedTpl.designTokens.primaryColor } : {}),
+    ...(resolvedTpl.designTokens?.fontFamily ? { fontFamily: resolvedTpl.designTokens.fontFamily } : {}),
+    ...(input.design || {}),
+    template: resolvedTpl.slug,
+  };
+
   try {
     const portfolio = await Portfolio.create({
       userId,
@@ -73,7 +84,7 @@ export async function createPortfolio(userId, input) {
       education: input.education || [],
       projects: input.projects || [],
       certifications: input.certifications || [],
-      design: input.design || {},
+      design: designInput,
       publication: {
         isPublic: false,
         publishedAt: null,
@@ -96,7 +107,7 @@ export async function listPortfolios(userId, { page = 1, limit = 20, status } = 
   const safeLimit = Math.min(100, Math.max(1, Number(limit) || 20));
   const skip = (safePage - 1) * safeLimit;
 
-  const query = { userId };
+  const query = { userId, "moderation.isRemoved": { $ne: true } };
   if (status) query.status = status;
 
   const [portfolios, total] = await Promise.all([
@@ -122,7 +133,11 @@ export async function listPortfolios(userId, { page = 1, limit = 20, status } = 
 
 /** Fetch a single portfolio owned by the user */
 export async function getPortfolioById(userId, portfolioId) {
-  const portfolio = await Portfolio.findOne({ _id: portfolioId, userId })
+  const portfolio = await Portfolio.findOne({
+    _id: portfolioId,
+    userId,
+    "moderation.isRemoved": { $ne: true },
+  })
     .select("-__v")
     .lean();
 
@@ -130,12 +145,17 @@ export async function getPortfolioById(userId, portfolioId) {
     throw ApiError.notFound("Portfolio not found");
   }
 
+  portfolio.resolvedTemplate = await resolveTemplateConfig("portfolio", portfolio.design?.template);
   return portfolio;
 }
 
 /** Update permitted portfolio fields with mass-assignment protection */
 export async function updatePortfolio(userId, portfolioId, updateData) {
-  const existing = await Portfolio.findOne({ _id: portfolioId, userId });
+  const existing = await Portfolio.findOne({
+    _id: portfolioId,
+    userId,
+    "moderation.isRemoved": { $ne: true },
+  });
   if (!existing) {
     throw ApiError.notFound("Portfolio not found");
   }
@@ -202,7 +222,11 @@ export async function updatePortfolio(userId, portfolioId, updateData) {
 
 /** Publish a portfolio (state transition to published & isPublic) */
 export async function publishPortfolio(userId, portfolioId, publicationSettings = {}) {
-  const portfolio = await Portfolio.findOne({ _id: portfolioId, userId });
+  const portfolio = await Portfolio.findOne({
+    _id: portfolioId,
+    userId,
+    "moderation.isRemoved": { $ne: true },
+  });
   if (!portfolio) {
     throw ApiError.notFound("Portfolio not found");
   }
@@ -300,6 +324,7 @@ export async function getPublicPortfolio(rawSlug) {
     slug,
     status: "published",
     "publication.isPublic": true,
+    "moderation.isRemoved": { $ne: true },
   })
     // Explicitly exclude all internal/sensitive fields (PII, source references, user IDs)
     .select(
@@ -317,6 +342,7 @@ export async function getPublicPortfolio(rawSlug) {
   delete portfolio.user;
   delete portfolio.resumeId;
   delete portfolio.__v;
+  portfolio.resolvedTemplate = await resolveTemplateConfig("portfolio", portfolio.design?.template);
 
   return portfolio;
 }
@@ -678,8 +704,9 @@ function sanitizePortfolioPayload(payload = {}) {
 
   // Normalize design
   const validThemes = ["light", "dark", "system"];
+  const rawTpl = String(safe.design?.template || "").trim().toLowerCase();
   safe.design = {
-    template: PORTFOLIO_TEMPLATES.includes(safe.design?.template) ? safe.design.template : "spotlight",
+    template: /^[a-z0-9-]+$/.test(rawTpl) ? rawTpl : "spotlight",
     theme: validThemes.includes(safe.design?.theme) ? safe.design.theme : "system",
     primaryColor: safe.design?.primaryColor || "#e3141f",
     fontFamily: safe.design?.fontFamily || "Inter",

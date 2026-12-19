@@ -1,7 +1,7 @@
 import { createElement, type ReactElement } from "react";
 import type * as PdfRendererModule from "@react-pdf/renderer";
 
-import { getTemplate } from "@/templates/resumeTemplates";
+import { useTemplatesStore } from "@/stores/templates";
 import { resolveExportStyle } from "@/utils/exportStyles";
 import { normalizeExportData, normalizeExportUrl } from "@/utils/normalizeExportData";
 import type { ParsedResumeData, ResumeCustomization, ResumeTemplate } from "@/types";
@@ -40,8 +40,14 @@ export function createResumePdfElement(
   const { Document, Link, Page, StyleSheet, Text, View } = renderer;
   const h = createElement;
 
-  const canonicalId = atsMode ? "classic-ats-executive" : getTemplate(template).id;
-  const style = resolveExportStyle(canonicalId, atsMode ? "#000000" : customization?.accentColor);
+  const resolved = atsMode
+    ? { baseRendererId: "classic-ats-executive", defaultTheme: { accentColor: "#000000", fontSize: "13px" } }
+    : useTemplatesStore.getState().resolveResumeRenderer(template);
+  const canonicalId = atsMode ? "classic-ats-executive" : resolved.baseRendererId;
+  const style = resolveExportStyle(
+    canonicalId,
+    atsMode ? "#000000" : customization?.accentColor || resolved.defaultTheme.accentColor,
+  );
   const bodySize = atsMode ? 10 : parsePt(customization?.baseFontSize || customization?.fontSize, style.bodySize);
   const headingSize = Math.max(bodySize + 1, style.headingSize);
 

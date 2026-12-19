@@ -12,6 +12,7 @@ import { parseResumeDocument } from "./resumeParser.js";
 import { createSnapshot, ensureInitialSnapshot } from "./versions.service.js";
 import { renderResumePdf, verifyPrintToken } from "./pdfExport.service.js";
 import { verifyToken } from "../utils/token.js";
+import { getDefaultTemplateSlug, resolveTemplateConfig } from "./template.service.js";
 
 const UPLOADS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..", "uploads");
 
@@ -40,6 +41,9 @@ export async function createResume({ userId, file }) {
     throw ApiError.badRequest(parseError);
   }
 
+  const defaultTplSlug = await getDefaultTemplateSlug("resume");
+  const resolvedTpl = await resolveTemplateConfig("resume", defaultTplSlug);
+
   const created = await Resume.create({
     user: userId,
     fileName: file.originalname,
@@ -49,6 +53,7 @@ export async function createResume({ userId, file }) {
     parseWarnings: parsedResult.parseWarnings ?? [],
     parseMeta: parsedResult.parseMeta ?? null,
     parsedData: parsedResult.parsedData,
+    template: resolvedTpl.slug,
   });
 
   const safeResume = created.toObject();
@@ -66,14 +71,15 @@ export async function listResumes(userId, { page = 1, limit = 20 } = {}) {
   const safeLimit = Math.min(100, Math.max(1, Number(limit) || 20));
   const skip = (safePage - 1) * safeLimit;
 
+  const activeFilter = { user: userId, "moderation.isRemoved": { $ne: true } };
   const [resumes, total] = await Promise.all([
-    Resume.find({ user: userId })
+    Resume.find(activeFilter)
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(safeLimit)
       .select("-filePath -__v")
       .lean(),
-    Resume.countDocuments({ user: userId }),
+    Resume.countDocuments(activeFilter),
   ]);
 
   return {
@@ -94,6 +100,7 @@ export async function listResumes(userId, { page = 1, limit = 20 } = {}) {
 export async function createBlankResume(userId, template, user) {
   const fullUser = user?.targetJobTitle !== undefined ? user : await User.findById(userId).lean();
   const shouldPopulate = fullUser?.autoPopulateResume !== false;
+  const resolvedTpl = await resolveTemplateConfig("resume", template || (await getDefaultTemplateSlug("resume")));
 
   const parsedData = {
     name: shouldPopulate ? (fullUser?.name ?? "") : "",
@@ -140,7 +147,16 @@ export async function createBlankResume(userId, template, user) {
     fileSize: 0,
     filePath: "",
     parsedData,
-    template: template ?? "classic",
+    template: resolvedTpl.slug,
+    ...(Object.keys(resolvedTpl.designTokens || {}).length > 0
+      ? {
+          customization: {
+            ...(resolvedTpl.designTokens.accentColor ? { accentColor: resolvedTpl.designTokens.accentColor } : {}),
+            ...(resolvedTpl.designTokens.fontFamily ? { fontFamily: resolvedTpl.designTokens.fontFamily } : {}),
+            ...(resolvedTpl.designTokens.fontSize ? { fontSize: resolvedTpl.designTokens.fontSize, baseFontSize: resolvedTpl.designTokens.fontSize } : {}),
+          },
+        }
+      : {}),
   });
   await createSnapshot(userId, createdBlank._id, createdBlank, {
     source: "initial",
@@ -150,13 +166,16 @@ export async function createBlankResume(userId, template, user) {
 }
 
 export async function getResume(userId, resumeId) {
-  const resume = await Resume.findOne({ _id: resumeId, user: userId }).select("-filePath -__v").lean();
+  const resume = await Resume.findOne({ _id: resumeId, user: userId, "moderation.isRemoved": { $ne: true } })
+    .select("-filePath -__v")
+    .lean();
   if (!resume) throw new ApiError(404, "Resume not found");
+  resume.resolvedTemplate = await resolveTemplateConfig("resume", resume.template);
   return resume;
 }
 
 export async function updateResume(userId, resumeId, update) {
-  const beforeUpdate = await Resume.findOne({ _id: resumeId, user: userId }).lean();
+  const beforeUpdate = await Resume.findOne({ _id: resumeId, user: userId, "moderation.isRemoved": { $ne: true } }).lean();
   if (!beforeUpdate) throw new ApiError(404, "Resume not found");
   await ensureInitialSnapshot(userId, resumeId, beforeUpdate);
 
@@ -228,12 +247,15 @@ export async function getPrintData(req) {
     }
   }
 
-  const resume = await Resume.findById(resumeId).select("-filePath -__v").lean();
+  const resume = await Resume.findOne({ _id: resumeId, "moderation.isRemoved": { $ne: true } })
+    .select("-filePath -__v")
+    .lean();
   if (!resume) throw ApiError.notFound("Resume not found");
   if (String(resume.user) !== String(userId)) {
     throw ApiError.forbidden("Access denied");
   }
 
+  resume.resolvedTemplate = await resolveTemplateConfig("resume", resume.template);
   return resume;
 }
 
