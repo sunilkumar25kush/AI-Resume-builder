@@ -14,6 +14,14 @@ export const ADMIN_ROLES = Object.freeze([
   ROLES.CONTENT_MANAGER,
 ]);
 
+/** Only these verified Google email(s) are permitted to sign in via Google OAuth on /admin/login. */
+export const ADMIN_GOOGLE_ALLOWED_EMAILS = Object.freeze(
+  (process.env.ADMIN_GOOGLE_ALLOWED_EMAILS || "sunilkumar25@navgurukul.org")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean),
+);
+
 export const PLAN_TIERS = Object.freeze(["free", "pro", "enterprise"]);
 
 /** Fine-grained backend-enforced permissions mapped by role. */
@@ -33,11 +41,14 @@ export const ROLE_PERMISSIONS = Object.freeze({
     "templates:read",
     "templates:manage",
     "ai_usage:read",
+    "ai_usage:manage",
     "subscriptions:read",
+    "subscriptions:manage",
     "analytics:read",
     "support:manage",
     "content:manage",
     "settings:read",
+    "settings:manage",
     "audit:read",
   ],
   [ROLES.ADMIN]: [
@@ -52,7 +63,9 @@ export const ROLE_PERMISSIONS = Object.freeze({
     "templates:read",
     "templates:manage",
     "ai_usage:read",
+    "ai_usage:manage",
     "subscriptions:read",
+    "subscriptions:manage",
     "analytics:read",
     "support:manage",
     "content:manage",

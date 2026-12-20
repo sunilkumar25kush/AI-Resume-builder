@@ -10,13 +10,16 @@ import mongoose from "mongoose";
 
 import { env } from "./config/env.js";
 import { isDbConnected, getDbError } from "./config/db.js";
+import { ADMIN_ROLES } from "./constants/index.js";
 import { apiLimiter } from "./middlewares/rateLimiter.js";
 import { errorHandler, notFound } from "./middlewares/errorHandler.js";
 import { getRobotsTxt, getSitemapXml } from "./controllers/blog.controller.js";
+import { getEffectiveSystemSettings } from "./services/systemSettings.service.js";
+import { verifyToken } from "./utils/token.js";
 import routes from "./routes/index.js";
 
 // Ensure public upload dirs exist before serving them
-for (const dir of ["uploads/avatars", "uploads/templates"]) {
+for (const dir of ["uploads/avatars", "uploads/templates", "uploads/cms"]) {
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
 }
 
@@ -68,8 +71,8 @@ const corsOptions = {
     // Allow explicitly configured origins
     if (configuredOrigins.includes(origin)) return callback(null, true);
 
-    // Automatically allow any Vercel deployment (*.vercel.app)
-    if (origin.endsWith(".vercel.app") || /^https:\/\/.*\.vercel\.app$/.test(origin)) {
+    // Automatically allow only this project's Vercel production & preview deployments
+    if (/^https:\/\/ai-resume-builder(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(origin)) {
       return callback(null, true);
     }
 
@@ -112,6 +115,48 @@ app.use("/api", async (req, res, next) => {
   });
 });
 
+// Maintenance mode enforcement — keeps health checks, admin console, auth session, and public config online
+app.use("/api", async (req, res, next) => {
+  try {
+    const p = req.path || "";
+    const isExempt =
+      p === "/health" ||
+      p.startsWith("/admin") ||
+      p === "/auth/login" ||
+      p === "/auth/logout" ||
+      p === "/auth/me" ||
+      p === "/content/public" ||
+      p === "/settings/public";
+
+    if (isExempt) return next();
+
+    const settings = await getEffectiveSystemSettings();
+    if (!settings.maintenanceMode) return next();
+
+    // Allow authenticated admin staff to continue operating during maintenance
+    const bearer = req.headers.authorization?.replace(/^Bearer\s+/i, "");
+    const rawToken = req.cookies?.token || bearer;
+    if (rawToken) {
+      try {
+        const decoded = verifyToken(rawToken);
+        if (decoded?.role && ADMIN_ROLES.includes(decoded.role)) {
+          return next();
+        }
+      } catch {
+        // invalid token falls through to maintenance 503
+      }
+    }
+
+    return res.status(503).json({
+      success: false,
+      maintenanceMode: true,
+      message: settings.maintenanceMessage || "System maintenance is currently in progress.",
+    });
+  } catch {
+    return next();
+  }
+});
+
 // Global rate limit + routes
 app.use("/api", apiLimiter, routes);
 
@@ -128,6 +173,7 @@ app.get("/robots.txt", getRobotsTxt);
 // and are strictly parsed server-side without public static HTTP exposure.
 app.use("/uploads/avatars", express.static(join("uploads", "avatars"), { maxAge: "7d" }));
 app.use("/uploads/templates", express.static(join("uploads", "templates"), { maxAge: "7d" }));
+app.use("/uploads/cms", express.static(join("uploads", "cms"), { maxAge: "7d" }));
 
 
 // Production: serve the built client from this same service (single deploy).
