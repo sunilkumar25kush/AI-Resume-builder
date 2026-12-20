@@ -1,9 +1,11 @@
 import crypto from "node:crypto";
 
+import { OAuth2Client } from "google-auth-library";
 import mongoose from "mongoose";
 
 import { env } from "../config/env.js";
 import {
+  ADMIN_GOOGLE_ALLOWED_EMAILS,
   ADMIN_LOCKOUT,
   ADMIN_ROLES,
   BILLING_CONFIGURED,
@@ -238,6 +240,164 @@ export async function adminLogin({ email, password, req }) {
     targetType: "user",
     targetId: user._id,
     summary: `Admin ${user.email} (${user.role}) signed in`,
+  });
+
+  return {
+    user: user.toSafeJSON(),
+    permissions: getPermissionsForRole(user.role),
+    token,
+  };
+}
+
+/**
+ * Authenticates an authorized staff member via Google OAuth on /admin/login.
+ * Strictly restricts Google Admin access to emails in ADMIN_GOOGLE_ALLOWED_EMAILS
+ * (default: sunilkumar25@navgurukul.org) AND active DB staff accounts.
+ */
+export async function adminGoogleLogin({ credential, req }) {
+  if (!env.GOOGLE_CLIENT_ID) {
+    throw ApiError.badRequest("Google Sign-In is not configured on the server");
+  }
+
+  const googleClient = new OAuth2Client(env.GOOGLE_CLIENT_ID);
+  let payload;
+  try {
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: env.GOOGLE_CLIENT_ID,
+    });
+    payload = ticket.getPayload();
+  } catch (err) {
+    await recordAuditLog({
+      req,
+      actorEmail: "unknown",
+      actorRole: "unknown",
+      action: "admin.login.google_failed",
+      status: "failure",
+      targetType: "auth",
+      summary: `Invalid Google credential presented at /admin/login`,
+    });
+    throw ApiError.unauthorized(`Google verification failed: ${err?.message || "Invalid credential"}`);
+  }
+
+  if (!payload || !payload.email || payload.email_verified === false) {
+    throw ApiError.unauthorized("Google account did not provide a verified email address");
+  }
+
+  const normalizedEmail = String(payload.email).trim().toLowerCase();
+
+  // Strict single-Gmail allowlist enforcement
+  if (!ADMIN_GOOGLE_ALLOWED_EMAILS.includes(normalizedEmail)) {
+    await recordAuditLog({
+      req,
+      actorName: payload.name || normalizedEmail,
+      actorEmail: normalizedEmail,
+      actorRole: "unknown",
+      action: "admin.login.google_denied",
+      status: "denied",
+      targetType: "auth",
+      summary: `Blocked unauthorized Google account ${normalizedEmail} from Admin Console login`,
+    });
+    throw ApiError.forbidden(
+      "Google login on the Admin Console is restricted exclusively to authorized administrator Gmail (sunilkumar25@navgurukul.org).",
+    );
+  }
+
+  const user = await User.findOne({ email: normalizedEmail }).select("+lockUntil");
+  if (!user) {
+    await recordAuditLog({
+      req,
+      actorName: payload.name || normalizedEmail,
+      actorEmail: normalizedEmail,
+      actorRole: "unknown",
+      action: "admin.login.google_denied",
+      status: "denied",
+      targetType: "user",
+      summary: `Allowlisted email ${normalizedEmail} has no administrator account in database`,
+    });
+    throw ApiError.forbidden("No active administrator account found for this Gmail address");
+  }
+
+  if (user.lockUntil && user.lockUntil > new Date()) {
+    const mins = Math.max(1, Math.ceil((user.lockUntil.getTime() - Date.now()) / 60000));
+    await recordAuditLog({
+      req,
+      actor: user._id,
+      actorName: user.name,
+      actorEmail: user.email,
+      actorRole: user.role,
+      action: "admin.login.locked",
+      status: "denied",
+      targetType: "user",
+      targetId: user._id,
+      summary: `Blocked locked admin Google sign-in for ${user.email}`,
+    });
+    throw new ApiError(
+      HTTP_STATUS.LOCKED,
+      `Account temporarily locked. Retry in ${mins} minute${mins === 1 ? "" : "s"}.`,
+    );
+  }
+
+  if (!user.isActive) {
+    await recordAuditLog({
+      req,
+      actor: user._id,
+      actorName: user.name,
+      actorEmail: user.email,
+      actorRole: user.role,
+      action: "admin.login.denied",
+      status: "denied",
+      targetType: "user",
+      targetId: user._id,
+      summary: `Suspended account ${user.email} blocked from Admin Google sign-in`,
+    });
+    throw ApiError.forbidden("This administrator account has been suspended");
+  }
+
+  if (!ADMIN_ROLES.includes(user.role)) {
+    await recordAuditLog({
+      req,
+      actor: user._id,
+      actorName: user.name,
+      actorEmail: user.email,
+      actorRole: user.role,
+      action: "admin.login.denied",
+      status: "denied",
+      targetType: "user",
+      targetId: user._id,
+      summary: `Non-admin user ${user.email} blocked from Admin Google sign-in`,
+    });
+    throw ApiError.forbidden("Your account does not have administrator privileges");
+  }
+
+  const now = new Date();
+  const updates = { lastLoginAt: now, failedLoginAttempts: 0, lockUntil: null };
+  if (!user.googleId && payload.sub) updates.googleId = payload.sub;
+  if (!user.avatar && payload.picture) updates.avatar = payload.picture;
+
+  await User.updateOne({ _id: user._id }, { $set: updates });
+  user.lastLoginAt = now;
+  if (updates.googleId) user.googleId = updates.googleId;
+  if (updates.avatar) user.avatar = updates.avatar;
+
+  const token = signToken({
+    sub: user._id.toString(),
+    role: user.role,
+    tv: user.tokenVersion ?? 0,
+    admin: true,
+  });
+
+  await recordAuditLog({
+    req,
+    actor: user._id,
+    actorName: user.name,
+    actorEmail: user.email,
+    actorRole: user.role,
+    action: "admin.login.google_success",
+    status: "success",
+    targetType: "user",
+    targetId: user._id,
+    summary: `Admin ${user.email} (${user.role}) signed in via Google OAuth`,
   });
 
   return {
@@ -558,19 +718,23 @@ export async function getAdminUserDetails(userId) {
   const objectId = user._id;
   const idStr = String(user._id);
 
-  const [resumes, portfolios, readmesCount, optimizations, usageAgg, recentTransactions, auditEvents] =
+  const [resumes, portfolios, readmes, optimizations, usageAgg, recentTransactions, auditEvents] =
     await Promise.all([
       Resume.find({ user: objectId })
         .sort({ updatedAt: -1 })
         .limit(25)
-        .select("fileName template parsedData.name aiChanges updatedAt createdAt")
+        .select("fileName template status parsedData.name aiChanges updatedAt createdAt")
         .lean(),
       Portfolio.find({ userId: objectId })
         .sort({ updatedAt: -1 })
         .limit(25)
         .select("title slug status design.template publication.isPublic updatedAt createdAt")
         .lean(),
-      GithubReadme.countDocuments({ userId: objectId }),
+      GithubReadme.find({ userId: objectId })
+        .sort({ updatedAt: -1 })
+        .limit(25)
+        .select("title template status sourceOption profile.githubUsername updatedAt createdAt")
+        .lean(),
       Optimization.find({ user: objectId })
         .sort({ createdAt: -1 })
         .limit(20)
@@ -650,6 +814,7 @@ export async function getAdminUserDetails(userId) {
       title: r.parsedData?.name?.trim() || r.fileName,
       fileName: r.fileName,
       template: r.template,
+      status: r.status || "parsed",
       aiChangesCount: r.aiChanges?.length ?? 0,
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,
@@ -664,11 +829,21 @@ export async function getAdminUserDetails(userId) {
       createdAt: p.createdAt,
       updatedAt: p.updatedAt,
     })),
+    readmes: readmes.map((rm) => ({
+      id: String(rm._id),
+      title: rm.title || "GitHub Profile README",
+      template: rm.template || "developer-tech-stack",
+      status: rm.status || "draft",
+      sourceOption: rm.sourceOption || "template",
+      githubUsername: rm.profile?.githubUsername || "",
+      createdAt: rm.createdAt,
+      updatedAt: rm.updatedAt,
+    })),
     aiStats: {
       totalOptimizations: optimizations.length,
       averageAtsScore,
       totalUsageTransactions: totalTransactions,
-      readmesCount,
+      readmesCount: readmes.length,
       operationBreakdown: usageAgg.map((row) => ({
         operation: row._id,
         count: row.count,
@@ -1183,7 +1358,7 @@ export async function listAdminResumes({
   };
 }
 
-/** Fetches single resume metadata, owner link, version history, AI tailoring metrics, and export telemetry without leaking private resume contents. */
+/** Fetches single resume metadata, full structured content for live admin preview, version history, and telemetry. */
 export async function getAdminResumeDetails(resumeId) {
   if (!mongoose.isValidObjectId(resumeId)) {
     throw ApiError.badRequest("Invalid resume ID format");
@@ -1194,7 +1369,7 @@ export async function getAdminResumeDetails(resumeId) {
     .populate("moderation.removedBy", "name email")
     .populate("moderation.restoredBy", "name email")
     .select(
-      "fileName fileType fileSize status parseError parseWarnings parseMeta template customization aiChanges moderation user createdAt updatedAt parsedData.name parsedData.sectionOrder parsedData.hiddenSections",
+      "fileName fileType fileSize status parseError parseWarnings parseMeta template customization aiChanges moderation user createdAt updatedAt parsedData",
     )
     .lean();
 
@@ -1286,6 +1461,13 @@ export async function getAdminResumeDetails(resumeId) {
       description: t.description || "",
       createdAt: t.createdAt,
     })),
+    previewDocument: {
+      _id: idStr,
+      fileName: resume.fileName,
+      template: resume.template || "classic-rose-serif",
+      customization: resume.customization || {},
+      parsedData: resume.parsedData || {},
+    },
   };
 }
 
@@ -1522,7 +1704,7 @@ export async function listAdminPortfolios({
   };
 }
 
-/** Fetches single portfolio metadata, owner link, section counts, and generation/export activity without leaking private user text. */
+/** Fetches single portfolio metadata, full visual portfolio payload for admin preview, owner link, and telemetry. */
 export async function getAdminPortfolioDetails(portfolioId) {
   if (!mongoose.isValidObjectId(portfolioId)) {
     throw ApiError.badRequest("Invalid portfolio ID format");
@@ -1533,7 +1715,7 @@ export async function getAdminPortfolioDetails(portfolioId) {
     .populate("moderation.removedBy", "name email")
     .populate("moderation.restoredBy", "name email")
     .select(
-      "title slug status resumeId design publication moderation skills experience education projects certifications createdAt updatedAt userId",
+      "title slug status resumeId profile socialLinks skills experience education projects certifications design publication moderation createdAt updatedAt userId",
     )
     .lean();
 
@@ -1599,6 +1781,126 @@ export async function getAdminPortfolioDetails(portfolioId) {
       description: t.description || "",
       createdAt: t.createdAt,
     })),
+    previewPortfolio: {
+      _id: idStr,
+      userId: portfolio.userId?._id ? String(portfolio.userId._id) : "",
+      resumeId: portfolio.resumeId ? String(portfolio.resumeId) : undefined,
+      title: portfolio.title,
+      slug: portfolio.slug,
+      status: portfolio.status,
+      profile: portfolio.profile || {},
+      socialLinks: portfolio.socialLinks || [],
+      skills: portfolio.skills || [],
+      experience: portfolio.experience || [],
+      education: portfolio.education || [],
+      projects: portfolio.projects || [],
+      certifications: portfolio.certifications || [],
+      design: portfolio.design || {},
+      publication: portfolio.publication || {},
+      createdAt: portfolio.createdAt,
+      updatedAt: portfolio.updatedAt,
+    },
+  };
+}
+
+/** Paginated list of all GitHub Profile READMEs created by users. */
+export async function listAdminReadmes({ search = "", status = "all", template = "all", page = 1, limit = 20 } = {}) {
+  const query = {};
+  if (status && status !== "all") {
+    query.status = status;
+  }
+  if (template && template !== "all") {
+    query.template = template;
+  }
+  if (search.trim()) {
+    const trimmed = search.trim();
+    const regex = new RegExp(escapeRegex(trimmed), "i");
+    const ownerIds = await resolveMatchingOwnerIds(trimmed);
+    const or = [{ title: regex }, { template: regex }, { "profile.githubUsername": regex }];
+    if (ownerIds.length > 0) or.push({ userId: { $in: ownerIds } });
+    if (mongoose.isValidObjectId(trimmed)) or.push({ _id: new mongoose.Types.ObjectId(trimmed) });
+    query.$or = or;
+  }
+
+  const safePage = Math.max(1, Number(page) || 1);
+  const safeLimit = Math.min(100, Math.max(1, Number(limit) || 20));
+  const skip = (safePage - 1) * safeLimit;
+
+  const [items, total, totalAll, publishedCount, draftCount, distinctTemplates] = await Promise.all([
+    GithubReadme.find(query)
+      .sort({ updatedAt: -1 })
+      .skip(skip)
+      .limit(safeLimit)
+      .populate("userId", "name email role isActive planTier")
+      .select("title template status sourceOption profile.githubUsername userId createdAt updatedAt")
+      .lean(),
+    GithubReadme.countDocuments(query),
+    GithubReadme.countDocuments({}),
+    GithubReadme.countDocuments({ status: "published" }),
+    GithubReadme.countDocuments({ status: "draft" }),
+    GithubReadme.distinct("template"),
+  ]);
+
+  return {
+    items: items.map((rm) => ({
+      id: String(rm._id),
+      title: rm.title || "GitHub Profile README",
+      template: rm.template || "developer-tech-stack",
+      status: rm.status || "draft",
+      sourceOption: rm.sourceOption || "template",
+      githubUsername: rm.profile?.githubUsername || "",
+      owner: sanitizeOwner(rm.userId),
+      createdAt: rm.createdAt,
+      updatedAt: rm.updatedAt,
+    })),
+    summary: {
+      totalAll,
+      publishedCount,
+      draftCount,
+      templateOptions: distinctTemplates.filter(Boolean).sort(),
+    },
+    pagination: {
+      page: safePage,
+      limit: safeLimit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / safeLimit)),
+    },
+  };
+}
+
+/** Fetches full GitHub Profile README content, sections, profile, statsConfig, and owner for live admin preview. */
+export async function getAdminReadmeDetails(readmeId) {
+  if (!mongoose.isValidObjectId(readmeId)) {
+    throw ApiError.badRequest("Invalid README ID format");
+  }
+
+  const readme = await GithubReadme.findById(readmeId)
+    .populate("userId", "name email role isActive planTier")
+    .lean();
+
+  if (!readme) {
+    throw ApiError.notFound("GitHub README record not found");
+  }
+
+  return {
+    metadata: {
+      id: String(readme._id),
+      title: readme.title || "GitHub Profile README",
+      template: readme.template || "developer-tech-stack",
+      status: readme.status || "draft",
+      sourceOption: readme.sourceOption || "template",
+      githubUsername: readme.profile?.githubUsername || "",
+      sectionCount: Array.isArray(readme.sections) ? readme.sections.length : 0,
+      contentLength: (readme.content || "").length,
+      createdAt: readme.createdAt,
+      updatedAt: readme.updatedAt,
+    },
+    owner: sanitizeOwner(readme.userId),
+    previewReadme: {
+      ...readme,
+      _id: String(readme._id),
+      userId: readme.userId?._id ? String(readme.userId._id) : "",
+    },
   };
 }
 

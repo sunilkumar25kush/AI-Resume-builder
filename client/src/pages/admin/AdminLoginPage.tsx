@@ -6,11 +6,13 @@ import { AlertTriangle, Loader2, Lock, ShieldCheck } from "lucide-react";
 import { z } from "zod";
 
 import { getApiErrorMessage } from "@/api/client";
+import { GoogleButton } from "@/components/auth/GoogleButton";
 import { PageSeo } from "@/components/seo/PageSeo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { GOOGLE_CLIENT_ID } from "@/constants";
 import { isAdminRole, ROLE_LABELS } from "@/constants/roles";
 import { toast } from "@/lib/toast";
 import { useAuthStore } from "@/stores/auth";
@@ -28,6 +30,7 @@ export default function AdminLoginPage() {
   const user = useAuthStore((state) => state.user);
   const status = useAuthStore((state) => state.status);
   const adminLogin = useAuthStore((state) => state.adminLogin);
+  const adminGoogleLogin = useAuthStore((state) => state.adminGoogleLogin);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -147,6 +150,43 @@ export default function AdminLoginPage() {
                 )}
               </Button>
             </form>
+
+            {GOOGLE_CLIENT_ID ? (
+              <div className="space-y-3 pt-1">
+                <div className="flex items-center gap-3" aria-hidden>
+                  <span className="h-px flex-1 bg-border" />
+                  <span className="text-[11px] uppercase tracking-wider text-muted-foreground">or</span>
+                  <span className="h-px flex-1 bg-border" />
+                </div>
+
+                <GoogleButton
+                  disabled={submitting}
+                  text="signin_with"
+                  onCredential={async (credential) => {
+                    setSubmitting(true);
+                    setErrorMessage(null);
+                    try {
+                      const loggedIn = await adminGoogleLogin(credential);
+                      toast.success(`Signed in with Google as ${ROLE_LABELS[loggedIn.role]}`);
+                      const target = (location.state as { from?: string } | null)?.from || "/admin/dashboard";
+                      navigate(target.startsWith("/admin") && target !== "/admin/login" ? target : "/admin/dashboard", {
+                        replace: true,
+                      });
+                    } catch (error) {
+                      const msg = getApiErrorMessage(error);
+                      setErrorMessage(msg);
+                      toast.error(msg);
+                    } finally {
+                      setSubmitting(false);
+                    }
+                  }}
+                />
+                <p className="text-[11px] text-center text-muted-foreground">
+                  Google Sign-In is restricted exclusively to{" "}
+                  <span className="font-medium text-foreground">sunilkumar25@navgurukul.org</span>
+                </p>
+              </div>
+            ) : null}
 
             <div className="flex items-center justify-between pt-2 border-t text-xs text-muted-foreground">
               <Link to="/" className="hover:text-foreground transition-colors">

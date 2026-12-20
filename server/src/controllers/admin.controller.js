@@ -1,6 +1,11 @@
 import { ROLE_PERMISSIONS } from "../constants/index.js";
+import * as adminAnalyticsService from "../services/adminAnalytics.service.js";
 import * as adminService from "../services/admin.service.js";
+import * as adminSubscriptionService from "../services/adminSubscription.service.js";
+import * as adminSupportService from "../services/adminSupport.service.js";
+import * as aiAdminService from "../services/ai/aiAdmin.service.js";
 import * as auditLogService from "../services/auditLog.service.js";
+import * as systemSettingsService from "../services/systemSettings.service.js";
 import * as templateService from "../services/template.service.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
@@ -16,6 +21,15 @@ export const loginAdmin = asyncHandler(async (req, res) => {
   });
   setAuthCookie(res, token);
   res.json(ApiResponse.ok({ user, permissions }, "Admin authenticated"));
+});
+
+export const loginAdminWithGoogle = asyncHandler(async (req, res) => {
+  const { user, permissions, token } = await adminService.adminGoogleLogin({
+    credential: req.validatedBody.credential,
+    req,
+  });
+  setAuthCookie(res, token);
+  res.json(ApiResponse.ok({ user, permissions }, "Admin authenticated with Google"));
 });
 
 export const logoutAdmin = asyncHandler(async (req, res) => {
@@ -174,6 +188,16 @@ export const moderateRestoreAdminPortfolio = asyncHandler(async (req, res) => {
   res.json(ApiResponse.ok(result, "Portfolio restored cleanly"));
 });
 
+export const fetchAdminReadmes = asyncHandler(async (req, res) => {
+  const data = await adminService.listAdminReadmes(req.validatedQuery || req.query);
+  res.json(ApiResponse.ok(data, "GitHub READMEs retrieved"));
+});
+
+export const fetchAdminReadmeDetails = asyncHandler(async (req, res) => {
+  const details = await adminService.getAdminReadmeDetails(req.params.id);
+  res.json(ApiResponse.ok(details, "GitHub README details retrieved"));
+});
+
 export const fetchAdminTemplates = asyncHandler(async (req, res) => {
   const data = await templateService.listAdminTemplates(req.validatedQuery || req.query);
   res.json(ApiResponse.ok(data, "Templates retrieved"));
@@ -233,49 +257,228 @@ export const removeAdminTemplate = asyncHandler(async (req, res) => {
   res.json(ApiResponse.ok(result, "Template deleted cleanly"));
 });
 
-export const fetchAdminAiUsage = asyncHandler(async (_req, res) => {
-  const data = await adminService.getAdminAiUsageSummary();
-  res.json(ApiResponse.ok(data, "AI usage telemetry retrieved"));
+export const fetchAdminAiUsage = asyncHandler(async (req, res) => {
+  const data = await aiAdminService.getAdminAiMonitoringData(req.validatedQuery || req.query);
+  res.json(ApiResponse.ok(data, "AI usage & Gemini monitoring telemetry retrieved"));
 });
 
-export const fetchAdminSubscriptions = asyncHandler(async (_req, res) => {
-  const data = await adminService.getAdminSubscriptionsSummary();
-  res.json(ApiResponse.ok(data, "Subscription configuration retrieved"));
+export const updateAdminAiConfig = asyncHandler(async (req, res) => {
+  const config = await aiAdminService.updateAdminAiConfig({
+    actor: req.user,
+    data: req.validatedBody,
+    req,
+  });
+  res.json(ApiResponse.ok({ config }, "AI configuration and quotas updated"));
 });
 
-export const fetchAdminAnalytics = asyncHandler(async (_req, res) => {
-  const data = await adminService.getAdminAnalytics();
-  res.json(ApiResponse.ok(data, "Analytics retrieved"));
+export const updateAdminUserAiLimits = asyncHandler(async (req, res) => {
+  const user = await aiAdminService.updateAdminUserAiLimits({
+    actor: req.user,
+    targetUserId: req.params.id,
+    data: req.validatedBody,
+    req,
+  });
+  res.json(ApiResponse.ok({ user }, "User AI usage limits updated"));
+});
+
+export const pingAdminGeminiProvider = asyncHandler(async (_req, res) => {
+  const result = await aiAdminService.runAdminAiHealthPing();
+  res.json(ApiResponse.ok(result, result.ok ? "Gemini provider responded cleanly" : "Gemini health check failed"));
+});
+
+export const fetchAdminSubscriptions = asyncHandler(async (req, res) => {
+  const data = await adminSubscriptionService.getAdminSubscriptionsData(req.validatedQuery || req.query);
+  res.json(ApiResponse.ok(data, "Subscriptions and pricing configuration retrieved"));
+});
+
+export const createAdminSubscriptionPlan = asyncHandler(async (req, res) => {
+  const plan = await adminSubscriptionService.createAdminSubscriptionPlan({
+    actor: req.user,
+    data: req.validatedBody,
+    req,
+  });
+  res.status(201).json(ApiResponse.ok({ plan }, "Subscription plan created"));
+});
+
+export const updateAdminSubscriptionPlan = asyncHandler(async (req, res) => {
+  const plan = await adminSubscriptionService.updateAdminSubscriptionPlan({
+    actor: req.user,
+    planId: req.params.id,
+    data: req.validatedBody,
+    req,
+  });
+  res.json(ApiResponse.ok({ plan }, "Subscription plan updated"));
+});
+
+export const removeAdminSubscriptionPlan = asyncHandler(async (req, res) => {
+  const result = await adminSubscriptionService.deleteAdminSubscriptionPlan({
+    actor: req.user,
+    planId: req.params.id,
+    req,
+  });
+  res.json(ApiResponse.ok(result, "Subscription plan deleted"));
+});
+
+export const upsertAdminUserSubscription = asyncHandler(async (req, res) => {
+  const subscription = await adminSubscriptionService.upsertAdminUserSubscription({
+    actor: req.user,
+    userId: req.params.userId,
+    data: req.validatedBody,
+    req,
+  });
+  res.json(ApiResponse.ok({ subscription }, "Subscriber plan updated"));
+});
+
+export const fetchAdminAnalytics = asyncHandler(async (req, res) => {
+  const data = await adminAnalyticsService.getComprehensiveAnalytics(req.validatedQuery || req.query);
+  res.json(ApiResponse.ok(data, "Comprehensive platform analytics retrieved"));
+});
+
+export const exportAdminAnalyticsReport = asyncHandler(async (req, res) => {
+  const q = req.validatedQuery || req.query;
+  const report = await adminAnalyticsService.generateAnalyticsExport({
+    actor: req.user,
+    preset: q.preset,
+    fromDate: q.fromDate,
+    toDate: q.toDate,
+    section: q.section,
+    format: q.format,
+    req,
+  });
+  res.setHeader("Content-Type", report.contentType);
+  res.setHeader("Content-Disposition", `attachment; filename="${report.filename}"`);
+  res.send(report.body);
 });
 
 export const fetchAdminSupport = asyncHandler(async (req, res) => {
-  const data = await adminService.listSupportMessages(req.validatedQuery || req.query);
-  res.json(ApiResponse.ok(data, "Support inquiries retrieved"));
+  const q = req.validatedQuery || req.query;
+  const data = await adminSupportService.listAdminSupportTickets({
+    actorId: req.user?._id,
+    search: q.search,
+    category: q.category,
+    status: q.status,
+    priority: q.priority,
+    assignedTo: q.assignedTo,
+    page: q.page,
+    limit: q.limit,
+  });
+  res.json(ApiResponse.ok(data, "Support & feedback tickets retrieved"));
+});
+
+export const fetchAdminSupportById = asyncHandler(async (req, res) => {
+  const ticket = await adminSupportService.getAdminSupportTicketById(req.params.id);
+  res.json(ApiResponse.ok({ ticket }, "Support ticket details retrieved"));
 });
 
 export const updateAdminSupport = asyncHandler(async (req, res) => {
-  const ticket = await adminService.updateSupportMessage({
+  const b = req.validatedBody;
+  const ticket = await adminSupportService.updateAdminSupportTicket({
     actor: req.user,
     id: req.params.id,
-    status: req.validatedBody.status,
-    adminNotes: req.validatedBody.adminNotes,
+    status: b.status,
+    priority: b.priority,
+    assignedTo: b.assignedTo,
+    adminNotes: b.adminNotes,
+    resolutionSummary: b.resolutionSummary,
     req,
   });
-  res.json(ApiResponse.ok({ ticket }, "Support inquiry updated"));
+  res.json(ApiResponse.ok({ ticket }, "Support ticket updated"));
+});
+
+export const addAdminSupportNote = asyncHandler(async (req, res) => {
+  const ticket = await adminSupportService.addAdminSupportNote({
+    actor: req.user,
+    id: req.params.id,
+    body: req.validatedBody.body,
+    req,
+  });
+  res.json(ApiResponse.ok({ ticket }, "Internal note added"));
+});
+
+export const replyAdminSupportTicket = asyncHandler(async (req, res) => {
+  const ticket = await adminSupportService.replyAdminSupportTicket({
+    actor: req.user,
+    id: req.params.id,
+    message: req.validatedBody.message,
+    nextStatus: req.validatedBody.nextStatus,
+    req,
+  });
+  res.json(ApiResponse.ok({ ticket }, "Reply recorded on ticket"));
 });
 
 export const fetchAdminSettings = asyncHandler(async (_req, res) => {
-  const settings = adminService.getAdminSettingsSnapshot();
+  const settings = await systemSettingsService.getAdminSystemSettings();
   res.json(ApiResponse.ok({ settings }, "System configuration snapshot retrieved"));
+});
+
+export const updateAdminSettings = asyncHandler(async (req, res) => {
+  const settings = await systemSettingsService.updateAdminSystemSettings({
+    actor: req.user,
+    data: req.validatedBody,
+    req,
+  });
+  res.json(ApiResponse.ok({ settings }, "System settings updated"));
+});
+
+export const uploadAdminSystemAsset = asyncHandler(async (req, res) => {
+  const assetType = req.body?.assetType === "favicon" ? "favicon" : "logo";
+  const result = await systemSettingsService.processSystemAssetUpload({
+    actor: req.user,
+    file: req.file,
+    assetType,
+    req,
+  });
+  res.status(201).json(ApiResponse.created(result, `System ${assetType} uploaded`));
 });
 
 export const fetchAdminAuditLogs = asyncHandler(async (req, res) => {
   const q = req.validatedQuery || req.query;
   const data = await auditLogService.listAuditLogs({
     action: q.action,
-    actorEmail: q.search,
+    status: q.status,
+    targetType: q.targetType,
+    fromDate: q.fromDate,
+    toDate: q.toDate,
+    search: q.search,
     page: q.page,
     limit: q.limit,
   });
   res.json(ApiResponse.ok(data, "Audit logs retrieved"));
+});
+
+export const exportAdminAuditLogs = asyncHandler(async (req, res) => {
+  const q = req.validatedQuery || req.query;
+  const report = await auditLogService.exportAuditLogs({
+    actor: req.user,
+    req,
+    action: q.action,
+    status: q.status,
+    targetType: q.targetType,
+    fromDate: q.fromDate,
+    toDate: q.toDate,
+    search: q.search,
+    format: q.format,
+  });
+  res.setHeader("Content-Type", report.contentType);
+  res.setHeader("Content-Disposition", `attachment; filename="${report.filename}"`);
+  res.send(report.body);
+});
+
+export const rejectAuditLogMutation = asyncHandler(async (req, res) => {
+  await auditLogService.recordAuditLog({
+    req,
+    actor: req.user?._id,
+    actorName: req.user?.name,
+    actorEmail: req.user?.email,
+    actorRole: req.user?.role,
+    action: "admin.audit.tamper_denied",
+    status: "denied",
+    targetType: "audit_log",
+    targetId: req.params?.id || "collection",
+    summary: `Blocked ${req.method} attempt to modify immutable audit logs`,
+  });
+  res.status(403).json({
+    success: false,
+    message: "Security policy: Admin audit logs are append-only and cannot be modified or deleted.",
+  });
 });

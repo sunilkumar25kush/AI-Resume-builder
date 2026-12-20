@@ -16,6 +16,7 @@ interface AuthState {
   fetchMe: () => Promise<void>;
   login: (data: LoginInput) => Promise<void>;
   adminLogin: (data: LoginInput) => Promise<User>;
+  adminGoogleLogin: (credential: string) => Promise<User>;
   register: (data: RegisterInput) => Promise<void>;
   googleLogin: (credential: string) => Promise<void>;
   updateProfile: (data: UpdateProfileInput) => Promise<void>;
@@ -75,6 +76,12 @@ export const useAuthStore = create<AuthState>()(
 
   adminLogin: async (data) => {
     const session = await adminApi.login(data);
+    set({ user: session.user, status: "authenticated" });
+    return session.user;
+  },
+
+  adminGoogleLogin: async (credential) => {
+    const session = await adminApi.googleLogin(credential);
     set({ user: session.user, status: "authenticated" });
     return session.user;
   },
