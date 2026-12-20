@@ -1,6 +1,7 @@
 import { Router } from "express";
 
 import { protect } from "../middlewares/auth.js";
+import { aiLimiter } from "../middlewares/rateLimiter.js";
 import { uploadResume as uploadResumeMulter } from "../middlewares/upload.js";
 import {
   createBlankResume,
@@ -47,8 +48,8 @@ router.post("/templates/blank", validate({ body: createBlankResumeSchema }), cre
 router.post("/blank", validate({ body: createBlankResumeSchema }), createBlankResume); // Alias
 router.post("/scratch", validate({ body: createBlankResumeSchema }), createBlankResume); // Alias
 
-router.post("/from-job-description", validate({ body: generateFromJdSchema }), generateResumeFromJobDescription);
-router.post("/generate-from-jd", validate({ body: generateFromJdSchema }), generateResumeFromJobDescription); // Alias
+router.post("/from-job-description", aiLimiter, validate({ body: generateFromJdSchema }), generateResumeFromJobDescription);
+router.post("/generate-from-jd", aiLimiter, validate({ body: generateFromJdSchema }), generateResumeFromJobDescription); // Alias
 
 // Single document endpoints
 router.get("/:id", getResumeById);
@@ -56,8 +57,8 @@ router.patch("/:id", validate({ body: updateResumeSchema }), updateResumeById);
 router.delete("/:id", deleteResumeById);
 
 // Resume tailoring & optimization
-router.post("/:id/tailored-variants", validate({ body: generateResumeSchema }), generateTailoredResume);
-router.post("/:id/generate", validate({ body: generateResumeSchema }), generateTailoredResume); // Alias
+router.post("/:id/tailored-variants", aiLimiter, validate({ body: generateResumeSchema }), generateTailoredResume);
+router.post("/:id/generate", aiLimiter, validate({ body: generateResumeSchema }), generateTailoredResume); // Alias
 
 // Version history sub-resource
 router.get("/:id/versions", getResumeVersions);

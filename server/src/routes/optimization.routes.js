@@ -1,6 +1,7 @@
 import { Router } from "express";
 
 import { protect } from "../middlewares/auth.js";
+import { aiLimiter } from "../middlewares/rateLimiter.js";
 import { validate } from "../middlewares/validate.js";
 import {
   deleteOptimizationById,
@@ -15,9 +16,10 @@ const router = Router();
 
 router.use(protect);
 
-router.post("/", validate({ body: runOptimizationSchema }), runResumeOptimization);
+router.post("/", aiLimiter, validate({ body: runOptimizationSchema }), runResumeOptimization);
 router.post(
   "/:id/regenerate-suggestion",
+  aiLimiter,
   validate({ body: regenerateSuggestionSchema }),
   regenerateOptimizationSuggestion,
 );

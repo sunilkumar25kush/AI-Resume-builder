@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { ADMIN_ROLES, GUEST_EXPLORER_EMAIL, REQUIRE_AUTH, ROLE_PERMISSIONS, ROLES } from "../constants/index.js";
+import { runWithAiUserContext } from "../services/ai/aiTelemetry.service.js";
 import User from "../models/User.js";
 import { ApiError } from "../utils/ApiError.js";
 import { verifyToken } from "../utils/token.js";
@@ -50,7 +51,7 @@ export async function protect(req, res, next) {
     if (!token) {
       if (!REQUIRE_AUTH) {
         req.user = await resolveGuestUser();
-        return next();
+        return runWithAiUserContext(req.user._id, () => next());
       }
       throw ApiError.unauthorized("Not authenticated");
     }
@@ -61,7 +62,7 @@ export async function protect(req, res, next) {
     } catch (err) {
       if (!REQUIRE_AUTH) {
         req.user = await resolveGuestUser();
-        return next();
+        return runWithAiUserContext(req.user._id, () => next());
       }
       throw err;
     }
@@ -74,7 +75,7 @@ export async function protect(req, res, next) {
     if (!user || !user.isActive) {
       if (!REQUIRE_AUTH) {
         req.user = await resolveGuestUser();
-        return next();
+        return runWithAiUserContext(req.user._id, () => next());
       }
       throw ApiError.unauthorized(user && !user.isActive ? "This account has been suspended" : "Account unavailable");
     }
@@ -92,7 +93,7 @@ export async function protect(req, res, next) {
     }
 
     req.user = user;
-    next();
+    runWithAiUserContext(user._id, () => next());
   } catch (err) {
     next(err);
   }

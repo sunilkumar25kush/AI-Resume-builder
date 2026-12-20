@@ -41,6 +41,12 @@ const userSchema = new mongoose.Schema(
       default: [],
     },
     autoPopulateResume: { type: Boolean, default: true },
+    aiLimits: {
+      dailyLimit: { type: Number, default: null, min: 0 },
+      monthlyLimit: { type: Number, default: null, min: 0 },
+      isAiBlocked: { type: Boolean, default: false },
+      note: { type: String, default: "", trim: true, maxlength: 200 },
+    },
     passwordResetToken: { type: String, select: false, index: { sparse: true } },
     passwordResetExpires: { type: Date, select: false },
   },
