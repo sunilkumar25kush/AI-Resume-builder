@@ -4,6 +4,7 @@ import { LandingHero } from "@/components/landing/LandingHero";
 import { LandingNav } from "@/components/landing/LandingNav";
 import { PageSeo } from "@/components/seo/PageSeo";
 import { LANDING_FAQS } from "@/data/faqs";
+import { usePublicContentStore } from "@/stores/publicContent";
 
 // Below-the-fold sections live in a separate chunk (framer-motion, showcase,
 // FAQ, ...) so they never block the hero's first paint (FCP / LCP).
@@ -12,6 +13,15 @@ const LandingBelowFold = lazy(loadBelowFold);
 const LandingFooter = lazy(() => loadBelowFold().then((m) => ({ default: m.LandingFooter })));
 
 export default function LandingPage() {
+  const cmsContent = usePublicContentStore((s) => s.content);
+  const companyName = cmsContent?.contact?.companyName || "ResumeBuddy";
+  const supportEmail = cmsContent?.contact?.supportEmail || "support@resumebuddy.app";
+  const landingFaqs =
+    cmsContent?.faqs && cmsContent.faqs.length > 0
+      ? cmsContent.faqs.filter((f) => f.showOnLanding)
+      : LANDING_FAQS;
+  const schemaFaqs = landingFaqs.length > 0 ? landingFaqs : LANDING_FAQS;
+
   return (
     <div className="min-h-screen bg-background dark:bg-[#131209] text-foreground antialiased selection:bg-primary/20 selection:text-primary transition-colors">
       <PageSeo
@@ -23,25 +33,25 @@ export default function LandingPage() {
           {
             "@context": "https://schema.org",
             "@type": "Organization",
-            name: "ResumeBuddy",
+            name: companyName,
             url: "https://ai-resume-builder-client-three.vercel.app/",
             logo: "https://ai-resume-builder-client-three.vercel.app/favicon.svg",
             contactPoint: {
               "@type": "ContactPoint",
-              email: "support@resumebuddy.app",
+              email: supportEmail,
               contactType: "customer support",
             },
           },
           {
             "@context": "https://schema.org",
             "@type": "WebSite",
-            name: "ResumeBuddy",
+            name: companyName,
             url: "https://ai-resume-builder-client-three.vercel.app/",
           },
           {
             "@context": "https://schema.org",
             "@type": "SoftwareApplication",
-            name: "ResumeBuddy AI Resume & Portfolio Builder",
+            name: `${companyName} AI Resume & Portfolio Builder`,
             applicationCategory: "BusinessApplication",
             operatingSystem: "Web",
             description:
@@ -50,7 +60,7 @@ export default function LandingPage() {
           {
             "@context": "https://schema.org",
             "@type": "FAQPage",
-            mainEntity: LANDING_FAQS.map((item) => ({
+            mainEntity: schemaFaqs.map((item) => ({
               "@type": "Question",
               name: item.question,
               acceptedAnswer: {

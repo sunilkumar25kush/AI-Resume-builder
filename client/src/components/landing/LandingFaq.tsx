@@ -3,9 +3,16 @@ import { ChevronDown, HelpCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 import { LANDING_FAQS } from "@/data/faqs";
+import { usePublicContentStore } from "@/stores/publicContent";
 
 export function LandingFaq() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const cmsFaqs = usePublicContentStore((s) => s.content?.faqs);
+  const landingFaqs =
+    cmsFaqs && cmsFaqs.length > 0
+      ? cmsFaqs.filter((f) => f.showOnLanding)
+      : LANDING_FAQS;
+  const visibleFaqs = landingFaqs.length > 0 ? landingFaqs : LANDING_FAQS;
 
   const toggle = (index: number) => {
     setOpenIndex((prev) => (prev === index ? null : index));
@@ -30,7 +37,7 @@ export function LandingFaq() {
 
         {/* FAQ Accordion List */}
         <div className="mt-12 w-full flex flex-col gap-3">
-          {LANDING_FAQS.map((faq, idx) => {
+          {visibleFaqs.map((faq, idx) => {
             const isOpen = openIndex === idx;
             return (
               <div

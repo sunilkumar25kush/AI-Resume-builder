@@ -4,31 +4,49 @@ import { ArrowRight, CheckCircle2, Code2, ExternalLink, FileText, Gauge, Globe, 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { REQUIRE_AUTH } from "@/constants";
+import { usePublicContentStore } from "@/stores/publicContent";
 
 export function LandingHero() {
+  const hp = usePublicContentStore((s) => s.content?.homepage);
+
+  const heroBadge = hp?.heroBadge || "Applicant Tracking System and Developer Portfolio Suite";
+  const heroTitle = hp?.heroTitle || "Build an interview-winning resume and live portfolio in minutes";
+  const heroDescription =
+    hp?.heroDescription ||
+    "Optimize your qualifications against target job descriptions with instant keyword analysis, then publish an interactive developer portfolio website with one click.";
+  const primaryCtaText = hp?.primaryCtaText || "Create Resume Free";
+  const rawPrimaryLink = hp?.primaryCtaLink || "/login";
+  const primaryCtaLink =
+    rawPrimaryLink === "/login" && !REQUIRE_AUTH ? "/resumes/new" : rawPrimaryLink;
+  const secondaryCtaText = hp?.secondaryCtaText || "Explore Portfolios";
+  const secondaryCtaLink = hp?.secondaryCtaLink || "/portfolio-templates";
+  const proofSignals =
+    hp?.proofSignals && hp.proofSignals.length > 0
+      ? hp.proofSignals
+      : ["Zero credit card required", "Instant PDF and Word export", "Deterministic ATS validation"];
+
   return (
     <section className="relative pt-32 pb-16 sm:pt-40 sm:pb-24 px-4 sm:px-6 max-w-7xl mx-auto flex flex-col items-center text-center">
       {/* Category Pill */}
-      <div
-        className="hero-rise mb-6 inline-flex items-center gap-2 px-3 py-1 rounded-full border border-border bg-muted/60 text-xs font-medium text-foreground select-none"
-      >
-        <Sparkles className="h-3.5 w-3.5 text-primary" />
-        <span>Applicant Tracking System and Developer Portfolio Suite</span>
-      </div>
+      {heroBadge && (
+        <div className="hero-rise mb-6 inline-flex items-center gap-2 px-3 py-1 rounded-full border border-border bg-muted/60 text-xs font-medium text-foreground select-none">
+          <Sparkles className="h-3.5 w-3.5 text-primary" />
+          <span>{heroBadge}</span>
+        </div>
+      )}
 
       {/* Heading with required B5 text gradient */}
       <h1
         className="hero-rise [animation-delay:80ms] max-w-[680px] mx-auto text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.08] [text-wrap:balance] bg-gradient-to-r from-black to-[#666666] dark:from-white dark:to-[#9B9B9B] bg-clip-text text-transparent"
       >
-        Build an interview-winning resume and live portfolio in minutes
+        {heroTitle}
       </h1>
 
       {/* Subheading capped at 680px */}
       <p
         className="hero-rise [animation-delay:160ms] mt-6 max-w-[680px] mx-auto text-base sm:text-lg text-muted-foreground leading-relaxed [text-wrap:pretty]"
       >
-        Optimize your qualifications against target job descriptions with instant keyword analysis,
-        then publish an interactive developer portfolio website with one click.
+        {heroDescription}
       </p>
 
       {/* Primary CTA & Secondary Action */}
@@ -40,41 +58,37 @@ export function LandingHero() {
           size="lg"
           className="w-full sm:w-auto h-11 px-5 rounded-xl text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90 active:scale-95 transition-all shadow-sm"
         >
-          <Link to={REQUIRE_AUTH ? "/login" : "/resumes/new"} className="flex items-center justify-center gap-2">
-            <span>Create Resume Free</span>
+          <Link to={primaryCtaLink} className="flex items-center justify-center gap-2">
+            <span>{primaryCtaText}</span>
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         </Button>
 
-        <Button
-          asChild
-          variant="outline"
-          size="lg"
-          className="w-full sm:w-auto h-11 px-5 rounded-xl text-sm font-semibold border-border bg-background hover:bg-muted/60 active:scale-95 transition-all"
-        >
-          <Link to="/portfolio-templates" className="flex items-center justify-center gap-2">
-            <span>Explore Portfolios</span>
-          </Link>
-        </Button>
+        {secondaryCtaText && secondaryCtaLink && (
+          <Button
+            asChild
+            variant="outline"
+            size="lg"
+            className="w-full sm:w-auto h-11 px-5 rounded-xl text-sm font-semibold border-border bg-background hover:bg-muted/60 active:scale-95 transition-all"
+          >
+            <Link to={secondaryCtaLink} className="flex items-center justify-center gap-2">
+              <span>{secondaryCtaText}</span>
+            </Link>
+          </Button>
+        )}
       </div>
 
       {/* Proof Signal */}
-      <div
-        className="hero-fade [animation-delay:320ms] mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground font-medium"
-      >
-        <span className="flex items-center gap-1.5">
-          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
-          Zero credit card required
-        </span>
-        <span className="flex items-center gap-1.5">
-          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
-          Instant PDF and Word export
-        </span>
-        <span className="flex items-center gap-1.5">
-          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
-          Deterministic ATS validation
-        </span>
-      </div>
+      {proofSignals.length > 0 && (
+        <div className="hero-fade [animation-delay:320ms] mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground font-medium">
+          {proofSignals.map((sig) => (
+            <span key={sig} className="flex items-center gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+              {sig}
+            </span>
+          ))}
+        </div>
+      )}
 
       {/* Hero Visual Mockup */}
       <div

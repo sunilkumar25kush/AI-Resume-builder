@@ -6,6 +6,7 @@ import {
   Brain,
   CheckCircle2,
   Compass,
+  ExternalLink,
   FileSearch,
   FileText,
   GitPullRequest,
@@ -13,6 +14,7 @@ import {
   HelpCircle,
   Loader2,
   Mail,
+  MapPin,
   MessageSquare,
   Search,
   Send,
@@ -28,6 +30,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { usePublicContentStore } from "@/stores/publicContent";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { REQUIRE_AUTH } from "@/constants";
@@ -203,11 +206,19 @@ const CONTACT_TOPICS = [
   "ATS & Resume Support",
   "Portfolio & Export",
   "Bug Report",
+  "Feature Request",
+  "User Feedback",
   "Data & Account Request",
 ] as const;
 
 export function ContactPage() {
   const user = useAuthStore((state) => state.user);
+  const contactCms = usePublicContentStore((s) => s.content?.contact);
+  const companyName = contactCms?.companyName || "ResumeBuddy";
+  const supportEmail = contactCms?.supportEmail || "support@resumebuddy.app";
+  const companyLocation = contactCms?.location || "Remote / Web Platform";
+  const responseTime = contactCms?.responseTime || "Verified support inbox";
+  const socialLinks = contactCms?.socialLinks || [];
   const openedAtRef = useRef<number>(Date.now());
 
   const [name, setName] = useState<string>(user?.name || "");
@@ -279,7 +290,7 @@ export function ContactPage() {
             Contact &amp; Support
           </Badge>
           <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground">
-            Get in touch with ResumeBuddy
+            Get in touch with {companyName}
           </h1>
           <p className="text-base text-muted-foreground leading-relaxed">
             Have a question about ATS checks, export behavior, portfolio publishing, or account data? Send a message below or email support directly.
@@ -293,16 +304,38 @@ export function ContactPage() {
               <CardHeader>
                 <Mail className="mb-1 h-5 w-5 text-primary" aria-hidden />
                 <CardTitle className="text-base">Direct Email</CardTitle>
-                <CardDescription>Verified support inbox</CardDescription>
+                <CardDescription>{responseTime}</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-2 text-sm text-muted-foreground">
+              <CardContent className="space-y-3 text-sm text-muted-foreground">
                 <p>For bug reports, data export, or account deletion inquiries:</p>
                 <a
-                  href="mailto:support@resumebuddy.app"
+                  href={`mailto:${supportEmail}`}
                   className="inline-block font-semibold text-primary hover:underline"
                 >
-                  support@resumebuddy.app
+                  {supportEmail}
                 </a>
+                {companyLocation && (
+                  <p className="flex items-center gap-1.5 text-xs pt-1">
+                    <MapPin className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                    <span>{companyLocation}</span>
+                  </p>
+                )}
+                {socialLinks.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-2 border-t border-border/60">
+                    {socialLinks.map((s) => (
+                      <a
+                        key={s.id}
+                        href={s.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium text-foreground hover:bg-muted"
+                      >
+                        <span>{s.label || s.platform}</span>
+                        <ExternalLink className="h-3 w-3 text-muted-foreground" aria-hidden />
+                      </a>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
 
@@ -491,10 +524,34 @@ export function ContactPage() {
 export function FaqPublicPage() {
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const cmsFaqs = usePublicContentStore((s) => s.content?.faqs);
+
+  const groupedFaqs = useMemo(() => {
+    if (!cmsFaqs || cmsFaqs.length === 0) {
+      return CATEGORIZED_FAQS;
+    }
+    const groupsMap = new Map<string, { id: string; category: string; description: string; items: { question: string; answer: string }[] }>();
+    for (const item of cmsFaqs) {
+      const catName = item.category?.trim() || "General";
+      const catId = catName.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      if (!groupsMap.has(catId)) {
+        const staticMatch = CATEGORIZED_FAQS.find((g) => g.category.toLowerCase() === catName.toLowerCase());
+        groupsMap.set(catId, {
+          id: catId,
+          category: catName,
+          description: staticMatch?.description || `${catName} questions and guidance.`,
+          items: [],
+        });
+      }
+      groupsMap.get(catId)!.items.push({ question: item.question, answer: item.answer });
+    }
+    return Array.from(groupsMap.values());
+  }, [cmsFaqs]);
 
   const visibleGroups = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return CATEGORIZED_FAQS.filter((g) => activeCategory === "all" || g.id === activeCategory)
+    return groupedFaqs
+      .filter((g) => activeCategory === "all" || g.id === activeCategory)
       .map((group) => ({
         ...group,
         items: q
@@ -506,11 +563,11 @@ export function FaqPublicPage() {
           : group.items,
       }))
       .filter((group) => group.items.length > 0);
-  }, [activeCategory, searchQuery]);
+  }, [groupedFaqs, activeCategory, searchQuery]);
 
   const allFaqSchemaEntities = useMemo(
     () =>
-      CATEGORIZED_FAQS.flatMap((group) =>
+      groupedFaqs.flatMap((group) =>
         group.items.map((item) => ({
           "@type": "Question",
           name: item.question,
@@ -520,7 +577,7 @@ export function FaqPublicPage() {
           },
         })),
       ),
-    [],
+    [groupedFaqs],
   );
 
   return (
@@ -577,9 +634,9 @@ export function FaqPublicPage() {
                 onClick={() => setActiveCategory("all")}
                 className="rounded-full text-xs"
               >
-                All Categories ({CATEGORIZED_FAQS.length})
+                All Categories ({groupedFaqs.length})
               </Button>
-              {CATEGORIZED_FAQS.map((group) => (
+              {groupedFaqs.map((group) => (
                 <Button
                   key={group.id}
                   type="button"

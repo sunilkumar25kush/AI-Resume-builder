@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import {
   AlertTriangle,
@@ -6,8 +6,10 @@ import {
   ArrowUp,
   Download,
   ExternalLink,
+  Eye,
   FileText,
   Globe,
+  ImagePlus,
   Loader2,
   Newspaper,
   Pencil,
@@ -23,6 +25,7 @@ import {
   type BlogSectionItem,
 } from "@/api/blog";
 import { getApiErrorMessage } from "@/api/client";
+import { contentApi } from "@/api/content";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -68,10 +71,12 @@ function slugifyText(input: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-function toDateInputValue(iso?: string | null): string {
-  if (!iso) return new Date().toISOString().slice(0, 10);
+function toDateTimeInputValue(iso?: string | null): string {
+  if (!iso) return "";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? new Date().toISOString().slice(0, 10) : d.toISOString().slice(0, 10);
+  if (Number.isNaN(d.getTime())) return "";
+  const tzOffset = d.getTimezoneOffset() * 60_000;
+  return new Date(d.getTime() - tzOffset).toISOString().slice(0, 16);
 }
 
 function buildEmptyForm(): BlogPostInput {
@@ -106,7 +111,7 @@ function buildEmptyForm(): BlogPostInput {
   };
 }
 
-export default function AdminBlogPage() {
+export default function AdminBlogPage({ embedded = false }: { embedded?: boolean }) {
   const [posts, setPosts] = useState<BlogPostRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -114,6 +119,9 @@ export default function AdminBlogPage() {
   const [search, setSearch] = useState<string>("");
 
   const [editorOpen, setEditorOpen] = useState<boolean>(false);
+  const [previewOpen, setPreviewOpen] = useState<boolean>(false);
+  const [uploadingCover, setUploadingCover] = useState<boolean>(false);
+  const coverInputRef = useRef<HTMLInputElement | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<BlogPostInput>(() => buildEmptyForm());
   const [tagsText, setTagsText] = useState<string>("");
@@ -195,7 +203,7 @@ export default function AdminBlogPage() {
         label: "Explore AI Resume Builder",
         to: "/ai-resume-builder",
       },
-      publishedAt: post.publishedAt ? toDateInputValue(post.publishedAt) : null,
+      publishedAt: post.publishedAt || null,
     });
     setTagsText((post.tags || []).join(", "));
     setAutoSlug(false);
@@ -369,20 +377,29 @@ export default function AdminBlogPage() {
     <div className="mx-auto max-w-6xl space-y-6 pb-10">
       {/* Admin Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Newspaper className="h-5 w-5 text-primary" aria-hidden />
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Blog Content Management
-            </h1>
-            <Badge variant="outline" className="text-[11px]">
-              Admin CMS
-            </Badge>
+        {!embedded ? (
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Newspaper className="h-5 w-5 text-primary" aria-hidden />
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                Blog Content Management
+              </h1>
+              <Badge variant="outline" className="text-[11px]">
+                Admin CMS
+              </Badge>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Create, edit, publish, schedule, or draft editorial blog guides. Drafts and future-scheduled posts stay excluded from public search and sitemap XML.
+            </p>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Create, edit, publish, or draft editorial blog guides. Drafts remain excluded from public search and sitemap XML.
-          </p>
-        </div>
+        ) : (
+          <div>
+            <h2 className="text-base font-semibold">Editorial Blog Articles</h2>
+            <p className="text-xs text-muted-foreground">
+              Upload cover images, schedule future publication dates, preview formatting, and publish SEO-friendly articles.
+            </p>
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" size="sm" onClick={handleDownloadSitemap} className="gap-1.5 rounded-xl">
@@ -467,15 +484,20 @@ export default function AdminBlogPage() {
             </div>
           ) : (
             <div className="divide-y divide-border/70">
-              {filteredPosts.map((post) => (
+              {filteredPosts.map((post) => {
+                const isScheduled =
+                  post.status === "published" &&
+                  Boolean(post.publishedAt) &&
+                  new Date(post.publishedAt!).getTime() > Date.now();
+                return (
                 <div key={post._id || post.slug} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge
-                        variant={post.status === "published" ? "default" : "secondary"}
+                        variant={isScheduled ? "outline" : post.status === "published" ? "default" : "secondary"}
                         className="capitalize text-[11px]"
                       >
-                        {post.status}
+                        {isScheduled ? "Scheduled" : post.status}
                       </Badge>
                       {post.featured && (
                         <Badge variant="outline" className="text-[11px] border-amber-500/40 text-amber-600">
@@ -492,7 +514,7 @@ export default function AdminBlogPage() {
                       {post.publishedAt && (
                         <>
                           <span>·</span>
-                          <span>Pub: {toDateInputValue(post.publishedAt)}</span>
+                          <span>Pub: {new Date(post.publishedAt).toLocaleString()}</span>
                         </>
                       )}
                     </div>
@@ -539,7 +561,8 @@ export default function AdminBlogPage() {
                     </Button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </CardContent>
@@ -634,12 +657,17 @@ export default function AdminBlogPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="cms-pub-date">Publication Date</Label>
+                <Label htmlFor="cms-pub-date">Publish / Schedule Time</Label>
                 <Input
                   id="cms-pub-date"
-                  type="date"
-                  value={toDateInputValue(form.publishedAt)}
-                  onChange={(e) => setForm((prev) => ({ ...prev, publishedAt: e.target.value }))}
+                  type="datetime-local"
+                  value={toDateTimeInputValue(form.publishedAt)}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      publishedAt: e.target.value ? new Date(e.target.value).toISOString() : null,
+                    }))
+                  }
                 />
               </div>
 
@@ -730,7 +758,45 @@ export default function AdminBlogPage() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label htmlFor="cms-image">Featured Image URL</Label>
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="cms-image">Featured Cover Image</Label>
+                    <input
+                      ref={coverInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file) return;
+                        setUploadingCover(true);
+                        try {
+                          const res = await contentApi.uploadBlogCover(file);
+                          setForm((prev) => ({ ...prev, featuredImage: res.url }));
+                          toast.success(`Cover uploaded (${res.storage})`);
+                        } catch (err) {
+                          toast.error(getApiErrorMessage(err));
+                        } finally {
+                          setUploadingCover(false);
+                        }
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={uploadingCover}
+                      onClick={() => coverInputRef.current?.click()}
+                      className="h-7 text-[11px] gap-1"
+                    >
+                      {uploadingCover ? (
+                        <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                      ) : (
+                        <ImagePlus className="h-3 w-3" aria-hidden />
+                      )}
+                      Upload Image
+                    </Button>
+                  </div>
                   <Input
                     id="cms-image"
                     value={form.featuredImage || ""}
@@ -904,12 +970,69 @@ export default function AdminBlogPage() {
           </div>
 
           <DialogFooter className="p-4 border-t shrink-0 gap-2">
+            <Button type="button" variant="outline" onClick={() => setPreviewOpen(true)} disabled={saving} className="gap-1.5 mr-auto">
+              <Eye className="h-4 w-4" aria-hidden />
+              <span>Preview Article</span>
+            </Button>
             <Button type="button" variant="outline" onClick={() => setEditorOpen(false)} disabled={saving}>
               Cancel
             </Button>
             <Button type="button" onClick={handleSave} disabled={saving} className="gap-1.5 font-semibold">
               {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
               <span>{editingId ? "Save Changes" : form.status === "published" ? "Publish Article" : "Save Draft"}</span>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Live Article Preview Dialog */}
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="sm:max-w-3xl max-h-[88dvh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Eye className="h-4 w-4 text-primary" aria-hidden />
+              Article Preview (Before Saving)
+            </DialogTitle>
+            <DialogDescription>
+              URL: <span className="font-mono">/blog/{form.slug || "untitled"}</span> · SEO Title:{" "}
+              {form.seoTitle || form.title || "Untitled"}
+            </DialogDescription>
+          </DialogHeader>
+          <article className="space-y-4 text-sm">
+            <div className="space-y-2">
+              <div className="flex flex-wrap gap-2 text-xs">
+                <Badge variant="secondary">{form.category || "Category"}</Badge>
+                <Badge variant="outline">{form.status}</Badge>
+                <span className="text-muted-foreground">{form.readingTime}</span>
+              </div>
+              <h2 className="text-2xl font-bold tracking-tight">{form.title || "Untitled Article"}</h2>
+              <p className="text-muted-foreground">{form.description}</p>
+            </div>
+            {form.featuredImage && (
+              <img
+                src={form.featuredImage}
+                alt={form.featuredImageAlt || form.title}
+                className="w-full max-h-64 object-cover rounded-xl border"
+              />
+            )}
+            <div className="space-y-4 pt-2 border-t">
+              {form.sections.map((sec) => (
+                <div key={sec.id} className="space-y-1.5">
+                  <h3 className={sec.level === 3 ? "text-base font-semibold" : "text-lg font-semibold"}>
+                    {sec.heading}
+                  </h3>
+                  {sec.paragraphs.map((p, idx) => (
+                    <p key={idx} className="text-muted-foreground leading-relaxed">
+                      {p}
+                    </p>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </article>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setPreviewOpen(false)}>
+              Close Preview
             </Button>
           </DialogFooter>
         </DialogContent>

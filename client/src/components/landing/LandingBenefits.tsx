@@ -1,7 +1,10 @@
 import { motion } from "framer-motion";
-import { CheckCircle2, Download, FileCheck, Layers, Sparkles } from "lucide-react";
+import { CheckCircle2, Download, FileCheck, Layers, Quote, Sparkles } from "lucide-react";
+
+import { usePublicContentStore } from "@/stores/publicContent";
 
 export function LandingBenefits() {
+  const testimonials = usePublicContentStore((s) => s.content?.homepage?.testimonials || []);
   const benefits = [
     {
       icon: FileCheck,
@@ -94,6 +97,49 @@ export function LandingBenefits() {
           );
         })}
       </div>
+
+      {testimonials.length > 0 && (
+        <div className="mt-16 space-y-6">
+          <div className="text-center space-y-1.5">
+            <span className="text-xs font-mono uppercase tracking-widest text-primary font-semibold">
+              Community Feedback
+            </span>
+            <h3 className="text-2xl font-semibold tracking-tight text-foreground">
+              Engineers shipping better applications
+            </h3>
+          </div>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {testimonials.map((t) => (
+              <div
+                key={t.id}
+                className="rounded-2xl border border-border/80 bg-card dark:bg-[#181818] p-6 flex flex-col justify-between gap-4 shadow-2xs"
+              >
+                <div className="space-y-3">
+                  <Quote className="h-4 w-4 text-primary/70" aria-hidden />
+                  <p className="text-sm text-foreground leading-relaxed">{t.quote}</p>
+                </div>
+                <div className="flex items-center gap-3 border-t border-border/60 pt-3">
+                  {t.avatarUrl ? (
+                    <img
+                      src={t.avatarUrl}
+                      alt={t.author}
+                      className="h-9 w-9 rounded-full object-cover border"
+                    />
+                  ) : null}
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-foreground truncate">{t.author}</p>
+                    {(t.role || t.company) && (
+                      <p className="text-[11px] text-muted-foreground truncate">
+                        {[t.role, t.company].filter(Boolean).join(" · ")}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

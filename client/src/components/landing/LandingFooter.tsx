@@ -1,7 +1,16 @@
 import { Link } from "react-router";
-import { ArrowUp, Sparkles } from "lucide-react";
+import { ArrowUp, ExternalLink, Sparkles } from "lucide-react";
+
+import { usePublicContentStore } from "@/stores/publicContent";
 
 export function LandingFooter() {
+  const contact = usePublicContentStore((s) => s.content?.contact);
+  const companyName = contact?.companyName || "ResumeBuddy";
+  const tagline =
+    contact?.tagline ||
+    "Deterministic ATS resume optimization, developer portfolio generator, and GitHub profile README studio built for engineers and technical talent.";
+  const socialLinks = contact?.socialLinks || [];
+
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -19,13 +28,30 @@ export function LandingFooter() {
                 <Sparkles className="h-4 w-4" aria-hidden />
               </div>
               <span className="font-semibold text-base tracking-tight text-foreground">
-                ResumeBuddy
+                {companyName}
               </span>
             </Link>
 
             <p className="text-sm text-muted-foreground leading-relaxed max-w-sm text-pretty">
-              Deterministic ATS resume optimization, developer portfolio generator, and GitHub profile README studio built for engineers and technical talent.
+              {tagline}
             </p>
+
+            {socialLinks.length > 0 && (
+              <div className="flex flex-wrap items-center gap-3 text-xs">
+                {socialLinks.map((s) => (
+                  <a
+                    key={s.id}
+                    href={s.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    <span>{s.label || s.platform}</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden />
+                  </a>
+                ))}
+              </div>
+            )}
 
             <span className="text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5 font-medium pt-1">
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden />
@@ -147,7 +173,7 @@ export function LandingFooter() {
 
         {/* Bottom bar */}
         <div className="mt-12 pt-8 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
-          <p>© {currentYear} ResumeBuddy. All rights reserved.</p>
+          <p>© {currentYear} {companyName}. All rights reserved.</p>
 
           <button
             type="button"
