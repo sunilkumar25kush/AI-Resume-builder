@@ -335,7 +335,14 @@ export async function ensureSeededEditorialPosts() {
 export async function listPublishedPosts({ category, search, featured, page = 1, limit = 12 } = {}) {
   await ensureSeededEditorialPosts();
 
-  const query = { status: "published" };
+  const now = new Date();
+  const publishedScheduleFilter = {
+    status: "published",
+    $or: [{ publishedAt: null }, { publishedAt: { $lte: now } }],
+  };
+  const query = {
+    ...publishedScheduleFilter,
+  };
   if (category && category !== "all") {
     query.category = category;
   }
@@ -346,12 +353,16 @@ export async function listPublishedPosts({ category, search, featured, page = 1,
   }
   if (search?.trim()) {
     const regex = new RegExp(search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-    query.$or = [
-      { title: regex },
-      { description: regex },
-      { category: regex },
-      { tags: regex },
-      { author: regex },
+    query.$and = [
+      {
+        $or: [
+          { title: regex },
+          { description: regex },
+          { category: regex },
+          { tags: regex },
+          { author: regex },
+        ],
+      },
     ];
   }
 
@@ -367,7 +378,7 @@ export async function listPublishedPosts({ category, search, featured, page = 1,
       .select("-__v")
       .lean(),
     BlogPost.countDocuments(query),
-    BlogPost.distinct("category", { status: "published" }),
+    BlogPost.distinct("category", publishedScheduleFilter),
   ]);
 
   return {
@@ -386,7 +397,14 @@ export async function getPublishedPostBySlug(slug) {
   await ensureSeededEditorialPosts();
 
   const cleanSlug = String(slug || "").toLowerCase().trim();
-  const post = await BlogPost.findOne({ slug: cleanSlug, status: "published" }).select("-__v").lean();
+  const now = new Date();
+  const post = await BlogPost.findOne({
+    slug: cleanSlug,
+    status: "published",
+    $or: [{ publishedAt: null }, { publishedAt: { $lte: now } }],
+  })
+    .select("-__v")
+    .lean();
   if (!post) {
     throw ApiError.notFound("Article not found");
   }

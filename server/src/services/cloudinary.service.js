@@ -77,3 +77,23 @@ export async function deleteAvatarFromCloudinary(url) {
     console.warn(`[cloudinary] Failed to remove asset ${publicId}:`, err.message);
   }
 }
+
+/** Upload CMS / blog / SEO image asset to Cloudinary when credentials are configured. */
+export async function uploadCmsAssetToCloudinary(filePath, folder = "cms") {
+  if (!isConfigured) {
+    throw new Error("Cloudinary credentials are not configured on the server.");
+  }
+
+  const safeFolder = String(folder || "cms").replace(/[^a-z0-9_-]/gi, "");
+  const result = await cloudinary.uploader.upload(filePath, {
+    folder: `ai-resume-builder/${safeFolder}`,
+    public_id: `cms_${Date.now()}_${Math.round(Math.random() * 1e6)}`,
+    resource_type: "image",
+    transformation: [{ width: 1600, height: 1200, crop: "limit" }, { quality: "auto", fetch_format: "auto" }],
+  });
+
+  return {
+    url: result.secure_url,
+    publicId: result.public_id,
+  };
+}

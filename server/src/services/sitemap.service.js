@@ -1,6 +1,7 @@
 import { env } from "../config/env.js";
 import { isDbConnected } from "../config/db.js";
 import { BlogPost } from "../models/BlogPost.js";
+import { SiteContent } from "../models/SiteContent.js";
 import { PORTFOLIO_TEMPLATES } from "../validations/portfolio.validation.js";
 import { SEED_BLOG_POSTS, ensureSeededEditorialPosts } from "./blog.service.js";
 
@@ -75,7 +76,11 @@ async function fetchPublishedBlogEntries() {
   if (isDbConnected()) {
     try {
       await ensureSeededEditorialPosts();
-      const rows = await BlogPost.find({ status: "published" })
+      const now = new Date();
+      const rows = await BlogPost.find({
+        status: "published",
+        $or: [{ publishedAt: null }, { publishedAt: { $lte: now } }],
+      })
         .sort({ publishedAt: -1 })
         .select("slug updatedAt publishedAt")
         .lean();
@@ -93,17 +98,36 @@ async function fetchPublishedBlogEntries() {
   }));
 }
 
+async function fetchNoindexSeoPaths() {
+  if (!isDbConnected()) return new Set();
+  try {
+    const doc = await SiteContent.findOne({ key: "global" }).select("published.seo").lean();
+    const list = doc?.published?.seo || [];
+    return new Set(
+      list
+        .filter((entry) => String(entry?.robots || "").includes("noindex") && entry?.path)
+        .map((entry) => (entry.path === "/" ? "/" : `/${String(entry.path).replace(/^\/+|\/+$/g, "")}`)),
+    );
+  } catch {
+    return new Set();
+  }
+}
+
 /**
  * Collects deduplicated canonical public sitemap entries with genuine timestamps.
  */
 export async function getCanonicalSitemapEntries(origin = CANONICAL_PRODUCTION_ORIGIN) {
   const cleanOrigin = (origin || CANONICAL_PRODUCTION_ORIGIN).replace(/\/+$/, "");
-  const publishedPosts = await fetchPublishedBlogEntries();
+  const [publishedPosts, noindexPaths] = await Promise.all([
+    fetchPublishedBlogEntries(),
+    fetchNoindexSeoPaths(),
+  ]);
 
   const deduped = new Map();
 
   const addEntry = (path, { changefreq, priority, lastmod } = {}) => {
     const normalizedPath = path === "/" ? "/" : `/${String(path).replace(/^\/+|\/+$/g, "")}`;
+    if (noindexPaths.has(normalizedPath)) return;
     const loc = `${cleanOrigin}${normalizedPath}`;
     if (!deduped.has(loc)) {
       deduped.set(loc, { loc, changefreq, priority, lastmod: lastmod || null });

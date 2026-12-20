@@ -8,8 +8,10 @@ import {
   getPublishedPosts,
   getSitemapXml,
   updateAdminPost,
+  uploadBlogCover,
 } from "../controllers/blog.controller.js";
 import { protectAdmin, requirePermission } from "../middlewares/auth.js";
+import { uploadCmsImage } from "../middlewares/upload.js";
 import { validate } from "../middlewares/validate.js";
 import {
   createBlogPostSchema,
@@ -25,6 +27,13 @@ router.get("/sitemap.xml", getSitemapXml);
 
 // Protected Admin Blog Management Endpoints (must appear before /:slug)
 router.get("/admin/posts", protectAdmin, requirePermission("content:manage"), getAdminPosts);
+router.post(
+  "/admin/upload-cover",
+  protectAdmin,
+  requirePermission("content:manage"),
+  uploadCmsImage.single("image"),
+  uploadBlogCover,
+);
 router.post(
   "/admin/posts",
   protectAdmin,

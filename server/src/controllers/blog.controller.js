@@ -1,6 +1,7 @@
 import { HTTP_STATUS } from "../constants/index.js";
 import * as auditLogService from "../services/auditLog.service.js";
 import * as blogService from "../services/blog.service.js";
+import * as cmsService from "../services/cms.service.js";
 import * as sitemapService from "../services/sitemap.service.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
@@ -13,6 +14,14 @@ export const getPublishedPosts = asyncHandler(async (req, res) => {
 export const getPublishedPost = asyncHandler(async (req, res) => {
   const post = await blogService.getPublishedPostBySlug(req.params.slug);
   res.status(HTTP_STATUS.OK).json(ApiResponse.ok(post, "Article retrieved"));
+});
+
+export const uploadBlogCover = asyncHandler(async (req, res) => {
+  const result = await cmsService.processCmsImageUpload({
+    file: req.file,
+    folder: "blog-covers",
+  });
+  res.status(HTTP_STATUS.CREATED).json(ApiResponse.created(result, "Cover image uploaded"));
 });
 
 export const getAdminPosts = asyncHandler(async (_req, res) => {

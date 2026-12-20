@@ -65,7 +65,30 @@ export const createBlogPostSchema = z.object({
   publishedAt: z.string().trim().nullable().optional(),
 });
 
-export const updateBlogPostSchema = createBlogPostSchema.partial();
+export const updateBlogPostSchema = z.object({
+  slug: createBlogPostSchema.shape.slug.optional(),
+  title: createBlogPostSchema.shape.title.optional(),
+  description: createBlogPostSchema.shape.description.optional(),
+  seoTitle: z.string().trim().max(180).optional(),
+  metaDescription: z.string().trim().max(320).optional(),
+  featuredImage: safeImageUrl.optional(),
+  featuredImageAlt: z.string().trim().max(200).optional(),
+  category: createBlogPostSchema.shape.category.optional(),
+  tags: z.array(z.string().trim().min(1).max(40)).max(12).optional(),
+  author: z.string().trim().min(2).max(100).optional(),
+  authorRole: z.string().trim().max(120).optional(),
+  status: z.enum(["draft", "published"]).optional(),
+  featured: z.boolean().optional(),
+  readingTime: z.string().trim().max(40).optional(),
+  sections: z.array(sectionSchema).min(1, "Include at least one article section").max(30).optional(),
+  relatedCta: z
+    .object({
+      label: z.string().trim().min(3).max(120),
+      to: safeInternalOrHttpPath,
+    })
+    .optional(),
+  publishedAt: z.string().trim().nullable().optional(),
+});
 
 export const listBlogQuerySchema = z.object({
   category: z.string().trim().max(80).optional(),
