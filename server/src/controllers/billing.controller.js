@@ -6,6 +6,7 @@ import {
   listTransactions,
   recordCompletedOperation,
 } from "../services/billing.service.js";
+import { assertExportAllowed } from "../services/subscription.service.js";
 import { BILLING_OPERATIONS } from "../models/UsageTransaction.js";
 import { ApiError } from "../utils/ApiError.js";
 
@@ -58,6 +59,7 @@ export const recordClientExportEvent = asyncHandler(async (req, res) => {
     operation,
     idempotencyKey: idempotencyKey || req.headers["x-idempotency-key"],
   });
+  await assertExportAllowed(req.user._id, operation === "docx_export" ? "docx" : "pdf");
   if (gate.alreadyProcessed) {
     return res.json({ success: true, data: { transaction: gate.existingTransaction, deduplicated: true } });
   }

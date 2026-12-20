@@ -5,6 +5,11 @@ import * as portfolioService from "../services/portfolio.service.js";
 import * as portfolioExportService from "../services/portfolioExport.service.js";
 import { resolveTemplateConfig } from "../services/template.service.js";
 import { assertOperationAllowed, recordCompletedOperation, recordFailedOperation } from "../services/billing.service.js";
+import {
+  assertExportAllowed,
+  assertPortfolioCreationAllowed,
+  assertTemplateAccessAllowed,
+} from "../services/subscription.service.js";
 
 /**
  * Creates a blank or initialized portfolio draft for the authenticated candidate.
@@ -12,6 +17,10 @@ import { assertOperationAllowed, recordCompletedOperation, recordFailedOperation
  * @access Private
  */
 export const createPortfolio = asyncHandler(async (req, res) => {
+  await assertPortfolioCreationAllowed(req.user._id);
+  if (req.validatedBody?.design?.template) {
+    await assertTemplateAccessAllowed(req.user._id, "portfolio", req.validatedBody.design.template);
+  }
   const portfolio = await portfolioService.createPortfolio(req.user.id, req.validatedBody);
   console.info(
     `[portfolio:lifecycle] created id=${portfolio._id || portfolio.id} template=${portfolio.design?.template || "spotlight"} user=${req.user.id}`,
@@ -48,6 +57,9 @@ export const getPortfolioById = asyncHandler(async (req, res) => {
  * @access Private
  */
 export const updatePortfolioById = asyncHandler(async (req, res) => {
+  if (req.validatedBody?.design?.template) {
+    await assertTemplateAccessAllowed(req.user._id, "portfolio", req.validatedBody.design.template);
+  }
   const portfolio = await portfolioService.updatePortfolio(req.user.id, req.params.id, req.validatedBody);
   res.json({ success: true, data: { portfolio } });
 });
@@ -90,6 +102,11 @@ export const generatePortfolioFromUpload = asyncHandler(async (req, res) => {
   }
   const idempotencyKey = req.headers["x-idempotency-key"];
   await assertOperationAllowed({ userId: req.user._id, operation: "portfolio_generation", idempotencyKey });
+  await assertPortfolioCreationAllowed(req.user._id);
+  const requestedTpl = req.validatedBody?.template || req.body?.template;
+  if (requestedTpl) {
+    await assertTemplateAccessAllowed(req.user._id, "portfolio", requestedTpl);
+  }
 
   // 1. Verify binary magic bytes in-memory (reject spoofed Content-Type)
   await validateMemoryMagicBytes(req.file, RESUME_MIME, "Only PDF or DOCX files are allowed");
@@ -100,22 +117,13 @@ export const generatePortfolioFromUpload = asyncHandler(async (req, res) => {
     req.file.mimetype,
   );
 
-  const resolvedTplCfg = await resolveTemplateConfig("portfolio", portfolio.design?.template);
-  portfolio._baseRendererId = resolvedTplCfg.baseRendererId;
-  if (!portfolio.design?.primaryColor && resolvedTplCfg.designTokens?.primaryColor) {
-    portfolio.design = { ...portfolio.design, primaryColor: resolvedTplCfg.designTokens.primaryColor };
-  }
-  if (!portfolio.design?.fontFamily && resolvedTplCfg.designTokens?.fontFamily) {
-    portfolio.design = { ...portfolio.design, fontFamily: resolvedTplCfg.designTokens.fontFamily };
-  }
-
   try {
     // 3. Run Gemini extraction pipeline and persist draft
     const portfolio = await portfolioService.generatePortfolioFromResumeText(
       req.user.id,
       resumeText,
       {
-        preferredTemplate: req.validatedBody?.template || req.body?.template,
+        preferredTemplate: requestedTpl,
         customTitle: req.validatedBody?.title || req.body?.title,
       },
     );
@@ -143,13 +151,9 @@ export const generatePortfolioFromResume = asyncHandler(async (req, res) => {
   const { resumeId, template, title } = req.validatedBody;
   const idempotencyKey = req.headers["x-idempotency-key"];
   await assertOperationAllowed({ userId: req.user._id, operation: "portfolio_generation", idempotencyKey });
-  const resolvedTplCfg = await resolveTemplateConfig("portfolio", portfolio.design?.template);
-  portfolio._baseRendererId = resolvedTplCfg.baseRendererId;
-  if (!portfolio.design?.primaryColor && resolvedTplCfg.designTokens?.primaryColor) {
-    portfolio.design = { ...portfolio.design, primaryColor: resolvedTplCfg.designTokens.primaryColor };
-  }
-  if (!portfolio.design?.fontFamily && resolvedTplCfg.designTokens?.fontFamily) {
-    portfolio.design = { ...portfolio.design, fontFamily: resolvedTplCfg.designTokens.fontFamily };
+  await assertPortfolioCreationAllowed(req.user._id);
+  if (template) {
+    await assertTemplateAccessAllowed(req.user._id, "portfolio", template);
   }
 
   try {
@@ -186,6 +190,7 @@ export const exportPortfolioById = asyncHandler(async (req, res) => {
   const idempotencyKey = req.headers["x-idempotency-key"];
   await assertOperationAllowed({ userId: req.user._id, operation: "portfolio_export", idempotencyKey });
   const format = req.query.format === "static" ? "static" : "source";
+  await assertExportAllowed(req.user._id, format === "static" ? "portfolioStatic" : "portfolioSource");
   let basePortfolio;
 
   if (req.params.id === "demo") {
@@ -262,6 +267,9 @@ export const exportPortfolioById = asyncHandler(async (req, res) => {
   }
 
   const resolvedTplCfg = await resolveTemplateConfig("portfolio", portfolio.design?.template);
+  if (resolvedTplCfg.tier === "premium") {
+    await assertTemplateAccessAllowed(req.user._id, "portfolio", resolvedTplCfg.slug);
+  }
   portfolio._baseRendererId = resolvedTplCfg.baseRendererId;
   if (!portfolio.design?.primaryColor && resolvedTplCfg.designTokens?.primaryColor) {
     portfolio.design = { ...portfolio.design, primaryColor: resolvedTplCfg.designTokens.primaryColor };

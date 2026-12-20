@@ -1,10 +1,16 @@
 import { asyncHandler } from "../utils/asyncHandler.js";
 import * as resumeService from "../services/resume.service.js";
 import { assertOperationAllowed, recordCompletedOperation, recordFailedOperation } from "../services/billing.service.js";
+import {
+  assertExportAllowed,
+  assertResumeCreationAllowed,
+  assertTemplateAccessAllowed,
+} from "../services/subscription.service.js";
 
 export const createResumeFromFile = asyncHandler(async (req, res) => {
   const idempotencyKey = req.headers["x-idempotency-key"];
   await assertOperationAllowed({ userId: req.user._id, operation: "resume_upload_parse", idempotencyKey });
+  await assertResumeCreationAllowed(req.user._id);
   try {
     const resume = await resumeService.createResume({ userId: req.user.id, file: req.file });
     void recordCompletedOperation({
@@ -36,6 +42,10 @@ export const getUserResumes = asyncHandler(async (req, res) => {
 export const createBlankResume = asyncHandler(async (req, res) => {
   const idempotencyKey = req.headers["x-idempotency-key"];
   await assertOperationAllowed({ userId: req.user._id, operation: "resume_creation", idempotencyKey });
+  await assertResumeCreationAllowed(req.user._id);
+  if (req.validatedBody.template) {
+    await assertTemplateAccessAllowed(req.user._id, "resume", req.validatedBody.template);
+  }
   const resume = await resumeService.createBlankResume(req.user.id, req.validatedBody.template, req.user);
   void recordCompletedOperation({
     userId: req.user._id,
@@ -54,7 +64,10 @@ export const getResumeById = asyncHandler(async (req, res) => {
 export const updateResumeById = asyncHandler(async (req, res) => {
   const update = {};
   if (req.validatedBody.parsedData) update.parsedData = req.validatedBody.parsedData;
-  if (req.validatedBody.template) update.template = req.validatedBody.template;
+  if (req.validatedBody.template) {
+    await assertTemplateAccessAllowed(req.user._id, "resume", req.validatedBody.template);
+    update.template = req.validatedBody.template;
+  }
   if (req.validatedBody.customization) update.customization = req.validatedBody.customization;
   if (req.validatedBody.versionSource) update.versionSource = req.validatedBody.versionSource;
   if (req.validatedBody.versionNote !== undefined) update.versionNote = req.validatedBody.versionNote;
@@ -73,7 +86,13 @@ export const deleteResumeById = asyncHandler(async (req, res) => {
 export const exportResumePdf = asyncHandler(async (req, res) => {
   const idempotencyKey = req.headers["x-idempotency-key"];
   await assertOperationAllowed({ userId: req.user._id, operation: "pdf_export", idempotencyKey });
+  await assertExportAllowed(req.user._id, "pdf");
   const { density, atsMode } = req.query;
+  const isAtsMode = atsMode === "true" || atsMode === "1";
+  if (!isAtsMode) {
+    const resumeDoc = await resumeService.getResume(req.user.id, req.params.id);
+    await assertTemplateAccessAllowed(req.user._id, "resume", resumeDoc.template);
+  }
   let theme = {};
   if (req.query.theme) {
     try {

@@ -1,6 +1,7 @@
 import { BILLING_CONFIGURED, RATE_LIMITS, STORAGE_LIMITS } from "../constants/index.js";
 import { UsageTransaction, BILLING_OPERATIONS } from "../models/UsageTransaction.js";
 import { ApiError } from "../utils/ApiError.js";
+import { getEffectiveUserEntitlements, getPaymentGatewayStatus } from "./subscription.service.js";
 
 /**
  * Honest feature-level pricing and entitlement matrix derived strictly from
@@ -234,7 +235,8 @@ export async function recordFailedOperation({
  */
 export async function getBillingStatus(userId, policyOverride = null) {
   const billingConfigured = policyOverride?.billingConfigured ?? BILLING_CONFIGURED;
-  const [totalTransactions, creditAgg, opBreakdown] = await Promise.all([
+  const gateway = getPaymentGatewayStatus();
+  const [totalTransactions, creditAgg, opBreakdown, entitlements] = await Promise.all([
     UsageTransaction.countDocuments({ user: userId }),
     UsageTransaction.aggregate([
       { $match: { user: userId } },
@@ -244,6 +246,7 @@ export async function getBillingStatus(userId, policyOverride = null) {
       { $match: { user: userId, status: "completed" } },
       { $group: { _id: "$operation", count: { $sum: 1 } } },
     ]).catch(() => []),
+    getEffectiveUserEntitlements(userId).catch(() => null),
   ]);
 
   const usedCredits = Number(creditAgg?.[0]?.totalCharged ?? 0);
@@ -255,13 +258,21 @@ export async function getBillingStatus(userId, policyOverride = null) {
   }
 
   const features = FEATURE_PRICING_MATRIX.map((f) => getFeaturePolicy(f.id, policyOverride));
+  const activePlan = entitlements?.plan || null;
 
   return {
     billingConfigured,
+    paymentGateway: gateway,
     planName: billingConfigured
-      ? String(policyOverride?.planName || "Configured Plan")
-      : "Free Plan (Open Access)",
-    subscriptionStatus: billingConfigured ? "active" : "not_configured",
+      ? String(policyOverride?.planName || activePlan?.name || "Configured Plan")
+      : String(activePlan?.name || "Free Plan (Open Access)"),
+    subscriptionStatus: entitlements?.subscriptionStatus && entitlements.subscriptionStatus !== "default_free"
+      ? entitlements.subscriptionStatus
+      : billingConfigured
+        ? "active"
+        : "not_configured",
+    planLimits: activePlan?.limits || null,
+    expiresAt: entitlements?.subscription?.expiresAt || null,
     availableCredits,
     availableCreditsLabel: billingConfigured
       ? `${availableCredits} credits`
