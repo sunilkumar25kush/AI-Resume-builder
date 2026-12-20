@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Outlet } from "react-router";
 
 import { BottomNav } from "@/components/navigation/NavLinks";
+import { MaintenanceNoticeBanner } from "@/components/common/MaintenanceNoticeBanner";
 import { PageLoader } from "@/components/common/PageLoader";
 import { MobileDrawer } from "@/components/layout/MobileDrawer";
 import { Sidebar } from "@/components/layout/Sidebar";
@@ -35,6 +36,7 @@ export function AppLayout() {
           )}
         >
           <Topbar />
+          <MaintenanceNoticeBanner />
           <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-20 pt-6 sm:px-6 md:pb-6">
             <Suspense fallback={<PageLoader />}>
               <Outlet />

@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GOOGLE_CLIENT_ID } from "@/constants";
 import { useAuthStore } from "@/stores/auth";
+import { useSystemSettingsStore } from "@/stores/systemSettings";
 
 const registerSchema = z
   .object({
@@ -32,6 +33,9 @@ type RegisterFormValues = z.infer<typeof registerSchema>;
 export default function RegisterPage() {
   const navigate = useNavigate();
   const registerUser = useAuthStore((state) => state.register);
+  const publicSettings = useSystemSettingsStore((state) => state.settings);
+  const registrationDisabled = publicSettings ? !publicSettings.registrationEnabled : false;
+  const googleSignUpDisabled = publicSettings ? (!publicSettings.registrationEnabled || !publicSettings.allowGoogleSignUp) : false;
   const [submitting, setSubmitting] = useState(false);
 
   const {
@@ -67,6 +71,11 @@ export default function RegisterPage() {
       }
     >
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        {registrationDisabled && (
+          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-800 dark:text-amber-300">
+            New user registrations are currently paused by an administrator. Existing accounts can still sign in.
+          </div>
+        )}
         <div className="flex flex-col gap-2">
           <Label htmlFor="name">Full name</Label>
           <Input id="name" placeholder="Your name" autoComplete="name" aria-invalid={!!errors.name} {...register("name")} />
@@ -112,13 +121,13 @@ export default function RegisterPage() {
           {errors.confirmPassword ? <p className="text-sm text-destructive">{errors.confirmPassword.message}</p> : null}
         </div>
 
-        <Button type="submit" disabled={submitting} className="w-full">
+        <Button type="submit" disabled={submitting || registrationDisabled} className="w-full">
           {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
           {submitting ? "Creating account…" : "Create account"}
         </Button>
       </form>
 
-      {GOOGLE_CLIENT_ID ? (
+      {GOOGLE_CLIENT_ID && !googleSignUpDisabled ? (
         <>
           <div className="flex items-center gap-3" aria-hidden>
             <span className="h-px flex-1 bg-border" />

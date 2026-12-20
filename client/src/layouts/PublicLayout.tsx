@@ -1,6 +1,7 @@
 import { type ReactNode, Suspense, lazy } from "react";
 import { Outlet } from "react-router";
 
+import { MaintenanceNoticeBanner } from "@/components/common/MaintenanceNoticeBanner";
 import { LandingNav } from "@/components/landing/LandingNav";
 
 const LandingFooter = lazy(() =>
@@ -22,6 +23,7 @@ export function PublicLayout({ children }: { children?: ReactNode }) {
       </a>
 
       <LandingNav />
+      <MaintenanceNoticeBanner />
 
       <main id="main-content" className="flex-1 pt-24 pb-16">
         {children ?? <Outlet />}

@@ -7,6 +7,7 @@ import { REQUIRE_AUTH } from "@/constants";
 import { router } from "@/routes";
 import { useAuthStore } from "@/stores/auth";
 import { useNotificationsStore } from "@/stores/notifications";
+import { useSystemSettingsStore } from "@/stores/systemSettings";
 import { useThemeStore } from "@/stores/theme";
 
 export default function App() {
@@ -28,9 +29,10 @@ export default function App() {
     document.documentElement.classList.toggle("dark", theme === "dark");
   }, [theme]);
 
-  // Restore session on first paint.
+  // Restore session and public system config on first paint.
   useEffect(() => {
     void useAuthStore.getState().fetchMe();
+    void useSystemSettingsStore.getState().fetchPublicSettings();
   }, []);
 
   // Load notifications once authenticated (or immediately when auth is temporarily disabled).

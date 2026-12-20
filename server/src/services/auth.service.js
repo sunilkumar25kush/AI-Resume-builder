@@ -7,6 +7,7 @@ import { env } from "../config/env.js";
 import { ADMIN_LOCKOUT, HTTP_STATUS, ROLES } from "../constants/index.js";
 import User from "../models/User.js";
 import { notificationService } from "./notification.service.js";
+import { getEffectiveSystemSettings } from "./systemSettings.service.js";
 import { ApiError } from "../utils/ApiError.js";
 import { signToken } from "../utils/token.js";
 
@@ -33,6 +34,11 @@ async function issueAuthPayload(user) {
 }
 
 async function register({ name, email, password }) {
+  const settings = await getEffectiveSystemSettings();
+  if (!settings.registrationEnabled) {
+    throw ApiError.forbidden("New user registrations are currently disabled by an administrator.");
+  }
+
   const normalizedEmail = String(email || "").trim().toLowerCase();
   const existing = await User.findOne({ email: normalizedEmail }).select("+passwordHash");
   if (existing) {
@@ -174,6 +180,10 @@ async function googleAuth({ credential }) {
 
   let user = await User.findOne({ $or: [{ googleId }, { email: normalizedEmail }] });
   if (!user) {
+    const settings = await getEffectiveSystemSettings();
+    if (!settings.registrationEnabled || !settings.allowGoogleSignUp) {
+      throw ApiError.forbidden("New account sign-ups via Google are currently disabled by an administrator.");
+    }
     try {
       user = await User.create({
         name: name ?? normalizedEmail.split("@")[0],
