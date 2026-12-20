@@ -75,20 +75,15 @@ const AdminResumesPage = lazy(() => import("@/pages/admin/AdminResumesPage"));
 const AdminResumeDetailPage = lazy(() => import("@/pages/admin/AdminResumeDetailPage"));
 const AdminPortfoliosPage = lazy(() => import("@/pages/admin/AdminPortfoliosPage"));
 const AdminPortfolioDetailPage = lazy(() => import("@/pages/admin/AdminPortfolioDetailPage"));
+const AdminReadmesPage = lazy(() => import("@/pages/admin/AdminReadmesPage"));
+const AdminReadmeDetailPage = lazy(() => import("@/pages/admin/AdminReadmeDetailPage"));
 const AdminTemplatesPage = lazy(() => import("@/pages/admin/AdminTemplatesPage"));
-const AdminAiUsagePage = lazy(() =>
-  import("@/pages/admin/AdminSectionViews").then((m) => ({ default: m.AdminAiUsagePage })),
-);
-const AdminSubscriptionsPage = lazy(() =>
-  import("@/pages/admin/AdminSectionViews").then((m) => ({ default: m.AdminSubscriptionsPage })),
-);
-const AdminAnalyticsPage = lazy(() =>
-  import("@/pages/admin/AdminSectionViews").then((m) => ({ default: m.AdminAnalyticsPage })),
-);
-const AdminSettingsPage = lazy(() =>
-  import("@/pages/admin/AdminSectionViews").then((m) => ({ default: m.AdminSettingsPage })),
-);
+const AdminAiUsagePage = lazy(() => import("@/pages/admin/AdminAiUsagePage"));
+const AdminSubscriptionsPage = lazy(() => import("@/pages/admin/AdminSubscriptionsPage"));
+const AdminAnalyticsPage = lazy(() => import("@/pages/admin/AdminAnalyticsPage"));
+const AdminSettingsPage = lazy(() => import("@/pages/admin/AdminSettingsPage"));
 const AdminBlogPage = lazy(() => import("@/pages/admin/AdminBlogPage"));
+const AdminContentPage = lazy(() => import("@/pages/admin/AdminContentPage"));
 
 // Authenticated workspace pages
 const ProfilePage = lazy(() => import("@/pages/ProfilePage"));
@@ -371,6 +366,22 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        path: "/admin/readmes",
+        element: (
+          <AdminRoute permission="portfolios:read">
+            <AdminReadmesPage />
+          </AdminRoute>
+        ),
+      },
+      {
+        path: "/admin/readmes/:id",
+        element: (
+          <AdminRoute permission="portfolios:read">
+            <AdminReadmeDetailPage />
+          </AdminRoute>
+        ),
+      },
+      {
         path: "/admin/templates",
         element: (
           <AdminRoute permission="templates:read">
@@ -414,7 +425,7 @@ export const router = createBrowserRouter([
         path: "/admin/content",
         element: (
           <AdminRoute permission="content:manage">
-            <AdminBlogPage />
+            <AdminContentPage />
           </AdminRoute>
         ),
       },

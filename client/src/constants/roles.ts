@@ -3,6 +3,7 @@ import {
   BarChart3,
   Bot,
   CreditCard,
+  FileCode2,
   FileText,
   Globe,
   LayoutDashboard,
@@ -55,11 +56,14 @@ export type AdminPermission =
   | "templates:read"
   | "templates:manage"
   | "ai_usage:read"
+  | "ai_usage:manage"
   | "subscriptions:read"
+  | "subscriptions:manage"
   | "analytics:read"
   | "support:manage"
   | "content:manage"
   | "settings:read"
+  | "settings:manage"
   | "audit:read";
 
 export const ROLE_LABELS: Record<UserRole, string> = {
@@ -86,11 +90,14 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly AdminPermission[]> = {
     "templates:read",
     "templates:manage",
     "ai_usage:read",
+    "ai_usage:manage",
     "subscriptions:read",
+    "subscriptions:manage",
     "analytics:read",
     "support:manage",
     "content:manage",
     "settings:read",
+    "settings:manage",
     "audit:read",
   ],
   admin: [
@@ -105,7 +112,9 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly AdminPermission[]> = {
     "templates:read",
     "templates:manage",
     "ai_usage:read",
+    "ai_usage:manage",
     "subscriptions:read",
+    "subscriptions:manage",
     "analytics:read",
     "support:manage",
     "content:manage",
@@ -147,6 +156,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { label: "Users", href: "/admin/users", icon: Users, permission: "users:read" },
   { label: "Resumes", href: "/admin/resumes", icon: FileText, permission: "resumes:read" },
   { label: "Portfolios", href: "/admin/portfolios", icon: Globe, permission: "portfolios:read" },
+  { label: "GitHub READMEs", href: "/admin/readmes", icon: FileCode2, permission: "portfolios:read" },
   { label: "Templates", href: "/admin/templates", icon: LayoutGrid, permission: "templates:read" },
   { label: "AI Usage", href: "/admin/ai-usage", icon: Bot, permission: "ai_usage:read" },
   { label: "Subscriptions", href: "/admin/subscriptions", icon: CreditCard, permission: "subscriptions:read" },

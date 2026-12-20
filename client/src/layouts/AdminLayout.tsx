@@ -86,7 +86,9 @@ export function AdminLayout() {
       ? { parentHref: "/admin/resumes", parentLabel: "Resumes", currentLabel: "Resume Record" }
       : /^\/admin\/portfolios\/[^/]+$/.test(pathname)
         ? { parentHref: "/admin/portfolios", parentLabel: "Portfolios", currentLabel: "Portfolio Record" }
-        : null;
+        : /^\/admin\/readmes\/[^/]+$/.test(pathname)
+          ? { parentHref: "/admin/readmes", parentLabel: "GitHub READMEs", currentLabel: "README Preview" }
+          : null;
 
   const handleLogout = async (allDevices = false) => {
     setLoggingOut(true);

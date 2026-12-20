@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Ban,
   Bot,
+  Eye,
   FileText,
   History,
   RotateCcw,
@@ -17,6 +18,7 @@ import { getApiErrorMessage } from "@/api/client";
 import { AdminModerationDialog, type ModerateContentTarget } from "@/components/admin/AdminModerationModal";
 import { AdminStatCard } from "@/components/admin/AdminStatCard";
 import { EmptyState } from "@/components/common/EmptyState";
+import { ResumePreview } from "@/components/resumes/ResumePreview";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -96,7 +98,7 @@ export default function AdminResumeDetailPage() {
     );
   }
 
-  const { metadata, owner, generationHistory, aiTailoringActivity, usageActivity } = details;
+  const { metadata, owner, generationHistory, aiTailoringActivity, usageActivity, previewDocument } = details;
   const pdfExportCount = usageActivity.filter((u) => u.operation === "pdf_export" && u.status !== "failed").length;
 
   return (
@@ -222,14 +224,51 @@ export default function AdminResumeDetailPage() {
         />
       </div>
 
-      {/* Detailed Metadata & Privacy-Safe Activity Tabs */}
-      <Tabs defaultValue="metadata" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
-          <TabsTrigger value="metadata">Metadata & Owner</TabsTrigger>
+      {/* Live Visual Preview + Metadata & Activity Tabs */}
+      <Tabs defaultValue="preview" className="space-y-4">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5 h-auto">
+          <TabsTrigger value="preview" className="gap-1.5">
+            <Eye className="h-3.5 w-3.5" aria-hidden />
+            Full Resume Preview
+          </TabsTrigger>
+          <TabsTrigger value="metadata">Metadata &amp; Owner</TabsTrigger>
           <TabsTrigger value="versions">Version History ({generationHistory.length})</TabsTrigger>
           <TabsTrigger value="ai">AI Tailoring ({aiTailoringActivity.optimizations.length})</TabsTrigger>
-          <TabsTrigger value="exports">Exports & Events ({usageActivity.length})</TabsTrigger>
+          <TabsTrigger value="exports">Exports &amp; Events ({usageActivity.length})</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="preview">
+          <Card className="border-border/75 shadow-2xs">
+            <CardHeader className="pb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle className="text-base">Live Rendered Resume Preview</CardTitle>
+                <CardDescription className="text-xs">
+                  Exact visual layout using template <span className="font-mono">{metadata.template}</span> and saved user styling.
+                </CardDescription>
+              </div>
+              <Badge variant="outline" className="w-fit text-[11px] font-mono">
+                {metadata.template}
+              </Badge>
+            </CardHeader>
+            <CardContent className="bg-muted/30 p-4 sm:p-6 overflow-x-auto flex justify-center rounded-b-xl">
+              {previewDocument?.parsedData ? (
+                <div className="w-full max-w-[820px] shadow-md rounded-lg overflow-hidden bg-white">
+                  <ResumePreview
+                    data={previewDocument.parsedData}
+                    template={previewDocument.template}
+                    customization={previewDocument.customization}
+                  />
+                </div>
+              ) : (
+                <EmptyState
+                  icon={FileText}
+                  title="No parsed resume content available"
+                  description="This resume record has no structured content to render."
+                />
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
 
         <TabsContent value="metadata" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Card className="border-border/75 shadow-2xs">

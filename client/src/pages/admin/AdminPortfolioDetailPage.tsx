@@ -6,11 +6,14 @@ import {
   Ban,
   Download,
   ExternalLink,
+  Eye,
   FolderGit2,
   Globe,
+  Laptop,
   Palette,
   RotateCcw,
   ShieldAlert,
+  Smartphone,
   Sparkles,
   User as UserIcon,
 } from "lucide-react";
@@ -20,6 +23,7 @@ import { getApiErrorMessage } from "@/api/client";
 import { AdminModerationDialog, type ModerateContentTarget } from "@/components/admin/AdminModerationModal";
 import { AdminStatCard } from "@/components/admin/AdminStatCard";
 import { EmptyState } from "@/components/common/EmptyState";
+import { PortfolioRenderer } from "@/components/portfolios/PortfolioRenderer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -43,6 +47,7 @@ export default function AdminPortfolioDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [modTarget, setModTarget] = useState<ModerateContentTarget | null>(null);
+  const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">("desktop");
 
   const loadDetails = useCallback(async () => {
     if (!id) return;
@@ -92,7 +97,7 @@ export default function AdminPortfolioDetailPage() {
     );
   }
 
-  const { metadata, owner, usageActivity } = details;
+  const { metadata, owner, usageActivity, previewPortfolio } = details;
   const generationsCount = usageActivity.filter((u) => u.operation === "portfolio_generation" && u.status !== "failed").length;
   const exportsCount = usageActivity.filter((u) => u.operation === "portfolio_export" && u.status !== "failed").length;
 
@@ -220,11 +225,70 @@ export default function AdminPortfolioDetailPage() {
       </div>
 
       {/* Tabs */}
-      <Tabs defaultValue="metadata" className="space-y-4">
-        <TabsList className="grid w-full max-w-md grid-cols-2">
-          <TabsTrigger value="metadata">Metadata & Design</TabsTrigger>
-          <TabsTrigger value="activity">Generation & Export Activity ({usageActivity.length})</TabsTrigger>
+      <Tabs defaultValue="preview" className="space-y-4">
+        <TabsList className="grid w-full max-w-xl grid-cols-3 h-auto">
+          <TabsTrigger value="preview" className="gap-1.5">
+            <Eye className="h-3.5 w-3.5" aria-hidden />
+            Full Portfolio Preview
+          </TabsTrigger>
+          <TabsTrigger value="metadata">Metadata &amp; Design</TabsTrigger>
+          <TabsTrigger value="activity">Activity ({usageActivity.length})</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="preview">
+          <Card className="border-border/75 shadow-2xs">
+            <CardHeader className="pb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle className="text-base">Live Rendered Portfolio Preview</CardTitle>
+                <CardDescription className="text-xs">
+                  Exact interactive website preview rendered using template{" "}
+                  <span className="font-mono">{metadata.design.template}</span>.
+                </CardDescription>
+              </div>
+              <div className="flex items-center gap-1 rounded-lg border bg-muted/40 p-1 w-fit">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={previewDevice === "desktop" ? "secondary" : "ghost"}
+                  onClick={() => setPreviewDevice("desktop")}
+                  className="h-7 px-2.5 text-xs gap-1"
+                >
+                  <Laptop className="h-3.5 w-3.5" aria-hidden />
+                  Desktop
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={previewDevice === "mobile" ? "secondary" : "ghost"}
+                  onClick={() => setPreviewDevice("mobile")}
+                  className="h-7 px-2.5 text-xs gap-1"
+                >
+                  <Smartphone className="h-3.5 w-3.5" aria-hidden />
+                  Mobile
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="bg-muted/25 p-3 sm:p-5 flex justify-center overflow-x-auto rounded-b-xl">
+              {previewPortfolio ? (
+                <div
+                  className={
+                    previewDevice === "mobile"
+                      ? "w-full max-w-[420px] rounded-2xl border shadow-xl overflow-hidden bg-background"
+                      : "w-full rounded-xl border shadow-sm overflow-hidden bg-background"
+                  }
+                >
+                  <PortfolioRenderer portfolio={previewPortfolio} previewMode={previewDevice} />
+                </div>
+              ) : (
+                <EmptyState
+                  icon={Globe}
+                  title="No portfolio content to render"
+                  description="This portfolio record does not have renderable section content."
+                />
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
 
         <TabsContent value="metadata" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Card className="border-border/75 shadow-2xs">

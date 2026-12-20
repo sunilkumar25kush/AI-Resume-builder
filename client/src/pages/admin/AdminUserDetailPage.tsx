@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   CreditCard,
   ExternalLink,
+  Eye,
+  FileCode2,
   FileText,
   Globe,
   KeyRound,
@@ -404,6 +406,7 @@ export default function AdminUserDetailPage() {
         <TabsList className="flex flex-wrap h-auto gap-1">
           <TabsTrigger value="resumes">Resumes ({resumes.length})</TabsTrigger>
           <TabsTrigger value="portfolios">Portfolios ({portfolios.length})</TabsTrigger>
+          <TabsTrigger value="readmes">GitHub READMEs ({(details.readmes ?? []).length})</TabsTrigger>
           <TabsTrigger value="ai">AI &amp; Subscription</TabsTrigger>
           <TabsTrigger value="activity">Activity History ({activityHistory.auditEvents.length + activityHistory.transactions.length})</TabsTrigger>
         </TabsList>
@@ -412,7 +415,7 @@ export default function AdminUserDetailPage() {
           <Card className="border-border/75 shadow-2xs">
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Generated Resumes</CardTitle>
-              <CardDescription className="text-xs">Resume metadata owned by this user (private document content redacted for privacy).</CardDescription>
+              <CardDescription className="text-xs">Click any resume to open its full visual preview, version history, and tailoring telemetry.</CardDescription>
             </CardHeader>
             <CardContent>
               {resumes.length === 0 ? (
@@ -420,14 +423,19 @@ export default function AdminUserDetailPage() {
               ) : (
                 <ul className="divide-y divide-border/70 text-xs">
                   {resumes.map((r) => (
-                    <li key={r.id} className="py-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                    <li key={r.id} className="py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <p className="font-semibold text-sm">{r.title}</p>
                         <p className="text-muted-foreground">
-                          File: {r.fileName} · Template: {r.template} · AI tailoring edits: {r.aiChangesCount}
+                          File: {r.fileName} · Template: {r.template} · AI tailoring edits: {r.aiChangesCount} · Updated {fmtDateTime(r.updatedAt)}
                         </p>
                       </div>
-                      <span className="text-muted-foreground tabular-nums">Updated {fmtDateTime(r.updatedAt)}</span>
+                      <Button asChild size="sm" variant="outline" className="h-8 w-fit shrink-0 text-xs">
+                        <Link to={`/admin/resumes/${r.id}`}>
+                          <Eye className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+                          Preview Resume
+                        </Link>
+                      </Button>
                     </li>
                   ))}
                 </ul>
@@ -440,7 +448,7 @@ export default function AdminUserDetailPage() {
           <Card className="border-border/75 shadow-2xs">
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Generated Portfolios</CardTitle>
-              <CardDescription className="text-xs">Developer portfolio sites built by this user.</CardDescription>
+              <CardDescription className="text-xs">Developer portfolio websites built by this user — inspect full visual design or live link.</CardDescription>
             </CardHeader>
             <CardContent>
               {portfolios.length === 0 ? (
@@ -448,7 +456,7 @@ export default function AdminUserDetailPage() {
               ) : (
                 <ul className="divide-y divide-border/70 text-xs">
                   {portfolios.map((p) => (
-                    <li key={p.id} className="py-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                    <li key={p.id} className="py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-sm">{p.title}</span>
@@ -460,11 +468,60 @@ export default function AdminUserDetailPage() {
                           Template: {p.template} · /p/{p.slug} · Updated {fmtDateTime(p.updatedAt)}
                         </p>
                       </div>
-                      {p.status === "published" && p.isPublic && (
-                        <a href={`/p/${p.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
-                          Open Live <ExternalLink className="h-3 w-3" aria-hidden />
-                        </a>
-                      )}
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <Button asChild size="sm" variant="outline" className="h-8 text-xs">
+                          <Link to={`/admin/portfolios/${p.id}`}>
+                            <Eye className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+                            Preview Portfolio
+                          </Link>
+                        </Button>
+                        {p.status === "published" && p.isPublic && (
+                          <Button asChild size="sm" variant="ghost" className="h-8 text-xs">
+                            <a href={`/p/${p.slug}`} target="_blank" rel="noreferrer">
+                              Live <ExternalLink className="ml-1 h-3 w-3" aria-hidden />
+                            </a>
+                          </Button>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="readmes">
+          <Card className="border-border/75 shadow-2xs">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">GitHub Profile READMEs</CardTitle>
+              <CardDescription className="text-xs">GitHub Profile README documents generated by this user.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {(details.readmes ?? []).length === 0 ? (
+                <EmptyState icon={FileCode2} title="No GitHub READMEs yet" description="This user has not created any GitHub profile READMEs." />
+              ) : (
+                <ul className="divide-y divide-border/70 text-xs">
+                  {(details.readmes ?? []).map((rm) => (
+                    <li key={rm.id} className="py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-sm">{rm.title}</span>
+                          <Badge variant={rm.status === "published" ? "default" : "outline"} className="text-[10px]">
+                            {rm.status}
+                          </Badge>
+                        </div>
+                        <p className="text-muted-foreground">
+                          Template: <span className="font-mono">{rm.template}</span>
+                          {rm.githubUsername ? ` · @${rm.githubUsername}` : ""} · Updated {fmtDateTime(rm.updatedAt)}
+                        </p>
+                      </div>
+                      <Button asChild size="sm" variant="outline" className="h-8 w-fit shrink-0 text-xs">
+                        <Link to={`/admin/readmes/${rm.id}`}>
+                          <Eye className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+                          Preview README
+                        </Link>
+                      </Button>
                     </li>
                   ))}
                 </ul>
