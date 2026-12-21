@@ -24,8 +24,9 @@ import { normalizeSkills } from "@/components/portfolios/adapters/resumePortfoli
 import TechText from "./TechText";
 import FoldText from "./FoldText";
 import StaggeredMenu from "./StaggeredMenu";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
-const Lanyard = React.lazy(() => import("./Lanyard"));
+const Lanyard = lazyWithRetry(() => import("./Lanyard"));
 
 export interface EditorialTemplateProps {
   portfolio: Partial<Portfolio>;

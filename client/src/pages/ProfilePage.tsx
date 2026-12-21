@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -25,9 +25,10 @@ import { Button } from "@/components/ui/button";
 import { REQUIRE_AUTH } from "@/constants";
 import type { CroppedImageResult } from "@/lib/cropImage";
 import { resolveAvatarUrl } from "@/lib/utils";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
 import type { User } from "@/types";
 
-const ImageCropModal = lazy(() =>
+const ImageCropModal = lazyWithRetry(() =>
   import("@/components/ui/ImageCropModal").then((m) => ({ default: m.ImageCropModal })),
 );
 import {

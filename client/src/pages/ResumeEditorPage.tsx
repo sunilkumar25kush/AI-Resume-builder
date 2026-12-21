@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -27,11 +27,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { OperationDisclosure } from "@/components/billing/OperationDisclosure";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
-const VersionDrawer = lazy(() =>
+const VersionDrawer = lazyWithRetry(() =>
   import("@/components/resumes/VersionDrawer").then((m) => ({ default: m.VersionDrawer })),
 );
-const RenameDialog = lazy(() =>
+const RenameDialog = lazyWithRetry(() =>
   import("@/components/common/RenameDialog").then((m) => ({ default: m.RenameDialog })),
 );
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

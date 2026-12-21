@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Crown, ImagePlus, Loader2, Trash2, Upload } from "lucide-react";
 
 import { adminApi, type AdminTemplateRecord, type TemplateDesignTokens } from "@/api/admin";
@@ -19,9 +19,10 @@ import { Label } from "@/components/ui/label";
 import { resolveAvatarUrl } from "@/lib/utils";
 import { sampleResume } from "@/templates";
 import { toast } from "@/lib/toast";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
 import type { Portfolio } from "@/types/portfolio";
 
-const PortfolioRenderer = lazy(() =>
+const PortfolioRenderer = lazyWithRetry(() =>
   import("@/components/portfolios/PortfolioRenderer").then((m) => ({ default: m.PortfolioRenderer })),
 );
 

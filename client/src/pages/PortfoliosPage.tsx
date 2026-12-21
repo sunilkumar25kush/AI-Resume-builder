@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import {
   AlertCircle,
@@ -30,15 +30,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePortfoliosStore } from "@/stores/portfolios";
 import { useTemplatesStore } from "@/stores/templates";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
 import type { Portfolio, PortfolioDesignSettings } from "@/types";
 
-const CreatePortfolioDialog = lazy(
+const CreatePortfolioDialog = lazyWithRetry(
   () => import("@/components/portfolios/common/CreatePortfolioDialog"),
 );
-const PublishModal = lazy(() =>
+const PublishModal = lazyWithRetry(() =>
   import("@/components/portfolios/editor/PublishModal").then((m) => ({ default: m.PublishModal })),
 );
-const PortfolioExportModal = lazy(() =>
+const PortfolioExportModal = lazyWithRetry(() =>
   import("@/components/portfolios/export/PortfolioExportModal").then((m) => ({
     default: m.PortfolioExportModal,
   })),

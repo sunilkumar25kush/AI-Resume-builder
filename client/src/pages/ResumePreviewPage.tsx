@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ArrowLeft, Download, FileText, Loader2, PenLine, Pencil, Printer, Trash2 } from "lucide-react";
 import { toast } from "@/lib/toast";
@@ -20,9 +20,10 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { exportResumeJson } from "@/utils/exportJson";
 import { exportResumePdf } from "@/utils/exportPdfClient";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
 import type { Resume, ResumeTemplate } from "@/types";
 
-const RenameDialog = lazy(() =>
+const RenameDialog = lazyWithRetry(() =>
   import("@/components/common/RenameDialog").then((m) => ({ default: m.RenameDialog })),
 );
 

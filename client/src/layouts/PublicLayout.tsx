@@ -1,10 +1,11 @@
-import { type ReactNode, Suspense, lazy } from "react";
+import { type ReactNode, Suspense } from "react";
 import { Outlet } from "react-router";
 
 import { MaintenanceNoticeBanner } from "@/components/common/MaintenanceNoticeBanner";
 import { LandingNav } from "@/components/landing/LandingNav";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
-const LandingFooter = lazy(() =>
+const LandingFooter = lazyWithRetry(() =>
   import("@/components/landing/LandingBelowFold").then((m) => ({ default: m.LandingFooter })),
 );
 

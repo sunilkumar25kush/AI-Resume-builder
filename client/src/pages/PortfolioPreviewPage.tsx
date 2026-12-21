@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import {
   ArrowLeft,
@@ -25,6 +25,7 @@ import { ThemeModeToggle } from "@/components/portfolios/common/ThemeModeToggle"
 import { PageSeo } from "@/components/seo/PageSeo";
 import { REQUIRE_AUTH } from "@/constants";
 import { useAuthStore } from "@/stores/auth";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
 import type { Portfolio, PortfolioDesignSettings, PortfolioTemplateId } from "@/types/portfolio";
 
 function resolveSafeTemplateId(raw?: string | null): PortfolioTemplateId {
@@ -35,10 +36,10 @@ function resolveSafeTemplateId(raw?: string | null): PortfolioTemplateId {
     : "spotlight";
 }
 
-const PublishModal = lazy(() =>
+const PublishModal = lazyWithRetry(() =>
   import("@/components/portfolios/editor/PublishModal").then((m) => ({ default: m.PublishModal })),
 );
-const PortfolioExportModal = lazy(() =>
+const PortfolioExportModal = lazyWithRetry(() =>
   import("@/components/portfolios/export/PortfolioExportModal").then((m) => ({
     default: m.PortfolioExportModal,
   })),

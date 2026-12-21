@@ -1,43 +1,44 @@
-import { lazy, type ComponentType } from "react";
+import { type ComponentType } from "react";
 import type { PortfolioTemplateProps } from "@/components/portfolios/templates/MinimalTemplate";
 import type { PortfolioTemplateId } from "@/types/portfolio";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
-export const SpotlightTemplate = lazy(() =>
+export const SpotlightTemplate = lazyWithRetry(() =>
   import("@/components/portfolios/templates/SpotlightTemplate").then((m) => ({
     default: m.SpotlightTemplate,
   })),
 );
-export const PosterTemplate = lazy(() =>
+export const PosterTemplate = lazyWithRetry(() =>
   import("@/components/portfolios/templates/PosterTemplate").then((m) => ({
     default: m.PosterTemplate,
   })),
 );
-export const DevPortTemplate = lazy(() =>
+export const DevPortTemplate = lazyWithRetry(() =>
   import("@/components/portfolios/templates/DevPortTemplate").then((m) => ({
     default: m.DevPortTemplate,
   })),
 );
-export const ModernCreativeTemplate = lazy(() =>
+export const ModernCreativeTemplate = lazyWithRetry(() =>
   import("@/components/portfolios/templates/ModernCreativeTemplate").then((m) => ({
     default: m.ModernCreativeTemplate,
   })),
 );
-export const DeveloperTemplate = lazy(() =>
+export const DeveloperTemplate = lazyWithRetry(() =>
   import("@/components/portfolios/templates/DeveloperTemplate").then((m) => ({
     default: m.DeveloperTemplate,
   })),
 );
-export const MinimalTemplate = lazy(() =>
+export const MinimalTemplate = lazyWithRetry(() =>
   import("@/components/portfolios/templates/MinimalTemplate").then((m) => ({
     default: m.MinimalTemplate,
   })),
 );
-export const EditorialTemplate = lazy(() =>
+export const EditorialTemplate = lazyWithRetry(() =>
   import("@/components/portfolios/templates/EditorialTemplate").then((m) => ({
     default: m.EditorialTemplate,
   })),
 );
-export const DoodleTemplate = lazy(() =>
+export const DoodleTemplate = lazyWithRetry(() =>
   import("@/components/portfolios/templates/DoodleTemplate").then((m) => ({
     default: m.DoodleTemplate,
   })),

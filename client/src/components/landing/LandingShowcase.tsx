@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import {
   Check,
   Crown,
@@ -18,13 +18,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Ring } from "@/components/loading-ui";
 import sampleResume from "@/templates/sampleResume.json";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
 import type { Portfolio, PortfolioTemplateId } from "@/types/portfolio";
 
 // Code-split real renderers so initial page bundle remains ultra-lightweight (Zero TBT penalty)
-const PortfolioRenderer = lazy(() =>
+const PortfolioRenderer = lazyWithRetry(() =>
   import("@/components/portfolios/PortfolioRenderer").then((m) => ({ default: m.PortfolioRenderer }))
 );
-const ResumePreview = lazy(() =>
+const ResumePreview = lazyWithRetry(() =>
   import("@/components/resumes/ResumePreview").then((m) => ({ default: m.ResumePreview }))
 );
 

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useRef, useState } from "react";
+import React, { Suspense, useRef, useState } from "react";
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import {
   DndContext,
@@ -72,7 +72,8 @@ import { cn, resolveAvatarUrl } from "@/lib/utils";
 import { toast } from "@/lib/toast";
 import { useAuthStore } from "@/stores/auth";
 import type { CroppedImageResult } from "@/lib/cropImage";
-const ImageCropModal = lazy(() =>
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
+const ImageCropModal = lazyWithRetry(() =>
   import("@/components/ui/ImageCropModal").then((m) => ({ default: m.ImageCropModal })),
 );
 import type { AiChange } from "@/types";

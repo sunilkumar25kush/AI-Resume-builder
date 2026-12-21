@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowDown,
@@ -54,8 +54,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/lib/toast";
 import { usePublicContentStore } from "@/stores/publicContent";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
-const AdminBlogPage = lazy(() => import("@/pages/admin/AdminBlogPage"));
+const AdminBlogPage = lazyWithRetry(() => import("@/pages/admin/AdminBlogPage"));
 
 function makeId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;

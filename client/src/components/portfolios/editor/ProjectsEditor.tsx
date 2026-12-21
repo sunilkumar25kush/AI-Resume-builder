@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import {
   ChevronDown,
   ChevronUp,
@@ -19,9 +19,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { CroppedImageResult } from "@/lib/cropImage";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
 import type { PortfolioProject } from "@/types/portfolio";
 
-const ImageCropModal = lazy(() =>
+const ImageCropModal = lazyWithRetry(() =>
   import("@/components/ui/ImageCropModal").then((m) => ({ default: m.ImageCropModal })),
 );
 

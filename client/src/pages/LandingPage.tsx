@@ -1,16 +1,17 @@
-import { Suspense, lazy } from "react";
+import { Suspense } from "react";
 
 import { LandingHero } from "@/components/landing/LandingHero";
 import { LandingNav } from "@/components/landing/LandingNav";
 import { PageSeo } from "@/components/seo/PageSeo";
 import { LANDING_FAQS } from "@/data/faqs";
 import { usePublicContentStore } from "@/stores/publicContent";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
 // Below-the-fold sections live in a separate chunk (framer-motion, showcase,
 // FAQ, ...) so they never block the hero's first paint (FCP / LCP).
 const loadBelowFold = () => import("@/components/landing/LandingBelowFold");
-const LandingBelowFold = lazy(loadBelowFold);
-const LandingFooter = lazy(() => loadBelowFold().then((m) => ({ default: m.LandingFooter })));
+const LandingBelowFold = lazyWithRetry(loadBelowFold);
+const LandingFooter = lazyWithRetry(() => loadBelowFold().then((m) => ({ default: m.LandingFooter })));
 
 export default function LandingPage() {
   const cmsContent = usePublicContentStore((s) => s.content);

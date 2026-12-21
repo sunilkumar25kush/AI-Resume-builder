@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { AlertCircle, Camera, MapPin, Mail, Phone, Upload, User, X } from "lucide-react";
 import { toast } from "@/lib/toast";
 
@@ -10,9 +10,10 @@ import { normalizeAvatarUrl } from "@/components/portfolios/common/urlUtils";
 import type { CroppedImageResult } from "@/lib/cropImage";
 import { resolveAvatarUrl } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
 import type { PortfolioProfile } from "@/types/portfolio";
 
-const ImageCropModal = lazy(() =>
+const ImageCropModal = lazyWithRetry(() =>
   import("@/components/ui/ImageCropModal").then((m) => ({ default: m.ImageCropModal })),
 );
 

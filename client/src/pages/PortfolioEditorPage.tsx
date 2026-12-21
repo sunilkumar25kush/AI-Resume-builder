@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
   AlertCircle,
@@ -34,11 +34,12 @@ import { SectionOrderControls } from "@/components/portfolios/editor/SectionOrde
 import { SkillsEditor } from "@/components/portfolios/editor/SkillsEditor";
 import { SocialLinksEditor } from "@/components/portfolios/editor/SocialLinksEditor";
 import { PortfolioRenderer } from "@/components/portfolios/PortfolioRenderer";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
-const PublishModal = lazy(() =>
+const PublishModal = lazyWithRetry(() =>
   import("@/components/portfolios/editor/PublishModal").then((m) => ({ default: m.PublishModal })),
 );
-const PortfolioExportModal = lazy(() =>
+const PortfolioExportModal = lazyWithRetry(() =>
   import("@/components/portfolios/export/PortfolioExportModal").then((m) => ({
     default: m.PortfolioExportModal,
   })),
