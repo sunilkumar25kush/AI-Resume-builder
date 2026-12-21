@@ -4,7 +4,8 @@ import { CheckCircle2, Download, FileCheck, Layers, Quote, Sparkles } from "luci
 import { usePublicContentStore } from "@/stores/publicContent";
 
 export function LandingBenefits() {
-  const testimonials = usePublicContentStore((s) => s.content?.homepage?.testimonials || []);
+  const rawTestimonials = usePublicContentStore((s) => s.content?.homepage?.testimonials);
+  const testimonials = rawTestimonials ?? [];
   const benefits = [
     {
       icon: FileCheck,
