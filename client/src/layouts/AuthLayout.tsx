@@ -1,6 +1,6 @@
 import { Outlet } from "react-router";
-import { Sparkles } from "lucide-react";
 
+import { BrandMark } from "@/components/common/BrandLogo";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { PageSeo } from "@/components/seo/PageSeo";
 import { APP_NAME } from "@/constants";
@@ -17,10 +17,8 @@ export function AuthLayout() {
       <div className="absolute right-4 top-4">
         <ThemeToggle />
       </div>
-      <div className="mb-8 flex items-center gap-2">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-          <Sparkles className="h-6 w-6" aria-hidden />
-        </span>
+      <div className="mb-8 flex items-center gap-2.5">
+        <BrandMark className="h-10 w-10 shadow-sm" />
         <span className="text-xl font-semibold tracking-tight">{APP_NAME}</span>
       </div>
       <main className="w-full max-w-md">

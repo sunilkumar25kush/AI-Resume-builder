@@ -36,7 +36,7 @@ export default function LandingPage() {
             "@type": "Organization",
             name: companyName,
             url: "https://ai-resume-builder-client-three.vercel.app/",
-            logo: "https://ai-resume-builder-client-three.vercel.app/favicon.svg",
+            logo: "https://ai-resume-builder-client-three.vercel.app/icon-512.png",
             contactPoint: {
               "@type": "ContactPoint",
               email: supportEmail,

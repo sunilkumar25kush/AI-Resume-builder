@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { AdminCommandSearch } from "@/components/admin/AdminCommandSearch";
+import { BrandMark } from "@/components/common/BrandLogo";
 import { PageLoader } from "@/components/common/PageLoader";
 import { NotificationsBell } from "@/components/layout/NotificationsBell";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
@@ -157,9 +158,7 @@ export function AdminLayout() {
         >
           <div className={cn("flex h-14 items-center border-b border-border/75 px-3", collapsed && "lg:justify-center")}>
             <Link to="/admin/dashboard" className="flex items-center gap-2.5 min-w-0">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-foreground text-background shadow-2xs">
-                <ShieldCheck className="h-4 w-4" aria-hidden />
-              </div>
+              <BrandMark className="h-8 w-8 shrink-0 shadow-2xs" alt="ResumeBuddy Admin" />
               <div className={cn("min-w-0 hidden lg:block", collapsed && "lg:hidden")}>
                 <p className="text-xs font-semibold leading-tight tracking-tight truncate">ResumeBuddy</p>
                 <p className="text-[11px] text-muted-foreground truncate">

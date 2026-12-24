@@ -2,11 +2,12 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
-import { AlertTriangle, Loader2, Lock, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Loader2, Lock } from "lucide-react";
 import { z } from "zod";
 
 import { getApiErrorMessage } from "@/api/client";
 import { GoogleButton } from "@/components/auth/GoogleButton";
+import { BrandMark } from "@/components/common/BrandLogo";
 import { PageSeo } from "@/components/seo/PageSeo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -75,9 +76,7 @@ export default function AdminLoginPage() {
 
       <div className="w-full max-w-md space-y-5">
         <div className="flex flex-col items-center text-center space-y-2">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
-            <ShieldCheck className="h-6 w-6" aria-hidden />
-          </div>
+          <BrandMark className="h-12 w-12 shadow-sm" alt="ResumeBuddy Admin" />
           <h1 className="text-2xl font-bold tracking-tight">Admin Control Plane</h1>
           <p className="text-xs text-muted-foreground max-w-xs">
             Authorized staff sign-in for Super Admin, Admin, Support Admin, and Content Manager accounts.

@@ -495,6 +495,10 @@ export function BlogPostPage() {
             publisher: {
               "@type": "Organization",
               name: "ResumeBuddy",
+              logo: {
+                "@type": "ImageObject",
+                url: `${origin}/icon-512.png`,
+              },
             },
           },
           {

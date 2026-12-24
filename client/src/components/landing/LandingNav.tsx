@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight, ChevronDown, Megaphone, Menu, Sparkles, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Megaphone, Menu, X } from "lucide-react";
 
+import { BrandMark } from "@/components/common/BrandLogo";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -115,11 +116,9 @@ export function LandingNav() {
           {/* Brand Logo */}
           <Link
             to="/"
-            className="flex shrink-0 items-center gap-2 group select-none py-1 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
+            className="flex shrink-0 items-center gap-2.5 group select-none py-1 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-2xs group-hover:scale-105 transition-transform">
-              <Sparkles className="h-4 w-4" aria-hidden />
-            </div>
+            <BrandMark className="h-8 w-8 shadow-2xs group-hover:scale-105 transition-transform" />
             <span className="font-semibold text-sm tracking-tight text-foreground">
               {companyName}
             </span>
