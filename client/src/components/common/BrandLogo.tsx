@@ -1,6 +1,6 @@
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 
-import { cn, resolveAvatarUrl } from "@/lib/utils";
+import { cn, resolveBrandAssetUrl } from "@/lib/utils";
 import { useSystemSettingsStore } from "@/stores/systemSettings";
 
 interface BrandMarkProps {
@@ -11,17 +11,25 @@ interface BrandMarkProps {
 /**
  * Primary "ResumeBuddy" icon mark: a friendly folded resume character wearing
  * a necktie with an AI sparkle badge. Honors an admin-uploaded logoUrl when
- * configured in System Settings.
+ * configured in System Settings and falls back cleanly to the SVG mark if the
+ * remote image fails to load.
  */
 export function BrandMark({ className = "h-8 w-8", alt = "ResumeBuddy" }: BrandMarkProps) {
   const gradId = useId();
   const customLogoUrl = useSystemSettingsStore((s) => s.settings?.branding?.logoUrl);
+  const resolvedCustomUrl = resolveBrandAssetUrl(customLogoUrl);
+  const [imgFailed, setImgFailed] = useState(false);
 
-  if (customLogoUrl) {
+  useEffect(() => {
+    setImgFailed(false);
+  }, [resolvedCustomUrl]);
+
+  if (resolvedCustomUrl && !imgFailed) {
     return (
       <img
-        src={resolveAvatarUrl(customLogoUrl)}
+        src={resolvedCustomUrl}
         alt={alt}
+        onError={() => setImgFailed(true)}
         className={cn("rounded-xl object-cover shrink-0", className)}
       />
     );

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 import { apiClient } from "@/api/client";
+import { resolveBrandAssetUrl } from "@/lib/utils";
 import type { ApiEnvelope } from "@/types";
 
 export interface PublicSystemSettings {
@@ -36,10 +37,27 @@ let inFlight: Promise<PublicSystemSettings | null> | null = null;
 
 function applyFavicon(faviconUrl: string) {
   if (typeof document === "undefined" || !faviconUrl) return;
-  const link = document.querySelector<HTMLLinkElement>("link[rel~='icon']");
-  if (link) {
-    link.href = faviconUrl;
+  const resolved = resolveBrandAssetUrl(faviconUrl);
+  if (!resolved) return;
+
+  const swap = () => {
+    const links = document.querySelectorAll<HTMLLinkElement>("link[rel~='icon']");
+    links.forEach((link) => {
+      link.href = resolved;
+    });
+  };
+
+  // Preflight custom favicons so broken/stale upload URLs never replace the default tab icon
+  if (typeof Image !== "undefined") {
+    const probe = new Image();
+    probe.onload = swap;
+    probe.onerror = () => {
+      // Keep default bundled favicons intact
+    };
+    probe.src = resolved;
+    return;
   }
+  swap();
 }
 
 export const useSystemSettingsStore = create<SystemSettingsState>((set, get) => ({

@@ -6,6 +6,7 @@ import { env } from "./env.js";
 let lastDbError = null;
 let listenersAttached = false;
 let retryTimeout = null;
+let retryAttempts = 0;
 let intentionalDisconnect = false;
 
 // Prefer IPv4 resolution order
@@ -23,6 +24,7 @@ function attachListeners() {
 
   mongoose.connection.on("connected", () => {
     lastDbError = null;
+    retryAttempts = 0;
     if (retryTimeout) {
       clearTimeout(retryTimeout);
       retryTimeout = null;
@@ -40,7 +42,6 @@ function attachListeners() {
       console.log("[db] MongoDB disconnected intentionally");
       return;
     }
-    console.warn("[db] MongoDB disconnected — attempting to reconnect in 5s...");
     scheduleRetry();
   });
 }
@@ -54,10 +55,13 @@ function scheduleRetry() {
   ) {
     return;
   }
+  const delayMs = Math.min(60_000, 5_000 * Math.pow(2, retryAttempts));
+  retryAttempts = Math.min(retryAttempts + 1, 4);
+  console.warn(`[db] MongoDB disconnected — attempting to reconnect in ${Math.round(delayMs / 1000)}s...`);
   retryTimeout = setTimeout(() => {
     retryTimeout = null;
     connectDB().catch(() => {});
-  }, 5000);
+  }, delayMs);
 }
 
 /**

@@ -60,4 +60,29 @@ export function resolveAvatarUrl(url: string | undefined | null, targetSize?: nu
   return resolved;
 }
 
+/**
+ * Resolves a branding asset URL (system logo or favicon).
+ * - Full URLs, data URIs, and Cloudinary URLs pass through safely.
+ * - Backend-uploaded paths (`/uploads/...`) resolve against the API origin.
+ * - Root-relative frontend public paths (`/favicon.svg`, `/logo.png`, etc.)
+ *   stay relative to the frontend origin instead of being pointed at the API host.
+ */
+export function resolveBrandAssetUrl(url: string | undefined | null): string {
+  if (!url) return "";
+  const trimmed = url.trim();
+  if (!trimmed) return "";
+  if (
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("data:") ||
+    trimmed.startsWith("blob:")
+  ) {
+    return trimmed;
+  }
+  if (trimmed.startsWith("/uploads/") || trimmed.startsWith("uploads/")) {
+    return resolveAvatarUrl(trimmed);
+  }
+  return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+}
+
 
