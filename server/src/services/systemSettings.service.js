@@ -103,6 +103,20 @@ function getSafeStorageStatus() {
 
 /** Safe public runtime config read by SPA startup & registration screens (no secrets). */
 export async function getPublicSystemSettings() {
+  if (mongoose.connection.readyState !== 1) {
+    const fallback = normalizeSettingsDoc(null);
+    return {
+      branding: fallback.branding,
+      maintenanceMode: fallback.maintenanceMode,
+      maintenanceMessage: fallback.maintenanceMessage,
+      registrationEnabled: fallback.registrationEnabled,
+      allowGoogleSignUp: fallback.allowGoogleSignUp,
+      featureFlags: fallback.featureFlags,
+      defaultResumeTemplateSlug: "classic-rose-serif",
+      defaultPortfolioTemplateSlug: "creative",
+    };
+  }
+
   const [settings] = await Promise.all([getEffectiveSystemSettings(), ensureTemplatesSeeded()]);
   const [defaultResume, defaultPortfolio] = await Promise.all([
     Template.findOne({ type: "resume", isDefault: true }).select("slug name").lean(),

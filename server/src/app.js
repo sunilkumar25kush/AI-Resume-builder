@@ -99,7 +99,13 @@ app.use("/api", async (req, res, next) => {
     req.path === "/users/me" ||
     req.path === "/users/me/";
 
-  if (req.path === "/health") return next();
+  if (
+    req.path === "/health" ||
+    req.path === "/settings/public" ||
+    req.path === "/content/public"
+  ) {
+    return next();
+  }
 
   // If DB is currently connecting (cold start), wait for connection to finish
   if (mongoose.connection.readyState === 2) {
@@ -108,10 +114,14 @@ app.use("/api", async (req, res, next) => {
 
   if (isAuthMe || isDbConnected()) return next();
 
-  const detail = getDbError() ? ` (${getDbError()})` : "";
+  const devDetail =
+    env.NODE_ENV !== "production" && getDbError()
+      ? ` (${getDbError()}). Please check your MONGO_URI in server/.env.`
+      : ". Please try again in a moment.";
+
   res.status(503).json({
     success: false,
-    message: `Database connection unavailable${detail}. Please check your MONGO_URI in server/.env.`,
+    message: `Database connection unavailable${devDetail}`,
   });
 });
 

@@ -48,6 +48,7 @@ interface GoogleButtonProps {
 
 /** Google sign-in button — renders official GSI button or styled fallback. */
 export function GoogleButton({ onCredential, disabled, text = "continue_with" }: GoogleButtonProps) {
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const callbackRef = useRef(onCredential);
   callbackRef.current = onCredential;
@@ -57,6 +58,39 @@ export function GoogleButton({ onCredential, disabled, text = "continue_with" }:
     if (!GOOGLE_CLIENT_ID) return;
 
     let isMounted = true;
+    let lastRenderedWidth = 0;
+
+    const computeButtonWidth = () => {
+      const measured = wrapperRef.current?.clientWidth || 0;
+      const viewportFallback =
+        typeof window !== "undefined" ? Math.max(200, window.innerWidth - 88) : 320;
+      const available = measured > 0 ? measured : viewportFallback;
+      return Math.min(Math.max(Math.floor(available), 200), 400);
+    };
+
+    const renderGoogleButton = (force = false) => {
+      if (!isMounted || !window.google?.accounts?.id || !containerRef.current) return;
+      const width = computeButtonWidth();
+      if (!force && lastRenderedWidth === width) return;
+      lastRenderedWidth = width;
+
+      try {
+        containerRef.current.innerHTML = "";
+        window.google.accounts.id.renderButton(containerRef.current, {
+          type: "standard",
+          theme: "outline",
+          size: "large",
+          text,
+          shape: "rectangular",
+          logo_alignment: "left",
+          width,
+        });
+
+        setIsRendered(true);
+      } catch (err) {
+        console.error("Failed to render Google button:", err);
+      }
+    };
 
     const setupGoogle = () => {
       if (!isMounted || !window.google?.accounts?.id || !containerRef.current) return;
@@ -74,32 +108,28 @@ export function GoogleButton({ onCredential, disabled, text = "continue_with" }:
           cancel_on_tap_outside: true,
         });
 
-        // Compute width clamped between 200px and 400px (Google GSI API bounds)
-        const computedWidth = Math.min(
-          Math.max(containerRef.current.clientWidth || 360, 200),
-          400
-        );
-
-        containerRef.current.innerHTML = "";
-        window.google.accounts.id.renderButton(containerRef.current, {
-          type: "standard",
-          theme: "outline",
-          size: "large",
-          text,
-          shape: "rectangular",
-          logo_alignment: "left",
-          width: computedWidth,
-        });
-
-        setIsRendered(true);
+        renderGoogleButton(true);
       } catch (err) {
-        console.error("Failed to render Google button:", err);
+        console.error("Failed to initialize Google button:", err);
       }
     };
 
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && wrapperRef.current) {
+      resizeObserver = new ResizeObserver(() => {
+        if (window.google?.accounts?.id) {
+          renderGoogleButton(false);
+        }
+      });
+      resizeObserver.observe(wrapperRef.current);
+    }
+
     if (window.google?.accounts?.id) {
       setupGoogle();
-      return;
+      return () => {
+        isMounted = false;
+        resizeObserver?.disconnect();
+      };
     }
 
     let script = document.querySelector<HTMLScriptElement>(
@@ -120,6 +150,7 @@ export function GoogleButton({ onCredential, disabled, text = "continue_with" }:
     script.addEventListener("load", handleLoad);
     return () => {
       isMounted = false;
+      resizeObserver?.disconnect();
       script?.removeEventListener("load", handleLoad);
     };
   }, [text]);
@@ -127,7 +158,7 @@ export function GoogleButton({ onCredential, disabled, text = "continue_with" }:
   if (!GOOGLE_CLIENT_ID) return null;
 
   return (
-    <div className="w-full">
+    <div ref={wrapperRef} className="w-full max-w-full overflow-hidden">
       {!isRendered && (
         <Button
           type="button"
@@ -165,7 +196,7 @@ export function GoogleButton({ onCredential, disabled, text = "continue_with" }:
       )}
       <div
         ref={containerRef}
-        className={`w-full flex justify-center items-center ${isRendered ? "min-h-[44px]" : "hidden"}`}
+        className={`w-full max-w-full flex justify-center items-center overflow-hidden ${isRendered ? "min-h-[44px]" : "hidden"}`}
         style={disabled ? { pointerEvents: "none", opacity: 0.5 } : undefined}
       />
     </div>
