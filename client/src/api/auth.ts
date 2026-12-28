@@ -1,4 +1,4 @@
-import { apiClient } from "./client";
+import { apiClient, setAuthToken } from "./client";
 import type {
   ApiEnvelope,
   ForgotPasswordInput,
@@ -10,6 +10,7 @@ import type {
 
 interface UserPayload {
   user: User;
+  token?: string;
 }
 
 interface MePayload {
@@ -19,20 +20,29 @@ interface MePayload {
 export const authApi = {
   async register(data: RegisterInput): Promise<User> {
     const res = await apiClient.post<ApiEnvelope<UserPayload>>("/auth/register", data);
+    if (res.data.data.token) setAuthToken(res.data.data.token);
     return res.data.data.user;
   },
 
   async login(data: LoginInput): Promise<User> {
     const res = await apiClient.post<ApiEnvelope<UserPayload>>("/auth/login", data);
+    if (res.data.data.token) setAuthToken(res.data.data.token);
     return res.data.data.user;
   },
 
   async logout(): Promise<void> {
-    await apiClient.post<ApiEnvelope<null>>("/auth/logout");
+    try {
+      await apiClient.post<ApiEnvelope<null>>("/auth/logout");
+    } finally {
+      setAuthToken(null);
+    }
   },
 
   async me(): Promise<User | null> {
     const res = await apiClient.get<ApiEnvelope<MePayload>>("/auth/me");
+    if (!res.data.data.user) {
+      setAuthToken(null);
+    }
     return res.data.data.user;
   },
 
@@ -47,6 +57,7 @@ export const authApi = {
 
   async googleLogin(credential: string): Promise<User> {
     const res = await apiClient.post<ApiEnvelope<UserPayload>>("/auth/google", { credential });
+    if (res.data.data.token) setAuthToken(res.data.data.token);
     return res.data.data.user;
   },
 

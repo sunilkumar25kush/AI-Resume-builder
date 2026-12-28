@@ -8,13 +8,13 @@ const setAuthCookie = (res, token) => res.cookie(COOKIE_NAME, token, COOKIE_OPTI
 export const registerUser = asyncHandler(async (req, res) => {
   const { user, token } = await authService.register(req.validatedBody);
   if (token) setAuthCookie(res, token);
-  res.status(201).json(ApiResponse.created({ user }, "Account created successfully"));
+  res.status(201).json(ApiResponse.created({ user, ...(token ? { token } : {}) }, "Account created successfully"));
 });
 
 export const loginUser = asyncHandler(async (req, res) => {
   const { user, token } = await authService.login(req.validatedBody);
   setAuthCookie(res, token);
-  res.json(ApiResponse.ok({ user }, "Logged in successfully"));
+  res.json(ApiResponse.ok({ user, token }, "Logged in successfully"));
 });
 
 export const logoutUser = asyncHandler(async (req, res) => {
@@ -48,7 +48,7 @@ export const resetPasswordWithToken = asyncHandler(async (req, res) => {
 export const authenticateWithGoogle = asyncHandler(async (req, res) => {
   const { user, token } = await authService.googleAuth(req.validatedBody);
   setAuthCookie(res, token);
-  res.json(ApiResponse.ok({ user }, "Logged in with Google"));
+  res.json(ApiResponse.ok({ user, token }, "Logged in with Google"));
 });
 
 // Backward-compatible aliases

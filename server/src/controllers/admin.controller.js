@@ -20,7 +20,7 @@ export const loginAdmin = asyncHandler(async (req, res) => {
     req,
   });
   setAuthCookie(res, token);
-  res.json(ApiResponse.ok({ user, permissions }, "Admin authenticated"));
+  res.json(ApiResponse.ok({ user, permissions, token }, "Admin authenticated"));
 });
 
 export const loginAdminWithGoogle = asyncHandler(async (req, res) => {
@@ -29,7 +29,7 @@ export const loginAdminWithGoogle = asyncHandler(async (req, res) => {
     req,
   });
   setAuthCookie(res, token);
-  res.json(ApiResponse.ok({ user, permissions }, "Admin authenticated with Google"));
+  res.json(ApiResponse.ok({ user, permissions, token }, "Admin authenticated with Google"));
 });
 
 export const logoutAdmin = asyncHandler(async (req, res) => {

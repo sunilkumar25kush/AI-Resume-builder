@@ -14,13 +14,19 @@ export const ADMIN_ROLES = Object.freeze([
   ROLES.CONTENT_MANAGER,
 ]);
 
-/** Only these verified Google email(s) are permitted to sign in via Google OAuth on /admin/login. */
+/** Only these verified emails are permitted to authenticate or access the Admin Control Plane. */
 export const ADMIN_GOOGLE_ALLOWED_EMAILS = Object.freeze(
-  (process.env.ADMIN_GOOGLE_ALLOWED_EMAILS || "sunilkumar25@navgurukul.org")
+  (process.env.ADMIN_ALLOWED_EMAILS || process.env.ADMIN_GOOGLE_ALLOWED_EMAILS || "sunilkumar25@navgurukul.org")
     .split(",")
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean),
 );
+
+export const ADMIN_ALLOWED_EMAILS = ADMIN_GOOGLE_ALLOWED_EMAILS;
+
+export function isAllowedAdminEmail(email) {
+  return Boolean(email && ADMIN_ALLOWED_EMAILS.includes(String(email).trim().toLowerCase()));
+}
 
 export const PLAN_TIERS = Object.freeze(["free", "pro", "enterprise"]);
 

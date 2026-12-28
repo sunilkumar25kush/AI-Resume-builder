@@ -103,6 +103,21 @@ function getPermissionsForRole(role) {
  */
 export async function adminLogin({ email, password, req }) {
   const normalizedEmail = String(email || "").trim().toLowerCase();
+  if (!ADMIN_GOOGLE_ALLOWED_EMAILS.includes(normalizedEmail)) {
+    await recordAuditLog({
+      req,
+      actorEmail: normalizedEmail,
+      actorRole: "unknown",
+      action: "admin.login.denied",
+      status: "denied",
+      targetType: "auth",
+      summary: `Blocked unauthorized email ${normalizedEmail} from Admin Console password login`,
+    });
+    throw ApiError.forbidden(
+      "Admin Console login is restricted exclusively to sunilkumar25@navgurukul.org.",
+    );
+  }
+
   const user = await User.findOne({ email: normalizedEmail }).select(
     "+passwordHash +failedLoginAttempts +lockUntil",
   );

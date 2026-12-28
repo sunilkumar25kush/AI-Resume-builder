@@ -3,7 +3,7 @@ import { persist } from "zustand/middleware";
 
 import { adminApi } from "@/api/admin";
 import { authApi } from "@/api/auth";
-import { setUnauthorizedHandler } from "@/api/client";
+import { setAuthToken, setUnauthorizedHandler } from "@/api/client";
 import { REQUIRE_AUTH } from "@/constants";
 import type { LoginInput, RegisterInput, UpdateProfileInput, User } from "@/types";
 
@@ -110,6 +110,7 @@ export const useAuthStore = create<AuthState>()(
     try {
       await authApi.logout();
     } finally {
+      setAuthToken(null);
       set({ user: null, status: "guest" });
     }
   },
@@ -122,6 +123,7 @@ export const useAuthStore = create<AuthState>()(
         await adminApi.logout();
       }
     } finally {
+      setAuthToken(null);
       set({ user: null, status: "guest" });
     }
   },
@@ -137,6 +139,7 @@ export const useAuthStore = create<AuthState>()(
 // Expired/invalid session anywhere → drop user state (routes redirect to /login when auth is required).
 setUnauthorizedHandler(() => {
   if (REQUIRE_AUTH) {
+    setAuthToken(null);
     useAuthStore.getState().setUser(null);
   }
 });

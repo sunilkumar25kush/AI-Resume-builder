@@ -135,6 +135,12 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly AdminPermission[]> = {
   ],
 };
 
+export const ADMIN_ALLOWED_EMAIL = "sunilkumar25@navgurukul.org";
+
+export function isAllowedAdminEmail(email?: string | null): boolean {
+  return Boolean(email && email.trim().toLowerCase() === ADMIN_ALLOWED_EMAIL);
+}
+
 export function isAdminRole(role?: UserRole | null): role is AdminRole {
   return Boolean(role && (ADMIN_ROLES as readonly string[]).includes(role));
 }

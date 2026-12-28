@@ -1,4 +1,4 @@
-import { apiClient } from "./client";
+import { apiClient, setAuthToken } from "./client";
 import type {
   ApiEnvelope,
   GithubReadme,
@@ -13,6 +13,7 @@ import type { Portfolio } from "@/types/portfolio";
 export interface AdminAuthSession {
   user: User;
   permissions: string[];
+  token?: string;
 }
 
 export type AuditStatus = "success" | "failure" | "denied";
@@ -1054,20 +1055,30 @@ export interface AdminSupportListResponse {
 export const adminApi = {
   async login(payload: LoginInput): Promise<AdminAuthSession> {
     const res = await apiClient.post<ApiEnvelope<AdminAuthSession>>("/admin/auth/login", payload);
+    if (res.data.data.token) setAuthToken(res.data.data.token);
     return res.data.data;
   },
 
   async googleLogin(credential: string): Promise<AdminAuthSession> {
     const res = await apiClient.post<ApiEnvelope<AdminAuthSession>>("/admin/auth/google", { credential });
+    if (res.data.data.token) setAuthToken(res.data.data.token);
     return res.data.data;
   },
 
   async logout(): Promise<void> {
-    await apiClient.post("/admin/auth/logout");
+    try {
+      await apiClient.post("/admin/auth/logout");
+    } finally {
+      setAuthToken(null);
+    }
   },
 
   async logoutAll(): Promise<void> {
-    await apiClient.post("/admin/auth/logout-all");
+    try {
+      await apiClient.post("/admin/auth/logout-all");
+    } finally {
+      setAuthToken(null);
+    }
   },
 
   async me(): Promise<AdminAuthSession> {

@@ -14,7 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GOOGLE_CLIENT_ID } from "@/constants";
-import { isAdminRole, ROLE_LABELS } from "@/constants/roles";
+import { ADMIN_ALLOWED_EMAIL, isAdminRole, isAllowedAdminEmail, ROLE_LABELS } from "@/constants/roles";
 import { toast } from "@/lib/toast";
 import { useAuthStore } from "@/stores/auth";
 
@@ -41,12 +41,18 @@ export default function AdminLoginPage() {
     formState: { errors },
   } = useForm<AdminLoginValues>({ resolver: zodResolver(adminLoginSchema) });
 
-  if (status === "authenticated" && user && isAdminRole(user.role)) {
+  if (status === "authenticated" && user && isAdminRole(user.role) && isAllowedAdminEmail(user.email)) {
     const target = (location.state as { from?: string } | null)?.from || "/admin/dashboard";
     return <Navigate to={target.startsWith("/admin") ? target : "/admin/dashboard"} replace />;
   }
 
   const onSubmit = handleSubmit(async (values) => {
+    if (!isAllowedAdminEmail(values.email)) {
+      const msg = `Admin sign-in is restricted exclusively to ${ADMIN_ALLOWED_EMAIL}.`;
+      setErrorMessage(msg);
+      toast.error(msg);
+      return;
+    }
     setSubmitting(true);
     setErrorMessage(null);
     try {
@@ -83,11 +89,12 @@ export default function AdminLoginPage() {
           </p>
         </div>
 
-        {status === "authenticated" && user && !isAdminRole(user.role) && (
+        {status === "authenticated" && user && (!isAdminRole(user.role) || !isAllowedAdminEmail(user.email)) && (
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2.5">
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden />
             <div>
-              Currently signed in as standard user <strong>{user.email}</strong>. Enter staff credentials below to switch to an Admin session.
+              Currently signed in as <strong>{user.email}</strong>. Admin Control Plane access is restricted exclusively to{" "}
+              <strong>{ADMIN_ALLOWED_EMAIL}</strong>.
             </div>
           </div>
         )}
@@ -117,7 +124,7 @@ export default function AdminLoginPage() {
                   id="admin-email"
                   type="email"
                   autoComplete="email"
-                  placeholder="admin@company.com"
+                  placeholder={ADMIN_ALLOWED_EMAIL}
                   {...register("email")}
                 />
                 {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}

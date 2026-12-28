@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { ADMIN_ROLES, GUEST_EXPLORER_EMAIL, REQUIRE_AUTH, ROLE_PERMISSIONS, ROLES } from "../constants/index.js";
+import { ADMIN_ROLES, GUEST_EXPLORER_EMAIL, REQUIRE_AUTH, ROLE_PERMISSIONS, ROLES, isAllowedAdminEmail } from "../constants/index.js";
 import { runWithAiUserContext } from "../services/ai/aiTelemetry.service.js";
 import User from "../models/User.js";
 import { ApiError } from "../utils/ApiError.js";
@@ -174,6 +174,12 @@ export async function protectAdmin(req, res, next) {
 
     if (!ADMIN_ROLES.includes(user.role)) {
       throw ApiError.forbidden("Administrator privileges required");
+    }
+
+    if (!isAllowedAdminEmail(user.email)) {
+      throw ApiError.forbidden(
+        "Administrator access is restricted exclusively to the authorized administrator account (sunilkumar25@navgurukul.org).",
+      );
     }
 
     req.user = user;

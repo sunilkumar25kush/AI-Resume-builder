@@ -2,11 +2,48 @@ import axios from "axios";
 
 import { API_BASE_URL } from "@/constants";
 
-/** Shared axios instance — cookie-based auth, 401s handled centrally. */
+/** Shared axios instance — cookie-based auth with Bearer fallback for cross-origin browsers. */
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   withCredentials: true,
   timeout: 30_000,
+});
+
+const AUTH_TOKEN_KEY = "arb_auth_token";
+let inMemoryAuthToken: string | null = null;
+
+export function getAuthToken(): string | null {
+  if (inMemoryAuthToken) return inMemoryAuthToken;
+  try {
+    const stored = typeof window !== "undefined" ? window.localStorage.getItem(AUTH_TOKEN_KEY) : null;
+    inMemoryAuthToken = stored || null;
+    return inMemoryAuthToken;
+  } catch {
+    return inMemoryAuthToken;
+  }
+}
+
+export function setAuthToken(token: string | null): void {
+  inMemoryAuthToken = token || null;
+  try {
+    if (typeof window === "undefined") return;
+    if (token) {
+      window.localStorage.setItem(AUTH_TOKEN_KEY, token);
+    } else {
+      window.localStorage.removeItem(AUTH_TOKEN_KEY);
+    }
+  } catch {
+    // Storage disabled (e.g. strict privacy mode) — in-memory token remains active
+  }
+}
+
+apiClient.interceptors.request.use((config) => {
+  const token = getAuthToken();
+  if (token && !config.headers?.Authorization) {
+    config.headers = config.headers ?? {};
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
 });
 
 /**
@@ -25,7 +62,10 @@ export function setUnauthorizedHandler(fn: () => void) {
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) unauthorizedHandler?.();
+    if (error.response?.status === 401) {
+      setAuthToken(null);
+      unauthorizedHandler?.();
+    }
     return Promise.reject(error);
   },
 );

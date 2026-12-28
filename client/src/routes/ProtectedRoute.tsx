@@ -4,7 +4,14 @@ import { Link, Navigate, useLocation } from "react-router";
 import { PageLoader } from "@/components/common/PageLoader";
 import { Button } from "@/components/ui/button";
 import { REQUIRE_AUTH } from "@/constants";
-import { hasAdminPermission, isAdminRole, ROLE_LABELS, type AdminPermission } from "@/constants/roles";
+import {
+  ADMIN_ALLOWED_EMAIL,
+  hasAdminPermission,
+  isAdminRole,
+  isAllowedAdminEmail,
+  ROLE_LABELS,
+  type AdminPermission,
+} from "@/constants/roles";
 import { useAuthStore } from "@/stores/auth";
 
 /**
@@ -68,12 +75,14 @@ export function AdminRoute({
     return <Navigate to="/admin/login" state={{ from: location.pathname }} replace />;
   }
 
-  if (!isAdminRole(user.role)) {
+  if (!isAdminRole(user.role) || !isAllowedAdminEmail(user.email)) {
     return (
       <div className="mx-auto max-w-lg px-4 py-16 text-center space-y-4">
         <h1 className="text-2xl font-bold tracking-tight">Administrator Access Required</h1>
         <p className="text-sm text-muted-foreground">
-          Your account ({user.email}) is signed in as a standard user and does not have permission to view the Admin Panel.
+          {!isAdminRole(user.role)
+            ? `Your account (${user.email}) is signed in as a standard user and does not have permission to view the Admin Panel.`
+            : `Admin Panel access is restricted exclusively to ${ADMIN_ALLOWED_EMAIL}.`}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2">
           <Button asChild variant="outline" className="rounded-xl">
