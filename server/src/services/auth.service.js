@@ -6,6 +6,7 @@ import { OAuth2Client } from "google-auth-library";
 import { env } from "../config/env.js";
 import { ADMIN_LOCKOUT, HTTP_STATUS, ROLES } from "../constants/index.js";
 import User from "../models/User.js";
+import { resolveFrontendUrl, sendPasswordResetEmail } from "./email.service.js";
 import { notificationService } from "./notification.service.js";
 import { getEffectiveSystemSettings } from "./systemSettings.service.js";
 import { ApiError } from "../utils/ApiError.js";
@@ -16,7 +17,8 @@ const googleClient = env.GOOGLE_CLIENT_ID
   : null;
 
 const DUP_KEY_CODE = 11000;
-const RESET_TOKEN_TTL_MS = 60 * 60 * 1000; // 1 hour
+const RESET_TOKEN_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const RESET_TOKEN_EXPIRY_MINUTES = 15;
 
 /** Deterministic hash for reset tokens so they can be queried (bcrypt is salted → not queryable). */
 const hashToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
@@ -121,39 +123,99 @@ async function getMe(userId) {
 }
 
 async function forgotPassword({ email }) {
-  const user = await User.findOne({ email });
-  // Never reveal whether an email exists — same response either way.
-  if (!user) return { resetToken: null };
+  const normalizedEmail = String(email || "").trim().toLowerCase();
+  const user = await User.findOne({ email: normalizedEmail });
+
+  // Never reveal whether an email exists or account status — same generic response either way.
+  if (!user || !user.isActive) {
+    return { sent: false };
+  }
 
   const rawToken = crypto.randomBytes(32).toString("hex");
-  user.passwordResetToken = hashToken(rawToken);
-  user.passwordResetExpires = new Date(Date.now() + RESET_TOKEN_TTL_MS);
-  await user.save();
+  const hashedToken = hashToken(rawToken);
+  const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
 
-  // In development, log the token to the server console so the flow is
-  // testable without an email provider. NEVER return it in the HTTP response
-  // — a misconfigured NODE_ENV=development on staging would expose it to any caller.
-  if (env.NODE_ENV === "development") {
-    console.log(`[dev] password reset token for ${user.email}:`, rawToken);
+  await User.updateOne(
+    { _id: user._id },
+    {
+      $set: {
+        passwordResetToken: hashedToken,
+        passwordResetExpires: expiresAt,
+      },
+    },
+  );
+
+  const resetUrl = `${resolveFrontendUrl()}/reset-password?token=${encodeURIComponent(rawToken)}`;
+
+  try {
+    await sendPasswordResetEmail({
+      to: user.email,
+      name: user.name,
+      resetUrl,
+      expiresInMinutes: RESET_TOKEN_EXPIRY_MINUTES,
+    });
+  } catch (err) {
+    // Clear stored reset token so a failed delivery cannot leave a pending token behind.
+    await User.updateOne(
+      { _id: user._id, passwordResetToken: hashedToken },
+      { $unset: { passwordResetToken: 1, passwordResetExpires: 1 } },
+    ).catch(() => {});
+
+    const status = err?.code === "EMAIL_NOT_CONFIGURED" ? HTTP_STATUS.SERVICE_UNAVAILABLE : HTTP_STATUS.BAD_GATEWAY;
+    throw new ApiError(status, "Unable to send password reset email right now. Please try again later.");
   }
-  return { resetToken: null };
+
+  return { sent: true };
+}
+
+async function validateResetToken({ token }) {
+  const normalizedToken = String(token || "").trim();
+  if (!normalizedToken) return { valid: false };
+
+  const user = await User.findOne({
+    passwordResetToken: hashToken(normalizedToken),
+    passwordResetExpires: { $gt: new Date() },
+  }).select("_id isActive");
+
+  return { valid: Boolean(user && user.isActive) };
 }
 
 async function resetPassword({ token, password }) {
-  const user = await User.findOne({
-    passwordResetToken: hashToken(token),
+  const hashedToken = hashToken(String(token || "").trim());
+  const existing = await User.findOne({
+    passwordResetToken: hashedToken,
     passwordResetExpires: { $gt: new Date() },
   }).select("+passwordResetToken +passwordResetExpires");
 
-  if (!user) throw ApiError.badRequest("Reset token is invalid or has expired");
+  if (!existing || !existing.isActive) {
+    throw ApiError.badRequest("This password reset link is invalid or has expired. Please request a new one.");
+  }
 
-  user.passwordHash = await hashPassword(password);
-  user.passwordResetToken = undefined;
-  user.passwordResetExpires = undefined;
-  user.failedLoginAttempts = 0;
-  user.lockUntil = undefined;
-  user.tokenVersion = (user.tokenVersion ?? 0) + 1;
-  await user.save();
+  const newPasswordHash = await hashPassword(password);
+  const updated = await User.findOneAndUpdate(
+    {
+      _id: existing._id,
+      passwordResetToken: hashedToken,
+      passwordResetExpires: { $gt: new Date() },
+    },
+    {
+      $set: {
+        passwordHash: newPasswordHash,
+        failedLoginAttempts: 0,
+        lockUntil: null,
+        tokenVersion: (existing.tokenVersion ?? 0) + 1,
+      },
+      $unset: {
+        passwordResetToken: 1,
+        passwordResetExpires: 1,
+      },
+    },
+    { returnDocument: "after" },
+  );
+
+  if (!updated) {
+    throw ApiError.badRequest("This password reset link is invalid or has already been used.");
+  }
 }
 
 async function googleAuth({ credential }) {
@@ -229,6 +291,7 @@ export const authService = {
   login,
   getMe,
   forgotPassword,
+  validateResetToken,
   resetPassword,
   googleAuth,
 };

@@ -1,0 +1,199 @@
+import { Resend } from "resend";
+
+import { env } from "../config/env.js";
+
+const DEFAULT_PRODUCTION_FRONTEND_URL = "https://ai-resume-builder-client-three.vercel.app";
+
+let resendClient = null;
+let cachedApiKey = "";
+
+function getResendClient() {
+  const apiKey = String(env.RESEND_API_KEY || "").trim();
+  if (!apiKey) return null;
+  if (!resendClient || cachedApiKey !== apiKey) {
+    resendClient = new Resend(apiKey);
+    cachedApiKey = apiKey;
+  }
+  return resendClient;
+}
+
+/** Resolves the public frontend origin used inside transactional emails without hardcoding localhost in production. */
+export function resolveFrontendUrl() {
+  const explicit = String(env.FRONTEND_URL || env.CLIENT_URL || "").trim();
+  if (explicit) {
+    return explicit.replace(/\/+$/, "");
+  }
+
+  const corsCandidates = String(env.CORS_ORIGIN || "")
+    .split(",")
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+
+  if (env.NODE_ENV === "production") {
+    const prodOrigin = corsCandidates.find(
+      (origin) => !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin),
+    );
+    return prodOrigin || DEFAULT_PRODUCTION_FRONTEND_URL;
+  }
+
+  return corsCandidates[0] || "http://localhost:5173";
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function redactEmailForLogs(email) {
+  const trimmed = String(email || "").trim().toLowerCase();
+  const atIndex = trimmed.indexOf("@");
+  if (atIndex <= 1) return trimmed ? "***" : "unknown";
+  return `${trimmed.slice(0, 2)}***${trimmed.slice(atIndex)}`;
+}
+
+export function isEmailServiceConfigured() {
+  return Boolean(String(env.RESEND_API_KEY || "").trim() && String(env.EMAIL_FROM || "").trim());
+}
+
+/** Builds a responsive HTML password-reset email with ResumeBuddy branding. */
+export function buildPasswordResetEmailHtml({ name, resetUrl, expiresInMinutes = 15 }) {
+  const safeName = escapeHtml(name ? name.split(/\s+/)[0] : "there");
+  const safeUrl = escapeHtml(resetUrl);
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reset your ResumeBuddy password</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f4f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#18181b;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f4f4f7;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background-color:#ffffff;border-radius:16px;border:1px solid #e4e4e7;overflow:hidden;box-shadow:0 2px 8px rgba(15,23,42,0.04);">
+          <tr>
+            <td style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);padding:24px 32px;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td style="background-color:#4f46e5;color:#ffffff;font-weight:700;font-size:15px;width:36px;height:36px;border-radius:10px;text-align:center;vertical-align:middle;">
+                    RB
+                  </td>
+                  <td style="padding-left:12px;">
+                    <div style="font-size:18px;font-weight:700;color:#ffffff;letter-spacing:-0.01em;line-height:1.2;">ResumeBuddy</div>
+                    <div style="font-size:12px;color:#cbd5e1;line-height:1.3;">AI Resume &amp; Portfolio Builder</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:32px;">
+              <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#0f172a;letter-spacing:-0.02em;">
+                Password Reset Request
+              </h1>
+              <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#3f3f46;">
+                Hi ${safeName},
+              </p>
+              <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#3f3f46;">
+                We received a request to reset the password for your ResumeBuddy account. Click the button below to choose a new password.
+              </p>
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 24px;">
+                <tr>
+                  <td align="center" style="border-radius:10px;background-color:#18181b;">
+                    <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:13px 26px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:10px;">
+                      Reset Password
+                    </a>
+                  </td>
+                </tr>
+              </table>
+              <div style="margin:0 0 24px;padding:14px 16px;background-color:#fefce8;border:1px solid #fef08a;border-radius:10px;font-size:13px;line-height:1.5;color:#854d0e;">
+                <strong>Important:</strong> This password reset link expires in <strong>${expiresInMinutes} minutes</strong> and can only be used once.
+              </div>
+              <p style="margin:0 0 8px;font-size:13px;line-height:1.5;color:#52525b;">
+                If the button above does not work, copy and paste this link into your browser:
+              </p>
+              <p style="margin:0 0 24px;font-size:12px;line-height:1.6;word-break:break-all;color:#4f46e5;">
+                <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="color:#4f46e5;text-decoration:underline;">${safeUrl}</a>
+              </p>
+              <hr style="border:none;border-top:1px solid #e4e4e7;margin:0 0 20px;" />
+              <p style="margin:0;font-size:13px;line-height:1.6;color:#71717a;">
+                If you did not request a password reset, you can safely ignore this email. Your account remains secure and your password will not change.
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:18px 32px;background-color:#fafafa;border-top:1px solid #e4e4e7;font-size:12px;color:#71717a;text-align:center;">
+              Sent by ResumeBuddy · Please do not reply to this automated email.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+export function buildPasswordResetEmailText({ name, resetUrl, expiresInMinutes = 15 }) {
+  const safeName = name ? name.split(/\s+/)[0] : "there";
+  return [
+    `Hi ${safeName},`,
+    "",
+    "We received a request to reset the password for your ResumeBuddy account.",
+    "",
+    `Reset your password using this link (expires in ${expiresInMinutes} minutes):`,
+    resetUrl,
+    "",
+    "This link can only be used once.",
+    "If you did not request a password reset, you can safely ignore this email and your password will not change.",
+    "",
+    "- ResumeBuddy",
+  ].join("\n");
+}
+
+/** Sends a password reset email through Resend and logs non-sensitive delivery metadata. */
+export async function sendPasswordResetEmail({ to, name, resetUrl, expiresInMinutes = 15 }) {
+  const client = getResendClient();
+  const from = String(env.EMAIL_FROM || "").trim();
+  const recipientMask = redactEmailForLogs(to);
+
+  if (!client || !from) {
+    console.error("[email] Password reset email aborted: Resend is not configured (missing RESEND_API_KEY or EMAIL_FROM)");
+    const err = new Error("Email delivery service is not configured on this server.");
+    err.code = "EMAIL_NOT_CONFIGURED";
+    throw err;
+  }
+
+  const { data, error } = await client.emails.send({
+    from,
+    to: [to],
+    subject: "Reset your ResumeBuddy password",
+    html: buildPasswordResetEmailHtml({ name, resetUrl, expiresInMinutes }),
+    text: buildPasswordResetEmailText({ name, resetUrl, expiresInMinutes }),
+  });
+
+  if (error) {
+    console.error("[email] Resend delivery failed", {
+      recipient: recipientMask,
+      statusCode: error.statusCode ?? null,
+      name: error.name || "ResendError",
+      message: error.message || "Unknown delivery failure",
+    });
+    const deliveryErr = new Error(error.message || "Failed to send password reset email");
+    deliveryErr.code = "EMAIL_DELIVERY_FAILED";
+    deliveryErr.statusCode = error.statusCode;
+    throw deliveryErr;
+  }
+
+  console.info("[email] Password reset email sent", {
+    recipient: recipientMask,
+    emailId: data?.id || null,
+  });
+
+  return { id: data?.id || null };
+}

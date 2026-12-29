@@ -109,11 +109,14 @@ export const HTTP_STATUS = Object.freeze({
   LOCKED: 423,
   TOO_MANY_REQUESTS: 429,
   INTERNAL_SERVER_ERROR: 500,
+  BAD_GATEWAY: 502,
+  SERVICE_UNAVAILABLE: 503,
 });
 
 export const RATE_LIMITS = Object.freeze({
   GLOBAL: { windowMs: 15 * 60 * 1000, max: 300 },
   AUTH: { windowMs: 15 * 60 * 1000, max: 50 },
+  PASSWORD_RESET: { windowMs: 15 * 60 * 1000, max: 5 },
   ADMIN_AUTH: { windowMs: 15 * 60 * 1000, max: 15 },
   AI: { windowMs: 60 * 1000, max: 20 },
 });

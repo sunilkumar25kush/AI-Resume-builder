@@ -15,9 +15,13 @@ export const forgotPasswordSchema = z.object({
   email: z.string().trim().toLowerCase().email("Invalid email"),
 });
 
+export const validateResetTokenQuerySchema = z.object({
+  token: z.string().trim().min(20, "Invalid reset token").max(256, "Invalid reset token"),
+});
+
 export const resetPasswordSchema = z.object({
-  token: z.string().min(20, "Invalid reset token"),
-  password: z.string().min(8, "Password must be at least 8 characters").max(72),
+  token: z.string().trim().min(20, "Invalid reset token").max(256, "Invalid reset token"),
+  password: z.string().min(8, "Password must be at least 8 characters").max(72, "Password too long"),
 });
 
 export const googleAuthSchema = z.object({

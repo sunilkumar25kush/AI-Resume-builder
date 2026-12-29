@@ -22,6 +22,7 @@ type ForgotFormValues = z.infer<typeof forgotSchema>;
 export default function ForgotPasswordPage() {
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const {
     register,
@@ -31,16 +32,15 @@ export default function ForgotPasswordPage() {
 
   const onSubmit = handleSubmit(async (values) => {
     setSubmitting(true);
+    setErrorMessage(null);
     try {
-      const result = await authApi.forgotPassword(values);
+      await authApi.forgotPassword(values);
       setSent(true);
       toast.success("If an account exists, a reset link has been sent");
-      if (result.devResetToken) {
-        // Dev-only: no email provider configured yet — show the token for testing.
-        toast.info(`Dev reset token: ${result.devResetToken.slice(0, 16)}…`, { duration: 8000 });
-      }
     } catch (error) {
-      toast.error(getApiErrorMessage(error));
+      const msg = getApiErrorMessage(error);
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
@@ -54,11 +54,24 @@ export default function ForgotPasswordPage() {
             <MailCheck className="h-6 w-6" aria-hidden />
           </span>
           <p className="text-sm text-muted-foreground">
-            Open the reset link from your email to choose a new password.
+            Open the reset link from your email to choose a new password. The link expires in 15 minutes and can only be used once.
           </p>
-          <Button asChild variant="outline" className="mt-2 w-full">
-            <Link to="/login">Back to login</Link>
-          </Button>
+          <p className="text-xs text-muted-foreground">
+            Didn&apos;t receive it? Check your spam folder or try again shortly.
+          </p>
+          <div className="mt-2 flex w-full flex-col gap-2">
+            <Button asChild variant="outline" className="w-full">
+              <Link to="/login">Back to login</Link>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="w-full text-xs"
+              onClick={() => setSent(false)}
+            >
+              Try another email
+            </Button>
+          </div>
         </div>
       </AuthFormCard>
     );
@@ -78,6 +91,15 @@ export default function ForgotPasswordPage() {
       }
     >
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        {errorMessage ? (
+          <div
+            role="alert"
+            className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          >
+            {errorMessage}
+          </div>
+        ) : null}
+
         <div className="flex flex-col gap-2">
           <Label htmlFor="email">Email</Label>
           <Input

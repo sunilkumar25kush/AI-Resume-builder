@@ -492,19 +492,11 @@ export const router = createBrowserRouter([
       },
       {
         path: "/forgot-password",
-        element: (
-          <GuestOnlyRoute>
-            <ForgotPasswordPage />
-          </GuestOnlyRoute>
-        ),
+        element: <ForgotPasswordPage />,
       },
       {
         path: "/reset-password",
-        element: (
-          <GuestOnlyRoute>
-            <ResetPasswordPage />
-          </GuestOnlyRoute>
-        ),
+        element: <ResetPasswordPage />,
       },
     ],
   },

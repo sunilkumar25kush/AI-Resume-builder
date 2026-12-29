@@ -46,13 +46,20 @@ export const authApi = {
     return res.data.data.user;
   },
 
-  async forgotPassword(data: ForgotPasswordInput): Promise<{ devResetToken?: string }> {
-    const res = await apiClient.post<ApiEnvelope<{ devResetToken?: string }>>("/auth/forgot-password", data);
+  async forgotPassword(data: ForgotPasswordInput): Promise<void> {
+    await apiClient.post<ApiEnvelope<null>>("/auth/forgot-password", data);
+  },
+
+  async validateResetToken(token: string): Promise<{ valid: boolean }> {
+    const res = await apiClient.get<ApiEnvelope<{ valid: boolean }>>("/auth/reset-password/validate", {
+      params: { token },
+    });
     return res.data.data;
   },
 
   async resetPassword(data: ResetPasswordInput): Promise<void> {
     await apiClient.post<ApiEnvelope<null>>("/auth/reset-password", data);
+    setAuthToken(null);
   },
 
   async googleLogin(credential: string): Promise<User> {

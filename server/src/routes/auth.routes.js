@@ -2,7 +2,7 @@ import { Router } from "express";
 
 import * as authController from "../controllers/auth.controller.js";
 import { optionalProtect, protect } from "../middlewares/auth.js";
-import { authLimiter } from "../middlewares/rateLimiter.js";
+import { authLimiter, forgotPasswordLimiter } from "../middlewares/rateLimiter.js";
 import { validate } from "../middlewares/validate.js";
 import * as authValidations from "../validations/auth.js";
 
@@ -24,9 +24,16 @@ router.post(
 );
 router.post(
   "/forgot-password",
+  forgotPasswordLimiter,
   authLimiter,
   validate({ body: authValidations.forgotPasswordSchema }),
   authController.forgotPassword,
+);
+router.get(
+  "/reset-password/validate",
+  authLimiter,
+  validate({ query: authValidations.validateResetTokenQuerySchema }),
+  authController.validateResetToken,
 );
 router.post(
   "/reset-password",

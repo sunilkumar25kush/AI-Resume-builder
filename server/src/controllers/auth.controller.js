@@ -40,8 +40,14 @@ export const requestPasswordReset = asyncHandler(async (req, res) => {
   );
 });
 
+export const validateResetPasswordToken = asyncHandler(async (req, res) => {
+  const result = await authService.validateResetToken(req.validatedQuery);
+  res.json(ApiResponse.ok(result, result.valid ? "Reset token is valid" : "Reset token is invalid or has expired"));
+});
+
 export const resetPasswordWithToken = asyncHandler(async (req, res) => {
   await authService.resetPassword(req.validatedBody);
+  clearAuthCookie(res);
   res.json(ApiResponse.ok(null, "Password reset successfully"));
 });
 
@@ -57,6 +63,7 @@ export const login = loginUser;
 export const logout = logoutUser;
 export const getMe = getCurrentUserSession;
 export const forgotPassword = requestPasswordReset;
+export const validateResetToken = validateResetPasswordToken;
 export const resetPassword = resetPasswordWithToken;
 export const googleAuth = authenticateWithGoogle;
 

@@ -38,6 +38,18 @@ export const authLimiter = rateLimit({
   handler,
 });
 
+/** Dedicated strict limiter — applied to /api/auth/forgot-password to prevent reset email abuse. */
+export const forgotPasswordLimiter = rateLimit({
+  windowMs: RATE_LIMITS.PASSWORD_RESET.windowMs,
+  limit: RATE_LIMITS.PASSWORD_RESET.max,
+  keyGenerator: (req) => resolveClientIpKey(req),
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  validate: { xForwardedForHeader: false },
+  handler: (_req, _res, next) =>
+    next(ApiError.tooManyRequests("Too many password reset requests. Please try again in 15 minutes.")),
+});
+
 /** Dedicated strict limiter — applied to /api/admin/auth/login brute-force attempts. */
 export const adminAuthLimiter = rateLimit({
   windowMs: RATE_LIMITS.ADMIN_AUTH.windowMs,
