@@ -1,3 +1,4 @@
+import nodemailer from "nodemailer";
 import { Resend } from "resend";
 
 import { env } from "../config/env.js";
@@ -6,6 +7,8 @@ const DEFAULT_PRODUCTION_FRONTEND_URL = "https://ai-resume-builder-client-three.
 
 let resendClient = null;
 let cachedApiKey = "";
+let smtpTransporter = null;
+let cachedSmtpSignature = "";
 
 function getResendClient() {
   const apiKey = String(env.RESEND_API_KEY || "").trim();
@@ -15,6 +18,56 @@ function getResendClient() {
     cachedApiKey = apiKey;
   }
   return resendClient;
+}
+
+function resolveSmtpConfig() {
+  const user = String(env.SMTP_USER || "").trim();
+  const rawPass = String(env.SMTP_PASS || "").trim();
+  if (!user || !rawPass) return null;
+
+  const inferredGmailHost = /@(gmail\.com|googlemail\.com|navgurukul\.org)$/i.test(user)
+    ? "smtp.gmail.com"
+    : "";
+  const host = String(env.SMTP_HOST || "").trim() || inferredGmailHost;
+  if (!host) return null;
+
+  const port = env.SMTP_PORT || 465;
+  const secureEnv = String(env.SMTP_SECURE || "").trim().toLowerCase();
+  const secure =
+    secureEnv === "true" || secureEnv === "1"
+      ? true
+      : secureEnv === "false" || secureEnv === "0"
+        ? false
+        : port === 465;
+
+  // Google App Passwords are often copied with spaces every 4 characters
+  const pass = /gmail\.com$/i.test(host) ? rawPass.replace(/\s+/g, "") : rawPass;
+
+  const explicitSmtpFrom = String(env.SMTP_FROM || "").trim();
+  const generalFrom = String(env.EMAIL_FROM || "").trim();
+  const canReuseEmailFrom = Boolean(generalFrom && !/onboarding@resend\.dev/i.test(generalFrom));
+  const from = explicitSmtpFrom || (canReuseEmailFrom ? generalFrom : `ResumeBuddy <${user}>`);
+
+  return { host, port, secure, user, pass, from };
+}
+
+function getSmtpTransporter() {
+  const cfg = resolveSmtpConfig();
+  if (!cfg) return null;
+  const signature = `${cfg.host}:${cfg.port}:${cfg.secure}:${cfg.user}`;
+  if (!smtpTransporter || cachedSmtpSignature !== signature) {
+    smtpTransporter = nodemailer.createTransport({
+      host: cfg.host,
+      port: cfg.port,
+      secure: cfg.secure,
+      auth: { user: cfg.user, pass: cfg.pass },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
+    });
+    cachedSmtpSignature = signature;
+  }
+  return { transporter: smtpTransporter, from: cfg.from, host: cfg.host };
 }
 
 /** Resolves the public frontend origin used inside transactional emails without hardcoding localhost in production. */
@@ -56,7 +109,9 @@ function redactEmailForLogs(email) {
 }
 
 export function isEmailServiceConfigured() {
-  return Boolean(String(env.RESEND_API_KEY || "").trim() && String(env.EMAIL_FROM || "").trim());
+  const hasSmtp = Boolean(resolveSmtpConfig());
+  const hasResend = Boolean(String(env.RESEND_API_KEY || "").trim() && String(env.EMAIL_FROM || "").trim());
+  return hasSmtp || hasResend;
 }
 
 /** Builds a responsive HTML password-reset email with ResumeBuddy branding. */
@@ -156,25 +211,38 @@ export function buildPasswordResetEmailText({ name, resetUrl, expiresInMinutes =
   ].join("\n");
 }
 
-/** Sends a password reset email through Resend and logs non-sensitive delivery metadata. */
-export async function sendPasswordResetEmail({ to, name, resetUrl, expiresInMinutes = 15 }) {
+async function sendViaSmtp({ to, subject, html, text, recipientMask }) {
+  const smtp = getSmtpTransporter();
+  if (!smtp) return null;
+
+  const info = await smtp.transporter.sendMail({
+    from: smtp.from,
+    to,
+    subject,
+    html,
+    text,
+  });
+
+  console.info("[email] Password reset email sent via SMTP", {
+    recipient: recipientMask,
+    host: smtp.host,
+    messageId: info?.messageId || null,
+  });
+
+  return { id: info?.messageId || null, provider: "smtp" };
+}
+
+async function sendViaResend({ to, subject, html, text, recipientMask }) {
   const client = getResendClient();
   const from = String(env.EMAIL_FROM || "").trim();
-  const recipientMask = redactEmailForLogs(to);
-
-  if (!client || !from) {
-    console.error("[email] Password reset email aborted: Resend is not configured (missing RESEND_API_KEY or EMAIL_FROM)");
-    const err = new Error("Email delivery service is not configured on this server.");
-    err.code = "EMAIL_NOT_CONFIGURED";
-    throw err;
-  }
+  if (!client || !from) return null;
 
   const { data, error } = await client.emails.send({
     from,
     to: [to],
-    subject: "Reset your ResumeBuddy password",
-    html: buildPasswordResetEmailHtml({ name, resetUrl, expiresInMinutes }),
-    text: buildPasswordResetEmailText({ name, resetUrl, expiresInMinutes }),
+    subject,
+    html,
+    text,
   });
 
   if (error) {
@@ -190,10 +258,59 @@ export async function sendPasswordResetEmail({ to, name, resetUrl, expiresInMinu
     throw deliveryErr;
   }
 
-  console.info("[email] Password reset email sent", {
+  console.info("[email] Password reset email sent via Resend", {
     recipient: recipientMask,
     emailId: data?.id || null,
   });
 
-  return { id: data?.id || null };
+  return { id: data?.id || null, provider: "resend" };
+}
+
+/** Sends a password reset email via SMTP (preferred, works for any recipient without a custom domain) or Resend. */
+export async function sendPasswordResetEmail({ to, name, resetUrl, expiresInMinutes = 15 }) {
+  const recipientMask = redactEmailForLogs(to);
+  const smtpConfigured = Boolean(resolveSmtpConfig());
+  const resendConfigured = Boolean(getResendClient() && String(env.EMAIL_FROM || "").trim());
+
+  if (!smtpConfigured && !resendConfigured) {
+    console.error("[email] Password reset email aborted: No email provider configured (SMTP_USER/SMTP_PASS or RESEND_API_KEY)");
+    const err = new Error("Email delivery service is not configured on this server.");
+    err.code = "EMAIL_NOT_CONFIGURED";
+    throw err;
+  }
+
+  const subject = "Reset your ResumeBuddy password";
+  const html = buildPasswordResetEmailHtml({ name, resetUrl, expiresInMinutes });
+  const text = buildPasswordResetEmailText({ name, resetUrl, expiresInMinutes });
+
+  let lastError = null;
+
+  if (smtpConfigured) {
+    try {
+      const result = await sendViaSmtp({ to, subject, html, text, recipientMask });
+      if (result) return result;
+    } catch (err) {
+      lastError = err;
+      console.error("[email] SMTP delivery failed", {
+        recipient: recipientMask,
+        code: err?.code || null,
+        responseCode: err?.responseCode ?? null,
+        message: err?.message || "Unknown SMTP error",
+      });
+    }
+  }
+
+  if (resendConfigured) {
+    try {
+      const result = await sendViaResend({ to, subject, html, text, recipientMask });
+      if (result) return result;
+    } catch (err) {
+      lastError = err;
+    }
+  }
+
+  const deliveryErr = new Error(lastError?.message || "Failed to send password reset email");
+  deliveryErr.code = "EMAIL_DELIVERY_FAILED";
+  deliveryErr.statusCode = lastError?.statusCode;
+  throw deliveryErr;
 }
