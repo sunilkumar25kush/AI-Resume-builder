@@ -47,23 +47,20 @@ export function inferCategoryFromTopic(topic, explicitCategory) {
 }
 
 export function getEmailIntegrationStatus() {
+  const hasBrevo = Boolean(process.env.BREVO_API_KEY && (process.env.BREVO_SENDER_EMAIL || process.env.SMTP_USER));
   const hasSmtp = Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
   const hasResend = Boolean(process.env.RESEND_API_KEY);
   const hasSendgrid = Boolean(process.env.SENDGRID_API_KEY);
-  const configured = hasSmtp || hasResend || hasSendgrid;
-  const provider =
-    hasSmtp && hasResend
-      ? "SMTP + Resend"
-      : hasSmtp
-        ? "SMTP"
-        : hasResend
-          ? "Resend"
-          : hasSendgrid
-            ? "SendGrid"
-            : "None configured";
+  const configured = hasBrevo || hasSmtp || hasResend || hasSendgrid;
+  const providers = [
+    hasBrevo ? "Brevo" : null,
+    hasSmtp ? "SMTP" : null,
+    hasResend ? "Resend" : null,
+    hasSendgrid ? "SendGrid" : null,
+  ].filter(Boolean);
   return {
     configured,
-    provider,
+    provider: providers.length ? providers.join(" + ") : "None configured",
     note: configured
       ? "Outbound email delivery is active."
       : "No outbound SMTP/email provider is configured. Replies are stored in the ticket timeline and delivered as in-app notifications for registered users.",

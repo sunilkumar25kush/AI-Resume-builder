@@ -51,6 +51,33 @@ function resolveSmtpConfig() {
   return { host, port, secure, user, pass, from };
 }
 
+function parseFromAddress(raw) {
+  const value = String(raw || "").trim();
+  const match = value.match(/^(?:([^<]+)<)?([^<>\s]+@[^<>\s]+)>?$/);
+  if (!match) return null;
+  return {
+    name: match[1]?.trim().replace(/^"|"$/g, "") || "ResumeBuddy",
+    email: match[2].trim().toLowerCase(),
+  };
+}
+
+function resolveBrevoConfig() {
+  const apiKey = String(env.BREVO_API_KEY || "").trim();
+  if (!apiKey) return null;
+
+  const explicitEmail = String(env.BREVO_SENDER_EMAIL || "").trim();
+  const smtpUser = String(env.SMTP_USER || "").trim();
+  const parsedFrom = parseFromAddress(env.EMAIL_FROM);
+  const reusableFromEmail =
+    parsedFrom?.email && !/onboarding@resend\.dev/i.test(parsedFrom.email) ? parsedFrom.email : "";
+
+  const senderEmail = explicitEmail || smtpUser || reusableFromEmail;
+  if (!senderEmail) return null;
+
+  const senderName = String(env.BREVO_SENDER_NAME || "").trim() || parsedFrom?.name || "ResumeBuddy";
+  return { apiKey, senderEmail, senderName };
+}
+
 function getSmtpTransporter() {
   const cfg = resolveSmtpConfig();
   if (!cfg) return null;
@@ -61,9 +88,9 @@ function getSmtpTransporter() {
       port: cfg.port,
       secure: cfg.secure,
       auth: { user: cfg.user, pass: cfg.pass },
-      connectionTimeout: 10_000,
-      greetingTimeout: 10_000,
-      socketTimeout: 15_000,
+      connectionTimeout: 4_000,
+      greetingTimeout: 4_000,
+      socketTimeout: 10_000,
     });
     cachedSmtpSignature = signature;
   }
@@ -109,9 +136,10 @@ function redactEmailForLogs(email) {
 }
 
 export function isEmailServiceConfigured() {
+  const hasBrevo = Boolean(resolveBrevoConfig());
   const hasSmtp = Boolean(resolveSmtpConfig());
   const hasResend = Boolean(String(env.RESEND_API_KEY || "").trim() && String(env.EMAIL_FROM || "").trim());
-  return hasSmtp || hasResend;
+  return hasBrevo || hasSmtp || hasResend;
 }
 
 /** Builds a responsive HTML password-reset email with ResumeBuddy branding. */
@@ -211,6 +239,49 @@ export function buildPasswordResetEmailText({ name, resetUrl, expiresInMinutes =
   ].join("\n");
 }
 
+async function sendViaBrevo({ to, name, subject, html, text, recipientMask }) {
+  const brevo = resolveBrevoConfig();
+  if (!brevo) return null;
+
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "content-type": "application/json",
+      "api-key": brevo.apiKey,
+    },
+    body: JSON.stringify({
+      sender: { name: brevo.senderName, email: brevo.senderEmail },
+      to: [{ email: to, ...(name ? { name } : {}) }],
+      subject,
+      htmlContent: html,
+      textContent: text,
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    console.error("[email] Brevo delivery failed", {
+      recipient: recipientMask,
+      statusCode: response.status,
+      code: body?.code || null,
+      message: body?.message || response.statusText || "Unknown Brevo error",
+    });
+    const deliveryErr = new Error(body?.message || "Failed to send password reset email via Brevo");
+    deliveryErr.code = "EMAIL_DELIVERY_FAILED";
+    deliveryErr.statusCode = response.status;
+    throw deliveryErr;
+  }
+
+  console.info("[email] Password reset email sent via Brevo", {
+    recipient: recipientMask,
+    messageId: body?.messageId || null,
+  });
+
+  return { id: body?.messageId || null, provider: "brevo" };
+}
+
 async function sendViaSmtp({ to, subject, html, text, recipientMask }) {
   const smtp = getSmtpTransporter();
   if (!smtp) return null;
@@ -266,14 +337,17 @@ async function sendViaResend({ to, subject, html, text, recipientMask }) {
   return { id: data?.id || null, provider: "resend" };
 }
 
-/** Sends a password reset email via SMTP (preferred, works for any recipient without a custom domain) or Resend. */
+/** Sends a password reset email via Brevo HTTP API (works over HTTPS port 443 on Render Free Tier), SMTP, or Resend. */
 export async function sendPasswordResetEmail({ to, name, resetUrl, expiresInMinutes = 15 }) {
   const recipientMask = redactEmailForLogs(to);
+  const brevoConfigured = Boolean(resolveBrevoConfig());
   const smtpConfigured = Boolean(resolveSmtpConfig());
   const resendConfigured = Boolean(getResendClient() && String(env.EMAIL_FROM || "").trim());
 
-  if (!smtpConfigured && !resendConfigured) {
-    console.error("[email] Password reset email aborted: No email provider configured (SMTP_USER/SMTP_PASS or RESEND_API_KEY)");
+  if (!brevoConfigured && !smtpConfigured && !resendConfigured) {
+    console.error(
+      "[email] Password reset email aborted: No email provider configured (BREVO_API_KEY, SMTP_USER/SMTP_PASS, or RESEND_API_KEY)",
+    );
     const err = new Error("Email delivery service is not configured on this server.");
     err.code = "EMAIL_NOT_CONFIGURED";
     throw err;
@@ -284,6 +358,15 @@ export async function sendPasswordResetEmail({ to, name, resetUrl, expiresInMinu
   const text = buildPasswordResetEmailText({ name, resetUrl, expiresInMinutes });
 
   let lastError = null;
+
+  if (brevoConfigured) {
+    try {
+      const result = await sendViaBrevo({ to, name, subject, html, text, recipientMask });
+      if (result) return result;
+    } catch (err) {
+      lastError = err;
+    }
+  }
 
   if (smtpConfigured) {
     try {
