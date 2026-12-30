@@ -47,12 +47,14 @@ export function inferCategoryFromTopic(topic, explicitCategory) {
 }
 
 export function getEmailIntegrationStatus() {
+  const hasWebhook = Boolean(process.env.EMAIL_WEBHOOK_URL);
   const hasBrevo = Boolean(process.env.BREVO_API_KEY && (process.env.BREVO_SENDER_EMAIL || process.env.SMTP_USER));
   const hasSmtp = Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
   const hasResend = Boolean(process.env.RESEND_API_KEY);
   const hasSendgrid = Boolean(process.env.SENDGRID_API_KEY);
-  const configured = hasBrevo || hasSmtp || hasResend || hasSendgrid;
+  const configured = hasWebhook || hasBrevo || hasSmtp || hasResend || hasSendgrid;
   const providers = [
+    hasWebhook ? "Webhook" : null,
     hasBrevo ? "Brevo" : null,
     hasSmtp ? "SMTP" : null,
     hasResend ? "Resend" : null,

@@ -14,6 +14,8 @@ const envSchema = z.object({
   BREVO_API_KEY: z.string().optional().or(z.literal("")),
   BREVO_SENDER_EMAIL: z.string().optional().or(z.literal("")),
   BREVO_SENDER_NAME: z.string().optional().or(z.literal("")),
+  EMAIL_WEBHOOK_URL: z.string().url().optional().or(z.literal("")),
+  EMAIL_WEBHOOK_SECRET: z.string().optional().or(z.literal("")),
   SMTP_HOST: z.string().optional().or(z.literal("")),
   SMTP_PORT: z.coerce.number().int().positive().optional(),
   SMTP_SECURE: z.string().optional().or(z.literal("")),

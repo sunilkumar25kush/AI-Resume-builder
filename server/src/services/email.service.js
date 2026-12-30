@@ -78,6 +78,13 @@ function resolveBrevoConfig() {
   return { apiKey, senderEmail, senderName };
 }
 
+function resolveWebhookConfig() {
+  const url = String(env.EMAIL_WEBHOOK_URL || "").trim();
+  if (!url) return null;
+  const secret = String(env.EMAIL_WEBHOOK_SECRET || "").trim();
+  return { url, secret };
+}
+
 function getSmtpTransporter() {
   const cfg = resolveSmtpConfig();
   if (!cfg) return null;
@@ -136,10 +143,11 @@ function redactEmailForLogs(email) {
 }
 
 export function isEmailServiceConfigured() {
+  const hasWebhook = Boolean(resolveWebhookConfig());
   const hasBrevo = Boolean(resolveBrevoConfig());
   const hasSmtp = Boolean(resolveSmtpConfig());
   const hasResend = Boolean(String(env.RESEND_API_KEY || "").trim() && String(env.EMAIL_FROM || "").trim());
-  return hasBrevo || hasSmtp || hasResend;
+  return hasWebhook || hasBrevo || hasSmtp || hasResend;
 }
 
 /** Builds a responsive HTML password-reset email with ResumeBuddy branding. */
@@ -237,6 +245,61 @@ export function buildPasswordResetEmailText({ name, resetUrl, expiresInMinutes =
     "",
     "- ResumeBuddy",
   ].join("\n");
+}
+
+async function sendViaWebhook({ to, name, subject, html, text, recipientMask }) {
+  const webhook = resolveWebhookConfig();
+  if (!webhook) return null;
+
+  const response = await fetch(webhook.url, {
+    method: "POST",
+    redirect: "follow",
+    headers: {
+      accept: "application/json",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      ...(webhook.secret ? { secret: webhook.secret } : {}),
+      to,
+      name: name || "",
+      senderName: String(env.BREVO_SENDER_NAME || "").trim() || "ResumeBuddy",
+      subject,
+      html,
+      text,
+    }),
+    signal: AbortSignal.timeout(15_000),
+  });
+
+  const rawText = await response.text();
+  let parsed = null;
+  try {
+    parsed = rawText ? JSON.parse(rawText) : null;
+  } catch {
+    parsed = null;
+  }
+
+  const looksLikeHtmlAuthPage = !parsed && /^\s*<!doctype|<html/i.test(rawText);
+
+  if (!response.ok || looksLikeHtmlAuthPage || (parsed && parsed.ok === false)) {
+    const message = looksLikeHtmlAuthPage
+      ? "Webhook returned an HTML login/permission page instead of JSON (ensure Apps Script access is set to Anyone)"
+      : parsed?.error || parsed?.message || response.statusText || "Webhook delivery failed";
+    console.error("[email] Webhook delivery failed", {
+      recipient: recipientMask,
+      statusCode: response.status,
+      message,
+    });
+    const deliveryErr = new Error(message);
+    deliveryErr.code = "EMAIL_DELIVERY_FAILED";
+    deliveryErr.statusCode = response.status;
+    throw deliveryErr;
+  }
+
+  console.info("[email] Password reset email sent via HTTPS webhook", {
+    recipient: recipientMask,
+  });
+
+  return { id: parsed?.id || null, provider: "webhook" };
 }
 
 async function sendViaBrevo({ to, name, subject, html, text, recipientMask }) {
@@ -337,16 +400,17 @@ async function sendViaResend({ to, subject, html, text, recipientMask }) {
   return { id: data?.id || null, provider: "resend" };
 }
 
-/** Sends a password reset email via Brevo HTTP API (works over HTTPS port 443 on Render Free Tier), SMTP, or Resend. */
+/** Sends a password reset email via HTTPS webhook (e.g. Google Apps Script), Brevo HTTP API, SMTP, or Resend. */
 export async function sendPasswordResetEmail({ to, name, resetUrl, expiresInMinutes = 15 }) {
   const recipientMask = redactEmailForLogs(to);
+  const webhookConfigured = Boolean(resolveWebhookConfig());
   const brevoConfigured = Boolean(resolveBrevoConfig());
   const smtpConfigured = Boolean(resolveSmtpConfig());
   const resendConfigured = Boolean(getResendClient() && String(env.EMAIL_FROM || "").trim());
 
-  if (!brevoConfigured && !smtpConfigured && !resendConfigured) {
+  if (!webhookConfigured && !brevoConfigured && !smtpConfigured && !resendConfigured) {
     console.error(
-      "[email] Password reset email aborted: No email provider configured (BREVO_API_KEY, SMTP_USER/SMTP_PASS, or RESEND_API_KEY)",
+      "[email] Password reset email aborted: No email provider configured (EMAIL_WEBHOOK_URL, BREVO_API_KEY, SMTP_USER/SMTP_PASS, or RESEND_API_KEY)",
     );
     const err = new Error("Email delivery service is not configured on this server.");
     err.code = "EMAIL_NOT_CONFIGURED";
@@ -358,6 +422,15 @@ export async function sendPasswordResetEmail({ to, name, resetUrl, expiresInMinu
   const text = buildPasswordResetEmailText({ name, resetUrl, expiresInMinutes });
 
   let lastError = null;
+
+  if (webhookConfigured) {
+    try {
+      const result = await sendViaWebhook({ to, name, subject, html, text, recipientMask });
+      if (result) return result;
+    } catch (err) {
+      lastError = err;
+    }
+  }
 
   if (brevoConfigured) {
     try {
