@@ -32,6 +32,7 @@ interface LiveAtsInsightsCardProps {
   loading: boolean;
   error: string | null;
   onRetry: () => void;
+  className?: string;
 }
 
 function formatShortDate(value?: string): string {
@@ -100,6 +101,7 @@ export function LiveAtsInsightsCard({
   loading,
   error,
   onRetry,
+  className,
 }: LiveAtsInsightsCardProps) {
   const [selectedResumeId, setSelectedResumeId] = useState<string>("");
   const [showMethodology, setShowMethodology] = useState(false);
@@ -168,7 +170,7 @@ export function LiveAtsInsightsCard({
     : "/intelligence";
 
   return (
-    <Card className="lg:col-span-5 flex flex-col">
+    <Card className={className ? `flex flex-col ${className}` : "lg:col-span-5 flex flex-col"}>
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
