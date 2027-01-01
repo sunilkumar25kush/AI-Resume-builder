@@ -239,6 +239,18 @@ export function ReadmeMarkdownPreview({
           margin-left: auto;
           margin-right: auto;
         }
+        .gh-readme-${uniqueId} h1[align="center"],
+        .gh-readme-${uniqueId} h2[align="center"],
+        .gh-readme-${uniqueId} h3[align="center"],
+        .gh-readme-${uniqueId} h4[align="center"] {
+          justify-content: center;
+          text-align: center !important;
+          display: flex;
+          border-bottom: 1px solid ${isDark ? "#21262d" : "#d8dee4"};
+          padding-bottom: 0.4rem;
+          margin-top: 1.5rem;
+          margin-bottom: 1rem;
+        }
         .gh-readme-${uniqueId} [align="left"] {
           text-align: left !important;
         }
@@ -281,6 +293,31 @@ export function ReadmeMarkdownPreview({
         .gh-readme-${uniqueId} th[align="center"] {
           text-align: center !important;
         }
+        .gh-readme-${uniqueId} table[border="0"],
+        .gh-readme-${uniqueId} table[data-layout="borderless"] {
+          border: none !important;
+          margin: 0.5rem 0;
+        }
+        .gh-readme-${uniqueId} table[border="0"] td,
+        .gh-readme-${uniqueId} table[border="0"] th,
+        .gh-readme-${uniqueId} table[data-layout="borderless"] td,
+        .gh-readme-${uniqueId} table[data-layout="borderless"] th {
+          border: none !important;
+          padding: 0.35rem 0.5rem;
+          background: transparent !important;
+        }
+        .gh-readme-${uniqueId} table[data-layout="philosophy-box"] {
+          width: 82%;
+          margin: 0.75rem auto;
+          border-collapse: separate;
+          border-spacing: 0;
+        }
+        .gh-readme-${uniqueId} table[data-layout="philosophy-box"] td {
+          border: 1px solid ${isDark ? "#30363d" : "#d0d7de"} !important;
+          border-radius: 12px;
+          padding: 1rem 1.35rem !important;
+          background-color: ${isDark ? "#11161d" : "#f6f8fa"} !important;
+        }
         .gh-readme-${uniqueId} img {
           max-width: 100%;
           box-sizing: content-box;
@@ -319,6 +356,14 @@ export function ReadmeMarkdownPreview({
           border-radius: 6px;
           padding: 0.2em 0.4em;
           font-size: 85%;
+        }
+        .gh-readme-${uniqueId} code[data-style="plain"] {
+          background-color: transparent !important;
+          padding: 0 !important;
+          border-radius: 0 !important;
+          font-size: 14px !important;
+          letter-spacing: 0.03em;
+          color: ${isDark ? "#e6edf3" : "#1f2328"};
         }
       `}</style>
 

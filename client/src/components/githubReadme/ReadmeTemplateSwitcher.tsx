@@ -92,6 +92,10 @@ export function ReadmeTemplateSwitcher({
 
   const getTemplateIcon = (tplId: string) => {
     switch (tplId) {
+      case "shady-creation-backend":
+        return <Feather className="h-4 w-4 text-sky-300" />;
+      case "anandhan-monochrome":
+        return <Sparkles className="h-4 w-4 text-amber-300" />;
       case "hugo-starry-cyber":
         return <Sparkles className="h-4 w-4 text-cyan-400" />;
       case "sahil-dev-stack":

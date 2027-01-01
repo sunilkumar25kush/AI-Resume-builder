@@ -324,12 +324,31 @@ export function GithubReadmePreviewPage() {
                 }`}
               >
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-foreground">{username}</span>
+                  <span
+                    className={`font-semibold ${
+                      githubTheme === "dark" ? "text-[#e6edf3]" : "text-[#1f2328]"
+                    }`}
+                  >
+                    {username}
+                  </span>
                   <span>/</span>
-                  <span className="font-semibold text-foreground">README.md</span>
+                  <span
+                    className={`font-semibold ${
+                      githubTheme === "dark" ? "text-[#e6edf3]" : "text-[#1f2328]"
+                    }`}
+                  >
+                    README.md
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge variant="outline" className="text-[10px] font-mono">
+                  <Badge
+                    variant="outline"
+                    className={`text-[10px] font-mono ${
+                      githubTheme === "dark"
+                        ? "border-[#30363d] text-[#c9d1d9] bg-[#0d1117]"
+                        : "border-[#d0d7de] text-[#57606a] bg-white"
+                    }`}
+                  >
                     Public
                   </Badge>
                 </div>

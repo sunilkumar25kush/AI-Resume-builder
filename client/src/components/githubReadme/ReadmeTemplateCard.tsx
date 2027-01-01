@@ -14,6 +14,10 @@ export function ReadmeTemplateCard({ template, onUse, onPreview }: ReadmeTemplat
   // Select icon according to template
   const getTemplateIcon = () => {
     switch (template.id) {
+      case "shady-creation-backend":
+        return <Feather className="h-4 w-4 text-sky-300" />;
+      case "anandhan-monochrome":
+        return <Sparkles className="h-4 w-4 text-amber-300" />;
       case "hugo-starry-cyber":
         return <Sparkles className="h-4 w-4 text-cyan-400" />;
       case "sahil-dev-stack":
@@ -47,6 +51,10 @@ export function ReadmeTemplateCard({ template, onUse, onPreview }: ReadmeTemplat
   // Get background gradient for card thumbnail banner
   const getBannerGradient = () => {
     switch (template.id) {
+      case "shady-creation-backend":
+        return "from-[#0d1117] via-[#10151c] to-zinc-950 border-sky-500/30";
+      case "anandhan-monochrome":
+        return "from-[#0d1117] via-neutral-950 to-zinc-950 border-amber-500/30";
       case "hugo-starry-cyber":
         return "from-cyan-950 via-slate-950 to-blue-950 border-cyan-500/40";
       case "sahil-dev-stack":
@@ -97,7 +105,11 @@ export function ReadmeTemplateCard({ template, onUse, onPreview }: ReadmeTemplat
             <div className="flex items-center gap-1.5">
               {getTemplateIcon()}
               <span className="font-mono text-xs font-bold text-white tracking-wide">
-                {template.id === "anime-gaming"
+                {template.id === "shady-creation-backend"
+                  ? "Imma Shady • Backend Dev"
+                  : template.id === "anandhan-monochrome"
+                  ? "Howdy, I'm Anandhan"
+                  : template.id === "anime-gaming"
                   ? "Mohabbat ⚔️ Lv. 42 Sorcerer"
                   : template.id === "cybersecurity"
                   ? "root@security:~# whoami"
