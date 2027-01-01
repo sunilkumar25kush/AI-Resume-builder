@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
 import { ZipArchive } from "archiver";
 import { GithubReadme } from "../models/GithubReadme.js";
 import { Resume } from "../models/Resume.js";
@@ -75,10 +76,99 @@ export function compileMarkdownFromReadme(data) {
 
   const lines = [];
 
+  if (template === "shady-creation-backend") {
+    const bioParas = (profile.bio || "Focused on scalable backend engineering and clean architecture.")
+      .split(/\n{2,}/)
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .map((p) => `<p>${p}</p>`)
+      .join("\n      ");
+    lines.push(
+      `<div align="center">`,
+      `  <img src="${data.bannerUrl || "/readme-assets/shady-creation-banner.png"}" width="92%" alt="Creation of Adam Header" />`,
+      `</div>`,
+      "",
+      `<h1 align="center">Hi 👋, ${name === "Imma Shady" ? "Imma Shady" : name}</h1>`,
+      `<p align="center"><b>${profile.currentRole || "Backend Developer"}</b></p>`,
+      `<p align="center"><code data-style="plain">${profile.headline || "Just Code Nig"}</code></p>`,
+      `<p align="center">${profile.currentWork || "Building reliable backend systems with clean architecture and scalable solutions."}</p>`,
+      "",
+      `<h3 align="center">🚀 About Me</h3>`,
+      `<table border="0" data-layout="borderless" width="100%">`,
+      `  <tr>`,
+      `    <td width="60%" valign="middle" align="left">${bioParas}</td>`,
+      `    <td width="40%" align="center" valign="middle"><img src="${data.gifUrl || "/readme-assets/shady-astronaut.png"}" width="220" alt="Pixel Astronaut" /></td>`,
+      `  </tr>`,
+      `</table>`,
+      "",
+      `<h3 align="center">🤝 Connect</h3>`,
+      `<p align="center">`,
+      `  <a href="https://github.com/${githubUser}"><img src="/readme-assets/icon-github.svg" width="42" height="42" alt="GitHub" /></a>&nbsp;`,
+      `  <a href="https://linkedin.com"><img src="/readme-assets/icon-linkedin.svg" width="42" height="42" alt="LinkedIn" /></a>&nbsp;`,
+      `  <a href="mailto:${profile.email || "kaifqureshi3672@gmail.com"}"><img src="/readme-assets/icon-gmail.svg" width="42" height="42" alt="Gmail" /></a>`,
+      `</p>`,
+      "",
+      `<h3 align="center">📊 GitHub Stats</h3>`,
+      `<p align="center"><img src="/readme-assets/shady-stats-card.svg" width="495" alt="GitHub Stats" /></p>`,
+      "",
+      `<h3 align="center">📈 Activity Graph</h3>`,
+      `<div align="center"><img src="/readme-assets/shady-activity-graph.svg" width="92%" alt="Activity Graph" /></div>`,
+      "",
+    );
+  }
+
+  else if (template === "anandhan-monochrome") {
+    const bioParas = (profile.bio || "Forward Deployed Engineer crafting scalable systems.")
+      .split(/\n{2,}/)
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .map((p) => `<p>${p}</p>`)
+      .join("\n      ");
+    lines.push(
+      `<div align="center">`,
+      `  <img src="${data.bannerUrl || "/readme-assets/anandhan-eyes-banner.png"}" width="88%" alt="Monochrome Eyes Header" />`,
+      `</div>`,
+      "",
+      `<h1 align="center">${name === "Anandhan" ? "Howdy,I'm Anandhan" : `Howdy, I'm ${name}`}</h1>`,
+      `<p align="center"><b>${profile.currentRole || "Forward Deployed Engineer"}</b></p>`,
+      `<p align="center"><em style="font-size:15px;letter-spacing:0.02em;">${profile.headline || "It laughs lo"}</em></p>`,
+      `<p align="center"><sub><em>${profile.currentWork || "I don't build projects — I unleash them, and the stars weep as they burn."}</em></sub></p>`,
+      `<div align="center"><img src="/readme-assets/anandhan-wave-divider.svg" width="100%" alt="Wave Divider" /></div>`,
+      "",
+      `<h3 align="center">About Me</h3>`,
+      `<table border="0" data-layout="borderless" width="100%">`,
+      `  <tr>`,
+      `    <td width="66%" valign="middle" align="left">${bioParas}</td>`,
+      `    <td width="34%" align="center" valign="middle"><img src="${data.gifUrl || "/readme-assets/anandhan-dragonfly.png"}" width="180" alt="Dragonfly Ink Illustration" /></td>`,
+      `  </tr>`,
+      `</table>`,
+      "",
+      `<h3 align="center">🤝 Connect</h3>`,
+      `<p align="center">`,
+      `  <a href="https://github.com/${githubUser}"><img src="/readme-assets/icon-github.svg" width="42" height="42" alt="GitHub" /></a>&nbsp;`,
+      `  <a href="https://linkedin.com"><img src="/readme-assets/icon-linkedin.svg" width="42" height="42" alt="LinkedIn" /></a>&nbsp;`,
+      `  <a href="mailto:${profile.email || "anandhan@example.com"}"><img src="/readme-assets/icon-gmail.svg" width="42" height="42" alt="Gmail" /></a>`,
+      `</p>`,
+      "",
+      `<h3 align="center">📊 GitHub Stats</h3>`,
+      `<p align="center"><img src="/readme-assets/anandhan-stats-card.svg" width="495" alt="GitHub Stats" /></p>`,
+      `<p align="center"><img src="/readme-assets/anandhan-top-langs.svg" width="350" alt="Most Used Languages" /></p>`,
+      "",
+      `<h3 align="center">⚔️ Commit Activity</h3>`,
+      `<div align="center"><img src="/readme-assets/anandhan-snake-grid.svg" width="96%" alt="Commit Activity Grid" /></div>`,
+      "",
+      `<h3 align="center">⚔️ Philosophy</h3>`,
+      `<table border="0" data-layout="philosophy-box"><tr><td align="left"><p><em>"If you have a procedure with 10 parameters, you probably missed some."</em></p><p align="right"><span style="color:#f43f5e;font-style:italic;font-size:13px;">- Alan Perlis</span></p></td></tr></table>`,
+      "",
+      `<div align="center"><img src="/readme-assets/anandhan-great-wave.png" width="100%" alt="The Great Wave Monochrome Art" /></div>`,
+      "",
+    );
+  }
+
   // ----------------------------------------------------
   // 1. DEVELOPER TECH STACK
   // ----------------------------------------------------
-  if (template === "developer-tech-stack" || template === "developer" || template === "sahil-dev-stack") {
+  else if (template === "developer-tech-stack" || template === "developer" || template === "sahil-dev-stack") {
     lines.push(
       `<div align="center">`,
       `  <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=24,14,10&height=200&section=header&text=${encodeURIComponent(
@@ -1047,6 +1137,30 @@ function getUploadsSearchRoots() {
   ];
 }
 
+function findLocalReadmeAsset(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== "string") return null;
+  const clean = rawUrl.trim().replace(/^https?:\/\/[^/]+/, "").replace(/\\/g, "/");
+  const idx = clean.indexOf("/readme-assets/");
+  if (idx === -1) return null;
+  const rel = path.basename(clean.slice(idx + "/readme-assets/".length));
+  if (!rel) return null;
+  const moduleDir = path.dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    path.resolve(moduleDir, "../../../client/public/readme-assets", rel),
+    path.resolve(process.cwd(), "client/public/readme-assets", rel),
+    path.resolve(process.cwd(), "../client/public/readme-assets", rel),
+    path.resolve(process.cwd(), "AI-Resume-builder/client/public/readme-assets", rel),
+  ];
+  for (const candidate of candidates) {
+    try {
+      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+        return { fullPath: candidate, filename: rel };
+      }
+    } catch {}
+  }
+  return null;
+}
+
 function findLocalUploadedFile(rawUrl) {
   if (!rawUrl || typeof rawUrl !== "string") return null;
   const trimmed = rawUrl.trim();
@@ -1155,7 +1269,7 @@ export async function exportReadmeZip(res, userId, readmeId, options = {}) {
     }
   });
 
-  // 2. Scan for local upload URLs (e.g. /uploads/..., http://localhost:5001/uploads/...)
+  // 2. Scan for local upload URLs & built-in /readme-assets/ files
   const uploadUrlRegex = /(https?:\/\/[^\s"'<>\)]+)?(\/uploads\/[^\s"'<>\)]+)/g;
   rewrittenMarkdown = rewrittenMarkdown.replace(uploadUrlRegex, (fullMatch, origin, uploadPath) => {
     const local = findLocalUploadedFile(uploadPath);
@@ -1169,6 +1283,22 @@ export async function exportReadmeZip(res, userId, readmeId, options = {}) {
         } catch {}
       }
       return `./images/${targetName}`;
+    }
+    return fullMatch;
+  });
+
+  const readmeAssetRegex = /(https?:\/\/[^\s"'<>\)]+)?(\/readme-assets\/[^\s"'<>\)]+)/g;
+  rewrittenMarkdown = rewrittenMarkdown.replace(readmeAssetRegex, (fullMatch, _origin, assetPath) => {
+    const local = findLocalReadmeAsset(assetPath);
+    if (local) {
+      if (!addedFiles.has(local.filename)) {
+        try {
+          const fileBuf = fs.readFileSync(local.fullPath);
+          archive.append(fileBuf, { name: `images/${local.filename}` });
+          addedFiles.add(local.filename);
+        } catch {}
+      }
+      return `./images/${local.filename}`;
     }
     return fullMatch;
   });

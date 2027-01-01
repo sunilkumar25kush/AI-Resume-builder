@@ -135,6 +135,8 @@ const githubReadmeSchema = new mongoose.Schema(
     template: {
       type: String,
       enum: [
+        "shady-creation-backend",
+        "anandhan-monochrome",
         "hugo-starry-cyber",
         "sahil-dev-stack",
         "anime-tokyo-ghoul",

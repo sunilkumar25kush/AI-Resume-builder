@@ -82,6 +82,8 @@ const competitiveSchema = z.object({
 });
 
 export const README_TEMPLATES = [
+  "shady-creation-backend",
+  "anandhan-monochrome",
   "hugo-starry-cyber",
   "sahil-dev-stack",
   "anime-tokyo-ghoul",
