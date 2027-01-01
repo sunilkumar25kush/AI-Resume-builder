@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="126" viewBox="0 0 840 126" fill="none">
+  <rect width="840" height="126" rx="4" fill="#0d1117" />
+  <!-- Crisp 42x6 Subtle Pac-Man Pellets Matrix matching Reference Image 2 -->
+  <g fill="#30363d">
+    <circle cx="30" cy="24" r="1.4"/><circle cx="48" cy="24" r="1.4"/><circle cx="66" cy="24" r="1.4"/><circle cx="84" cy="24" r="1.4"/>
+    <circle cx="102" cy="24" r="1.4"/><circle cx="120" cy="24" r="1.4"/><circle cx="156" cy="24" r="1.4"/><circle cx="174" cy="24" r="1.4"/>
+    <circle cx="210" cy="24" r="1.4"/><circle cx="228" cy="24" r="1.4"/><circle cx="246" cy="24" r="1.4"/><circle cx="282" cy="24" r="1.4"/>
+    <circle cx="300" cy="24" r="1.4"/><circle cx="336" cy="24" r="1.4"/><circle cx="354" cy="24" r="1.4"/><circle cx="390" cy="24" r="1.4"/>
+    <circle cx="426" cy="24" r="1.4"/><circle cx="444" cy="24" r="1.4"/><circle cx="480" cy="24" r="1.4"/><circle cx="516" cy="24" r="1.4"/>
+    <circle cx="534" cy="24" r="1.4"/><circle cx="570" cy="24" r="1.4"/><circle cx="606" cy="24" r="1.4"/><circle cx="642" cy="24" r="1.4"/>
+    <circle cx="678" cy="24" r="1.4"/><circle cx="696" cy="24" r="1.4"/><circle cx="732" cy="24" r="1.4"/><circle cx="768" cy="24" r="1.4"/>
+    <circle cx="804" cy="24" r="1.4"/>
+    <circle cx="30" cy="44" r="1.4"/><circle cx="66" cy="44" r="1.4"/><circle cx="120" cy="44" r="1.4"/><circle cx="174" cy="44" r="1.4"/>
+    <circle cx="228" cy="44" r="1.4"/><circle cx="264" cy="44" r="1.4"/><circle cx="318" cy="44" r="1.4"/><circle cx="372" cy="44" r="1.4"/>
+    <circle cx="426" cy="44" r="1.4"/><circle cx="480" cy="44" r="1.4"/><circle cx="534" cy="44" r="1.4"/><circle cx="588" cy="44" r="1.4"/>
+    <circle cx="642" cy="44" r="1.4"/><circle cx="696" cy="44" r="1.4"/><circle cx="750" cy="44" r="1.4"/><circle cx="804" cy="44" r="1.4"/>
+    <circle cx="48" cy="64" r="1.4"/><circle cx="102" cy="64" r="1.4"/><circle cx="156" cy="64" r="1.4"/><circle cx="210" cy="64" r="1.4"/>
+    <circle cx="300" cy="64" r="1.4"/><circle cx="354" cy="64" r="1.4"/><circle cx="408" cy="64" r="1.4"/><circle cx="462" cy="64" r="1.4"/>
+    <circle cx="516" cy="64" r="1.4"/><circle cx="570" cy="64" r="1.4"/><circle cx="624" cy="64" r="1.4"/><circle cx="678" cy="64" r="1.4"/>
+    <circle cx="732" cy="64" r="1.4"/><circle cx="786" cy="64" r="1.4"/>
+    <circle cx="30" cy="84" r="1.4"/><circle cx="84" cy="84" r="1.4"/><circle cx="138" cy="84" r="1.4"/><circle cx="192" cy="84" r="1.4"/>
+    <circle cx="282" cy="84" r="1.4"/><circle cx="336" cy="84" r="1.4"/><circle cx="390" cy="84" r="1.4"/><circle cx="444" cy="84" r="1.4"/>
+    <circle cx="498" cy="84" r="1.4"/><circle cx="552" cy="84" r="1.4"/><circle cx="660" cy="84" r="1.4"/><circle cx="714" cy="84" r="1.4"/>
+    <circle cx="786" cy="84" r="1.4"/>
+    <circle cx="48" cy="102" r="1.4"/><circle cx="102" cy="102" r="1.4"/><circle cx="156" cy="102" r="1.4"/><circle cx="210" cy="102" r="1.4"/>
+    <circle cx="264" cy="102" r="1.4"/><circle cx="318" cy="102" r="1.4"/><circle cx="372" cy="102" r="1.4"/><circle cx="426" cy="102" r="1.4"/>
+    <circle cx="534" cy="102" r="1.4"/><circle cx="588" cy="102" r="1.4"/><circle cx="642" cy="102" r="1.4"/><circle cx="696" cy="102" r="1.4"/>
+    <circle cx="768" cy="102" r="1.4"/>
+  </g>
+  <!-- Dark Inactive Contribution Squares across grid -->
+  <g fill="#161b22" stroke="#21262d" stroke-width="0.6">
+    <rect x="24" y="18" width="9" height="9" rx="2"/><rect x="54" y="34" width="9" height="9" rx="2"/><rect x="96" y="48" width="9" height="9" rx="2"/>
+    <rect x="138" y="64" width="9" height="9" rx="2"/><rect x="192" y="34" width="9" height="9" rx="2"/><rect x="244" y="64" width="9" height="9" rx="2"/>
+    <rect x="316" y="34" width="9" height="9" rx="2"/><rect x="360" y="64" width="9" height="9" rx="2"/><rect x="420" y="18" width="9" height="9" rx="2"/>
+    <rect x="462" y="64" width="9" height="9" rx="2"/><rect x="536" y="34" width="9" height="9" rx="2"/><rect x="594" y="64" width="9" height="9" rx="2"/>
+    <rect x="652" y="34" width="9" height="9" rx="2"/><rect x="740" y="50" width="9" height="9" rx="2"/><rect x="794" y="64" width="9" height="9" rx="2"/>
+  </g>
+  <!-- Crisp Monochrome Maze Walls matching Reference Image 2 -->
+  <g stroke="#6e7681" stroke-width="1.6" stroke-linecap="square" opacity="0.95">
+    <path d="M18 16 H134 V46 H82 M168 16 H292 V60 M338 16 H472 V46 M518 16 H662 V60 M708 16 H822" />
+    <path d="M18 110 H154 V78 H212 M258 110 H392 V78 H452 M498 110 H632 V78 M678 110 H822" />
+    <path d="M38 46 V80 M112 32 V94 M228 32 V62 H310 M378 46 V94 M488 32 V78 M560 46 V94 M718 32 V94 H782" />
+    <path d="M148 32 H188 M280 94 H320 M424 62 V94 M610 32 V62 H650 M750 62 V94" />
+  </g>
+  <!-- Green Contribution Squares & Arcade Sprites -->
+  <g>
+    <rect x="226" y="80" width="10" height="10" rx="2" fill="#26a641" />
+    <rect x="240" y="80" width="10" height="10" rx="2" fill="#39d353" />
+    <rect x="254" y="80" width="10" height="10" rx="2" fill="#26a641" />
+    <rect x="328" y="80" width="10" height="10" rx="2" fill="#26a641" />
+    <rect x="404" y="52" width="10" height="10" rx="2" fill="#39d353" />
+    <rect x="448" y="52" width="10" height="10" rx="2" fill="#0e4429" />
+    <rect x="578" y="80" width="10" height="10" rx="2" fill="#39d353" />
+    <rect x="592" y="80" width="10" height="10" rx="2" fill="#26a641" />
+    <rect x="694" y="66" width="10" height="10" rx="2" fill="#006d32" />
+    <rect x="752" y="80" width="10" height="10" rx="2" fill="#39d353" />
+    <rect x="766" y="80" width="10" height="10" rx="2" fill="#0e4429" />
+    <!-- Bright Power Pellets -->
+    <circle cx="48" cy="34" r="2.6" fill="#f0f6fc" />
+    <circle cx="176" cy="52" r="2.6" fill="#f0f6fc" />
+    <circle cx="348" cy="52" r="2.6" fill="#f0f6fc" />
+    <circle cx="624" cy="34" r="2.6" fill="#f0f6fc" />
+    <!-- Yellow Pac-Man + Arcade Ghosts -->
+    <path d="M276 66 a6.5 6.5 0 1 1 5.2 9.8 l-5.2-4.8 z" fill="#facc15" />
+    <rect x="476" y="90" width="11" height="11" rx="4" fill="#38bdf8" />
+    <rect x="518" y="76" width="11" height="11" rx="4" fill="#f472b6" />
+    <rect x="640" y="90" width="11" height="11" rx="4" fill="#f97316" />
+    <rect x="196" y="88" width="11" height="11" rx="4" fill="#ef4444" />
+  </g>
+</svg>

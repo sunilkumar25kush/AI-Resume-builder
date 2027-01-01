@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="310" viewBox="0 0 820 310" fill="none">
+  <defs>
+    <linearGradient id="areaGrad" x1="0" y1="60" x2="0" y2="275" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#388bfd" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#388bfd" stop-opacity="0.02" />
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="819" height="309" rx="8" fill="#10151c" stroke="#21262d" />
+  <text x="410" y="34" text-anchor="middle" fill="#c9d1d9" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="600">midnight.shady's Contribution Graph</text>
+  <text x="20" y="170" text-anchor="middle" transform="rotate(-90 20 170)" fill="#8b949e" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11">Contributions</text>
+
+  <!-- Gridlines & Y-axis labels -->
+  <g stroke="#21262d" stroke-width="1">
+    <line x1="68" y1="64" x2="788" y2="64" />
+    <line x1="68" y1="87" x2="788" y2="87" />
+    <line x1="68" y1="110" x2="788" y2="110" />
+    <line x1="68" y1="133" x2="788" y2="133" />
+    <line x1="68" y1="156" x2="788" y2="156" />
+    <line x1="68" y1="179" x2="788" y2="179" />
+    <line x1="68" y1="202" x2="788" y2="202" />
+    <line x1="68" y1="225" x2="788" y2="225" />
+    <line x1="68" y1="248" x2="788" y2="248" />
+    <line x1="68" y1="271" x2="788" y2="271" />
+  </g>
+  <g stroke="#1b222c" stroke-width="1">
+    <line x1="68" y1="64" x2="68" y2="271" />
+    <line x1="148" y1="64" x2="148" y2="271" />
+    <line x1="228" y1="64" x2="228" y2="271" />
+    <line x1="308" y1="64" x2="308" y2="271" />
+    <line x1="388" y1="64" x2="388" y2="271" />
+    <line x1="468" y1="64" x2="468" y2="271" />
+    <line x1="548" y1="64" x2="548" y2="271" />
+    <line x1="628" y1="64" x2="628" y2="271" />
+    <line x1="708" y1="64" x2="708" y2="271" />
+    <line x1="788" y1="64" x2="788" y2="271" />
+  </g>
+
+  <g fill="#8b949e" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="10" text-anchor="end">
+    <text x="58" y="67">45</text>
+    <text x="58" y="90">40</text>
+    <text x="58" y="113">35</text>
+    <text x="58" y="136">30</text>
+    <text x="58" y="159">25</text>
+    <text x="58" y="182">20</text>
+    <text x="58" y="205">15</text>
+    <text x="58" y="228">10</text>
+    <text x="58" y="251">5</text>
+    <text x="58" y="274">0</text>
+  </g>
+
+  <!-- Area & Smooth Line matching Reference Image 1 -->
+  <path d="M 88 271 L 478 271 C 500 271 516 144 532 144 C 548 144 562 246 582 260 C 600 271 620 271 644 271 L 722 271 C 742 271 756 128 776 76 L 776 271 Z" fill="url(#areaGrad)" />
+  <path d="M 88 271 L 478 271 C 500 271 516 144 532 144 C 548 144 562 246 582 260 C 600 271 620 271 644 271 L 722 271 C 742 271 756 128 776 76" stroke="#58a6ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+
+  <g fill="#58a6ff" stroke="#10151c" stroke-width="1.2">
+    <circle cx="88" cy="271" r="3" />
+    <circle cx="170" cy="271" r="3" />
+    <circle cx="250" cy="271" r="3" />
+    <circle cx="330" cy="271" r="3" />
+    <circle cx="410" cy="271" r="3" />
+    <circle cx="478" cy="271" r="3" />
+    <circle cx="532" cy="144" r="3.5" />
+    <circle cx="582" cy="260" r="3" />
+    <circle cx="644" cy="271" r="3" />
+    <circle cx="722" cy="271" r="3" />
+    <circle cx="776" cy="76" r="3.5" />
+  </g>
+</svg>

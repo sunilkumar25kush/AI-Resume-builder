@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="36" viewBox="0 0 960 36" fill="none">
+  <defs>
+    <linearGradient id="metalBg" x1="0" y1="0" x2="960" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1f2328" />
+      <stop offset="22%" stop-color="#7a7c77" />
+      <stop offset="48%" stop-color="#d4d3cc" />
+      <stop offset="76%" stop-color="#5a5c58" />
+      <stop offset="100%" stop-color="#181b1f" />
+    </linearGradient>
+    <linearGradient id="ribbon1" x1="0" y1="0" x2="960" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0d1117" stop-opacity="0.85" />
+      <stop offset="35%" stop-color="#ffffff" stop-opacity="0.55" />
+      <stop offset="70%" stop-color="#22272e" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#d8d6ce" stop-opacity="0.5" />
+    </linearGradient>
+  </defs>
+  <rect width="960" height="36" fill="#0d1117" />
+  <rect x="0" y="4" width="960" height="28" fill="url(#metalBg)" opacity="0.92" />
+  <path d="M0 18 C 160 4, 320 32, 480 16 C 640 2, 800 30, 960 15 L 960 32 L 0 32 Z" fill="url(#ribbon1)" />
+  <path d="M0 10 C 210 26, 410 4, 620 22 C 770 30, 880 8, 960 18" stroke="#f0f6fc" stroke-opacity="0.55" stroke-width="1.2" fill="none" />
+  <path d="M0 24 C 190 10, 420 30, 660 12 C 790 6, 890 24, 960 19" stroke="#111111" stroke-opacity="0.65" stroke-width="1.4" fill="none" />
+</svg>
