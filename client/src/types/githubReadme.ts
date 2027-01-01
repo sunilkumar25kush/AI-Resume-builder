@@ -1,4 +1,6 @@
 export type GithubReadmeTemplateId =
+  | "shady-creation-backend"
+  | "anandhan-monochrome"
   | "hugo-starry-cyber"
   | "sahil-dev-stack"
   | "anime-tokyo-ghoul"

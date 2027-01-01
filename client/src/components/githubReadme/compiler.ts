@@ -84,6 +84,13 @@ export const SKILL_ICON_SLUGS: Record<string, string> = {
   pytorch: "pytorch",
   tensorflow: "tensorflow",
   opencv: "opencv",
+  vercel: "vercel",
+  prisma: "prisma",
+  sklearn: "sklearn",
+  "scikit-learn": "sklearn",
+  anaconda: "anaconda",
+  nix: "nix",
+  npm: "npm",
   dotnet: "dotnet",
   ".net": "dotnet",
 };
@@ -150,6 +157,52 @@ export const TECH_BADGE_COLORS: Record<string, string> = {
 
 /** Get default section items for a given template */
 export function getDefaultSections(template = "developer-tech-stack"): GithubReadmeSection[] {
+  if (template === "shady-creation-backend") {
+    return [
+      { id: "sec_header", type: "header", title: "Profile Header", enabled: true },
+      { id: "sec_about", type: "about", title: "About Me", enabled: true },
+      { id: "sec_socials", type: "socials", title: "Connect", enabled: true },
+      { id: "sec_skills", type: "skills", title: "Tech Stack", enabled: true },
+      { id: "sec_stats", type: "stats", title: "GitHub Stats", enabled: true },
+      { id: "sec_graph", type: "graph", title: "Activity Graph", enabled: true },
+      { id: "sec_trophies", type: "trophies", title: "GitHub Trophies", enabled: false },
+      { id: "sec_top_langs", type: "top_langs", title: "Most Used Languages", enabled: false },
+      { id: "sec_projects", type: "projects", title: "Featured Projects", enabled: false },
+      { id: "sec_experience", type: "experience", title: "Work Experience", enabled: false },
+      { id: "sec_education", type: "education", title: "Education", enabled: false },
+      { id: "sec_certifications", type: "certifications", title: "Certifications", enabled: false },
+      { id: "sec_achievements", type: "achievements", title: "Achievements", enabled: false },
+      { id: "sec_competitive", type: "competitive", title: "Competitive Programming", enabled: false },
+    ];
+  }
+
+  if (template === "anandhan-monochrome") {
+    return [
+      { id: "sec_header", type: "header", title: "Profile Header", enabled: true },
+      { id: "sec_about", type: "about", title: "About Me", enabled: true },
+      { id: "sec_socials", type: "socials", title: "Connect", enabled: true },
+      { id: "sec_skills", type: "skills", title: "Tech Stack", enabled: true },
+      { id: "sec_stats", type: "stats", title: "GitHub Stats", enabled: true },
+      { id: "sec_top_langs", type: "top_langs", title: "Most Used Languages", enabled: true },
+      { id: "sec_graph", type: "graph", title: "Commit Activity", enabled: true },
+      {
+        id: "sec_philosophy",
+        type: "custom",
+        title: "Philosophy",
+        enabled: true,
+        customMarkdown:
+          '"If you have a procedure with 10 parameters, you probably missed some."\n— Alan Perlis',
+      },
+      { id: "sec_projects", type: "projects", title: "Featured Projects", enabled: false },
+      { id: "sec_trophies", type: "trophies", title: "GitHub Trophies", enabled: false },
+      { id: "sec_experience", type: "experience", title: "Work Experience", enabled: false },
+      { id: "sec_education", type: "education", title: "Education", enabled: false },
+      { id: "sec_certifications", type: "certifications", title: "Certifications", enabled: false },
+      { id: "sec_achievements", type: "achievements", title: "Achievements", enabled: false },
+      { id: "sec_competitive", type: "competitive", title: "Competitive Programming", enabled: false },
+    ];
+  }
+
   const isMinimal = template === "minimal-aesthetic" || template === "midnight-shady";
   const isGamerOrAnime = template === "anime-gaming" || template === "anime-tokyo-ghoul";
   const isDashboard = template === "modern-dashboard" || template === "hugo-starry-cyber";
@@ -242,6 +295,41 @@ export function compileReadmeToMarkdown(doc: Partial<GithubReadme>): string {
       // HEADER
       // ---------------------------------------------
       case "header": {
+        if (templateId === "shady-creation-backend") {
+          const bannerSrc = doc.bannerUrl || "/readme-assets/shady-creation-banner.png";
+          const greetingName = name === "Imma Shady" ? "Imma Shady" : name;
+          lines.push(
+            `<div align="center">`,
+            `  <img src="${bannerSrc}" width="92%" alt="Creation of Adam Header" />`,
+            `</div>`,
+            "",
+            `<h1 align="center">Hi 👋, ${greetingName}</h1>`,
+            `<p align="center"><b>${profile.currentRole || "Backend Developer"}</b></p>`,
+            `<p align="center"><code data-style="plain">${profile.headline || "Just Code Nig"}</code></p>`,
+            `<p align="center">${profile.currentWork || "Building reliable backend systems with clean architecture and scalable solutions."}</p>`,
+            "",
+          );
+          break;
+        } else if (templateId === "anandhan-monochrome") {
+          const bannerSrc = doc.bannerUrl || "/readme-assets/anandhan-eyes-banner.png";
+          const headingText = name === "Anandhan" ? "Howdy,I'm Anandhan" : `Howdy, I'm ${name}`;
+          lines.push(
+            `<div align="center">`,
+            `  <img src="${bannerSrc}" width="88%" alt="Monochrome Eyes Header" />`,
+            `</div>`,
+            "",
+            `<h1 align="center">${headingText}</h1>`,
+            `<p align="center"><b>${profile.currentRole || "Forward Deployed Engineer"}</b></p>`,
+            `<p align="center"><em style="font-size:15px;letter-spacing:0.02em;">${profile.headline || "It laughs lo"}</em></p>`,
+            `<p align="center"><sub><em>${profile.currentWork || "I don't build projects — I unleash them, and the stars weep as they burn."}</em></sub></p>`,
+            `<div align="center">`,
+            `  <img src="/readme-assets/anandhan-wave-divider.svg" width="100%" alt="Wave Divider" />`,
+            `</div>`,
+            "",
+          );
+          break;
+        }
+
         if (doc.bannerUrl) {
           lines.push(
             `<div align="center">`,
@@ -357,6 +445,64 @@ export function compileReadmeToMarkdown(doc: Partial<GithubReadme>): string {
       // ---------------------------------------------
       case "about":
       case "intro": {
+        if (templateId === "shady-creation-backend") {
+          const paragraphs = (profile.bio || "")
+            .split(/\n{2,}/)
+            .map((p) => p.trim())
+            .filter(Boolean);
+          const bodyHtml = paragraphs.length
+            ? paragraphs
+                .map((p) => `<p>${p.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")}</p>`)
+                .join("\n      ")
+            : `<p><strong>${name}</strong>, Here — focused on backend systems and scalable architecture.</p>`;
+          const mascot = doc.gifUrl || "/readme-assets/shady-astronaut.png";
+
+          lines.push(
+            `<h3 align="center">🚀 ${sec.title || "About Me"}</h3>`,
+            `<table border="0" data-layout="borderless" width="100%">`,
+            `  <tr>`,
+            `    <td width="60%" valign="middle" align="left">`,
+            `      ${bodyHtml}`,
+            `    </td>`,
+            `    <td width="40%" align="center" valign="middle">`,
+            `      <img src="${mascot}" width="235" alt="Pixel Astronaut" />`,
+            `    </td>`,
+            `  </tr>`,
+            `</table>`,
+            "",
+          );
+          break;
+        }
+
+        if (templateId === "anandhan-monochrome") {
+          const paragraphs = (profile.bio || "")
+            .split(/\n{2,}/)
+            .map((p) => p.trim())
+            .filter(Boolean);
+          const bodyHtml = paragraphs.length
+            ? paragraphs
+                .map((p) => `<p>${p.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")}</p>`)
+                .join("\n      ")
+            : `<p>${name}, Here — building resilient systems and software that lasts.</p>`;
+          const dragonfly = doc.gifUrl || "/readme-assets/anandhan-dragonfly.png";
+
+          lines.push(
+            `<h3 align="center">${sec.title || "About Me"}</h3>`,
+            `<table border="0" data-layout="borderless" width="100%">`,
+            `  <tr>`,
+            `    <td width="66%" valign="middle" align="left">`,
+            `      ${bodyHtml}`,
+            `    </td>`,
+            `    <td width="34%" align="center" valign="middle">`,
+            `      <img src="${dragonfly}" width="180" alt="Dragonfly Ink Illustration" />`,
+            `    </td>`,
+            `  </tr>`,
+            `</table>`,
+            "",
+          );
+          break;
+        }
+
         const heading = sec.title || (sec.type === "intro" ? "Introduction" : "About Me");
         lines.push(`### 👨‍💻 ${heading}`);
 
@@ -436,6 +582,107 @@ export function compileReadmeToMarkdown(doc: Partial<GithubReadme>): string {
       // SKILLS & TECH STACK
       // ---------------------------------------------
       case "skills": {
+        if (templateId === "shady-creation-backend") {
+          const slugs = skills
+            .map((s) => SKILL_ICON_SLUGS[s.name.toLowerCase().trim()])
+            .filter(Boolean);
+          const uniqueSlugs = Array.from(
+            new Set(
+              slugs.length > 0
+                ? slugs
+                : ["py", "fastapi", "postgres", "flask", "docker", "git", "github", "vscode", "html", "css", "c", "aws", "nix", "prisma", "redux", "tensorflow", "pytorch", "sklearn", "gcp"],
+            ),
+          );
+          // Render 12-per-line rows separately so Row 2 is horizontally centered matching Reference 1
+          const row1 = uniqueSlugs.slice(0, 12);
+          const restRows: string[][] = [];
+          for (let i = 12; i < uniqueSlugs.length; i += 12) {
+            restRows.push(uniqueSlugs.slice(i, i + 12));
+          }
+          lines.push(`<h3 align="center">💻 ${sec.title || "Tech Stack"}</h3>`);
+          [row1, ...restRows].forEach((row) => {
+            lines.push(
+              `<p align="center">`,
+              `  <a href="https://skillicons.dev">`,
+              `    <img src="https://skillicons.dev/icons?i=${row.join(",")}&theme=dark&perline=${row.length}" alt="Tech Stack Icons" />`,
+              `  </a>`,
+              `</p>`,
+            );
+          });
+          lines.push("");
+          break;
+        }
+
+        if (templateId === "anandhan-monochrome") {
+          const slugs = skills
+            .map((s) => SKILL_ICON_SLUGS[s.name.toLowerCase().trim()])
+            .filter(Boolean);
+          const uniqueSlugs = Array.from(
+            new Set(
+              slugs.length > 0
+                ? slugs
+                : ["cpp", "html", "js", "py", "vercel", "firebase", "mongodb", "django", "express", "fastapi", "npm", "nextjs", "nodejs", "tailwind", "react", "postgres", "redis", "docker", "linux", "flask", "sqlite", "vscode", "pytorch", "tensorflow", "opencv", "git", "github", "figma", "postman"],
+            ),
+          );
+          lines.push(`<h3 align="center">💻 ${sec.title || "Tech Stack"}</h3>`);
+          if (uniqueSlugs.length >= 25) {
+            // Exact Reference 2 wing / hollow diamond arrangement (10 -> 9 -> 3+gap+3 -> 3+gap+1)
+            const row1 = uniqueSlugs.slice(0, 10);
+            const row2 = uniqueSlugs.slice(10, 19);
+            const row3Left = uniqueSlugs.slice(19, 22);
+            const row3Right = uniqueSlugs.slice(22, 25);
+            const row4Left = uniqueSlugs.slice(25, 28);
+            const row4Right = uniqueSlugs.slice(28);
+            lines.push(
+              `<p align="center">`,
+              `  <img src="https://skillicons.dev/icons?i=${row1.join(",")}&theme=dark&perline=${row1.length}" alt="Tech Stack Row 1" />`,
+              `</p>`,
+              `<p align="center">`,
+              `  <img src="https://skillicons.dev/icons?i=${row2.join(",")}&theme=dark&perline=${row2.length}" alt="Tech Stack Row 2" />`,
+              `</p>`,
+              `<p align="center">`,
+              `  <img src="https://skillicons.dev/icons?i=${row3Left.join(",")}&theme=dark&perline=${row3Left.length}" alt="Tech Stack Row 3 Left" />`,
+              `  <span style="display:inline-block;width:96px;">&nbsp;</span>`,
+              `  <img src="https://skillicons.dev/icons?i=${row3Right.join(",")}&theme=dark&perline=${row3Right.length}" alt="Tech Stack Row 3 Right" />`,
+              `</p>`,
+            );
+            if (row4Left.length > 0) {
+              lines.push(
+                `<p align="center">`,
+                `  <img src="https://skillicons.dev/icons?i=${row4Left.join(",")}&theme=dark&perline=${row4Left.length}" alt="Tech Stack Row 4 Left" />`,
+                ...(row4Right.length > 0
+                  ? [
+                      `  <span style="display:inline-block;width:180px;">&nbsp;</span>`,
+                      `  <img src="https://skillicons.dev/icons?i=${row4Right.join(",")}&theme=dark&perline=${row4Right.length}" alt="Tech Stack Row 4 Right" />`,
+                    ]
+                  : []),
+                `</p>`,
+              );
+            }
+          } else {
+            const rowSizes = [10, 8, 5, 2];
+            const rows: string[][] = [];
+            let cursor = 0;
+            for (const size of rowSizes) {
+              if (cursor >= uniqueSlugs.length) break;
+              rows.push(uniqueSlugs.slice(cursor, cursor + size));
+              cursor += size;
+            }
+            if (cursor < uniqueSlugs.length) {
+              rows.push(uniqueSlugs.slice(cursor));
+            }
+            rows.forEach((row) => {
+              lines.push(
+                `<p align="center">`,
+                `  <img src="https://skillicons.dev/icons?i=${row.join(",")}&theme=dark&perline=${row.length}" alt="Tech Stack Row" />`,
+                `</p>`,
+              );
+            });
+          }
+          lines.push("");
+          break;
+        }
+
         lines.push(`### 💻 ${sec.title || "Tech Stack"}`);
 
         const useSkillIcons =
@@ -474,6 +721,32 @@ export function compileReadmeToMarkdown(doc: Partial<GithubReadme>): string {
       // SOCIAL LINKS / CONTACTS
       // ---------------------------------------------
       case "socials": {
+        if (templateId === "shady-creation-backend" || templateId === "anandhan-monochrome") {
+          const links =
+            socialLinks.length > 0
+              ? socialLinks
+              : [
+                  { platform: "GitHub", url: `https://github.com/${githubUser}` },
+                  { platform: "LinkedIn", url: "https://linkedin.com" },
+                  { platform: "Gmail", url: `mailto:${profile.email || "hello@example.com"}` },
+                ];
+          lines.push(`<h3 align="center">🤝 ${sec.title || "Connect"}</h3>`, `<p align="center">`);
+          links.forEach((s) => {
+            const p = s.platform.toLowerCase();
+            if (p.includes("github")) {
+              lines.push(`  <a href="${s.url}" target="_blank"><img src="/readme-assets/icon-github.svg" width="42" height="42" alt="GitHub" /></a>&nbsp;`);
+            } else if (p.includes("linkedin")) {
+              lines.push(`  <a href="${s.url}" target="_blank"><img src="/readme-assets/icon-linkedin.svg" width="42" height="42" alt="LinkedIn" /></a>&nbsp;`);
+            } else if (p.includes("gmail") || p.includes("mail")) {
+              lines.push(`  <a href="${s.url}" target="_blank"><img src="/readme-assets/icon-gmail.svg" width="42" height="42" alt="Gmail" /></a>&nbsp;`);
+            } else {
+              lines.push(`  <a href="${s.url}" target="_blank"><img src="https://skillicons.dev/icons?i=${encodeURIComponent(p)}&theme=dark" height="42" alt="${s.platform}" /></a>&nbsp;`);
+            }
+          });
+          lines.push(`</p>`, "");
+          break;
+        }
+
         if (socialLinks.length > 0) {
           lines.push(`### 🌐 ${sec.title || "Socials & Connect"}`, '<p align="left">');
           socialLinks.forEach((s) => {
@@ -503,6 +776,36 @@ export function compileReadmeToMarkdown(doc: Partial<GithubReadme>): string {
       // GITHUB STATS
       // ---------------------------------------------
       case "stats": {
+        if (templateId === "shady-creation-backend") {
+          const usePresetStats = !githubUser || githubUser === "midnightshady" || githubUser === "octocat";
+          const statsSrc = usePresetStats
+            ? "/readme-assets/shady-stats-card.svg"
+            : `https://streak-stats.demolab.com/?user=${githubUser}&theme=github_dark&hide_border=true`;
+          lines.push(
+            `<h3 align="center">📊 ${sec.title || "GitHub Stats"}</h3>`,
+            `<p align="center">`,
+            `  <img src="${statsSrc}" width="460" alt="GitHub Stats" />`,
+            `</p>`,
+            "",
+          );
+          break;
+        }
+
+        if (templateId === "anandhan-monochrome") {
+          const usePresetStats = !githubUser || githubUser === "Anandhan-project" || githubUser === "octocat";
+          const statsSrc = usePresetStats
+            ? "/readme-assets/anandhan-stats-card.svg"
+            : `https://streak-stats.demolab.com/?user=${githubUser}&theme=github_dark&ring=fbbf24&fire=fbbf24&currStreakNum=ffffff&currStreakLabel=fbbf24`;
+          lines.push(
+            `<h3 align="center">📊 ${sec.title || "GitHub Stats"}</h3>`,
+            `<p align="center">`,
+            `  <img src="${statsSrc}" width="460" alt="GitHub Stats" />`,
+            `</p>`,
+            "",
+          );
+          break;
+        }
+
         lines.push(`### 📊 ${sec.title || "GitHub Analytics"}`);
 
         if (templateId === "hugo-starry-cyber" || templateId === "modern-dashboard") {
@@ -577,6 +880,16 @@ export function compileReadmeToMarkdown(doc: Partial<GithubReadme>): string {
       // TOP LANGUAGES
       // ---------------------------------------------
       case "top_langs": {
+        if (templateId === "anandhan-monochrome") {
+          lines.push(
+            `<p align="center">`,
+            `  <img src="/readme-assets/anandhan-top-langs.svg" width="350" alt="Most Used Languages" />`,
+            `</p>`,
+            "",
+          );
+          break;
+        }
+
         if (templateId !== "modern-dashboard") {
           lines.push(
             `### 📈 ${sec.title || "Most Used Languages"}`,
@@ -593,6 +906,32 @@ export function compileReadmeToMarkdown(doc: Partial<GithubReadme>): string {
       // CONTRIBUTION GRAPH
       // ---------------------------------------------
       case "graph": {
+        if (templateId === "shady-creation-backend") {
+          const usePresetGraph = !githubUser || githubUser === "midnightshady" || githubUser === "octocat";
+          const graphSrc = usePresetGraph
+            ? "/readme-assets/shady-activity-graph.svg"
+            : `https://github-readme-activity-graph.vercel.app/graph?username=${githubUser}&theme=github-compact&hide_border=true`;
+          lines.push(
+            `<h3 align="center">📈 ${sec.title || "Activity Graph"}</h3>`,
+            `<div align="center">`,
+            `  <img src="${graphSrc}" width="94%" alt="Activity Graph" />`,
+            `</div>`,
+            "",
+          );
+          break;
+        }
+
+        if (templateId === "anandhan-monochrome") {
+          lines.push(
+            `<h3 align="center">⚔️ ${sec.title || "Commit Activity"}</h3>`,
+            `<div align="center">`,
+            `  <img src="/readme-assets/anandhan-snake-grid.svg" width="96%" alt="Commit Activity Grid" />`,
+            `</div>`,
+            "",
+          );
+          break;
+        }
+
         lines.push(
           `### 📅 ${sec.title || "Contribution Graph"}`,
           `<div align="center">`,
@@ -723,6 +1062,26 @@ export function compileReadmeToMarkdown(doc: Partial<GithubReadme>): string {
       // CUSTOM SECTION
       // ---------------------------------------------
       case "custom": {
+        if (templateId === "anandhan-monochrome") {
+          const rawQuote = (sec.customMarkdown || profile.funFact || '"If you have a procedure with 10 parameters, you probably missed some."\n— Alan Perlis').trim();
+          const quoteParts = rawQuote.split(/\r?\n/);
+          const quoteLine = quoteParts[0] || rawQuote;
+          const authorLine = quoteParts[1] || "- Alan Perlis";
+          lines.push(
+            `<h3 align="center">⚔️ ${sec.title || "Philosophy"}</h3>`,
+            `<table border="0" data-layout="philosophy-box">`,
+            `  <tr>`,
+            `    <td align="left">`,
+            `      <p><em>${quoteLine}</em></p>`,
+            `      <p align="right"><span style="color:#f43f5e;font-style:italic;font-size:13px;">${authorLine.replace(/^—\s*/, "- ")}</span></p>`,
+            `    </td>`,
+            `  </tr>`,
+            `</table>`,
+            "",
+          );
+          break;
+        }
+
         lines.push(`### 📌 ${sec.title || "Custom Section"}`, sec.customMarkdown || "Your custom markdown content here...", "");
         break;
       }
@@ -755,6 +1114,13 @@ export function compileReadmeToMarkdown(doc: Partial<GithubReadme>): string {
       "",
       `<div align="center">`,
       `  <img src="https://capsule-render.vercel.app/api?type=rect&color=0:064e3b,50:047857,100:064e3b&height=100&section=footer&text=⛩️+Aesthetic+Torii+Shrine+•+Peaceful+Coding+⛩️&fontSize=18&fontColor=a7f3d0" width="100%" alt="Footer Banner" />`,
+      `</div>`,
+      "",
+    );
+  } else if (templateId === "anandhan-monochrome") {
+    lines.push(
+      `<div align="center">`,
+      `  <img src="/readme-assets/anandhan-great-wave.png" width="100%" alt="The Great Wave Monochrome Art" />`,
       `</div>`,
       "",
     );
