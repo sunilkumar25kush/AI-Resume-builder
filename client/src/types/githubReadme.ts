@@ -1,30 +1,63 @@
 export type GithubReadmeTemplateId =
   | "shady-creation-backend"
   | "anandhan-monochrome"
-  | "hugo-starry-cyber"
-  | "sahil-dev-stack"
-  | "anime-tokyo-ghoul"
-  | "midnight-shady"
-  | "joshua-lofi-city"
-  | "developer-tech-stack"
-  | "modern-dashboard"
-  | "anime-gaming"
-  | "minimal-aesthetic"
-  | "professional"
-  | "fullstack"
-  | "frontend"
-  | "backend"
-  | "ai-ml"
-  | "open-source"
-  | "student"
-  | "cybersecurity"
-  | "developer"
-  | "minimal"
-  | "cyberpunk"
-  | "creative"
-  | "academic"
-  | "modern"
+  | "kkyago-manga-noir"
+  | "mohabbat-tokyo-ghoul"
+  | "edson-persona-crimson"
+  | "claude-data-wave"
+  | "crimson-code-matrix"
+  | "dore-void-rice"
+  | "gruvbox-eva-telemetry"
+  | "pixel-skull-hacker"
   | "custom";
+
+export interface ReadmeVisualElementCapabilities {
+  resize?: boolean;
+  align?: boolean;
+  position?: boolean;
+  remove?: boolean;
+  opacity?: boolean;
+  background?: boolean;
+  spacing?: boolean;
+}
+
+export interface ReadmeVisualElement {
+  id: string;
+  label: string;
+  kind: "banner" | "illustration" | "divider" | "footer" | "badge_art";
+  url: string;
+  defaultUrl: string;
+  alt: string;
+  width?: string;
+  height?: string;
+  align?: "left" | "center" | "right";
+  visible: boolean;
+  spacing?: "compact" | "normal" | "relaxed";
+  opacity?: number;
+  background?: string;
+  position?: "top" | "left" | "center" | "right" | "bottom";
+  capabilities?: ReadmeVisualElementCapabilities;
+}
+
+export interface ReadmePresetAssetMeta {
+  id: string;
+  name: string;
+  url: string;
+  category: "banners" | "illustrations" | "dividers";
+  description: string;
+}
+
+export interface ReadmeAssetItem {
+  _id: string;
+  url: string;
+  publicId?: string;
+  filename: string;
+  originalName?: string;
+  mimetype: string;
+  size: number;
+  storage?: "cloudinary" | "local";
+  createdAt: string;
+}
 
 export interface GithubReadmeProfile {
   name?: string;
@@ -122,6 +155,10 @@ export interface GithubReadmeSettings {
   headerStyle?: "wave" | "typing" | "capsule" | "minimal" | "ascii" | "badges" | "slice";
   layout?: "standard" | "compact" | "centered" | "two-column";
   badgesStyle?: "flat" | "flat-square" | "for-the-badge" | "plastic";
+  accentColor?: string;
+  fontScale?: "compact" | "standard" | "editorial";
+  sectionSpacing?: "compact" | "normal" | "relaxed";
+  canvasStyle?: "dark" | "light";
 }
 
 export interface GithubReadme {
@@ -139,6 +176,7 @@ export interface GithubReadme {
   socialLinks: GithubReadmeSocial[];
   projects: GithubReadmeProject[];
   sections?: GithubReadmeSection[];
+  visualElements?: ReadmeVisualElement[];
   experience?: GithubReadmeExperience[];
   education?: GithubReadmeEducation[];
   certifications?: string[];
@@ -162,6 +200,7 @@ export interface CreateGithubReadmeInput {
   socialLinks?: GithubReadmeSocial[];
   projects?: GithubReadmeProject[];
   sections?: GithubReadmeSection[];
+  visualElements?: ReadmeVisualElement[];
   experience?: GithubReadmeExperience[];
   education?: GithubReadmeEducation[];
   certifications?: string[];
@@ -183,6 +222,7 @@ export interface UpdateGithubReadmeInput {
   socialLinks?: GithubReadmeSocial[];
   projects?: GithubReadmeProject[];
   sections?: GithubReadmeSection[];
+  visualElements?: ReadmeVisualElement[];
   experience?: GithubReadmeExperience[];
   education?: GithubReadmeEducation[];
   certifications?: string[];
@@ -248,6 +288,8 @@ export interface ReadmeTemplateMeta {
   description: string;
   badge: string;
   previewUrl?: string;
+  thumbnailUrl?: string;
+  sourceType?: "reference" | "creative";
   headerStyle: GithubReadmeSettings["headerStyle"];
   statsTheme: string;
   badgesStyle: GithubReadmeSettings["badgesStyle"];

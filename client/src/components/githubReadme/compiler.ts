@@ -3,9 +3,15 @@ import type {
   GithubReadmeSection,
   GithubReadmeSettings,
   GithubReadmeSkill,
+  ReadmeVisualElement,
 } from "@/types";
+import { getDefaultVisualElements } from "./templates/assetsCatalog";
 
-/** Map of skill names to skillicons.dev slug */
+export interface CompileReadmeOptions {
+  interactiveIds?: boolean;
+}
+
+/** Map of skill names to verified skillicons.dev slugs */
 export const SKILL_ICON_SLUGS: Record<string, string> = {
   javascript: "js",
   js: "js",
@@ -33,6 +39,7 @@ export const SKILL_ICON_SLUGS: Record<string, string> = {
   c: "c",
   "c#": "cs",
   csharp: "cs",
+  kotlin: "kotlin",
   html: "html",
   html5: "html",
   css: "css",
@@ -57,13 +64,18 @@ export const SKILL_ICON_SLUGS: Record<string, string> = {
   github: "github",
   gitlab: "gitlab",
   linux: "linux",
+  "arch linux": "arch",
+  arch: "arch",
   nginx: "nginx",
   figma: "figma",
   postman: "postman",
   dart: "dart",
   flutter: "flutter",
   vscode: "vscode",
-  arch: "arch",
+  "vs code": "vscode",
+  "android studio": "androidstudio",
+  android: "androidstudio",
+  gradle: "gradle",
   bash: "bash",
   graphql: "graphql",
   redux: "redux",
@@ -73,10 +85,6 @@ export const SKILL_ICON_SLUGS: Record<string, string> = {
   matlab: "matlab",
   r: "r",
   swift: "swift",
-  kotlin: "kotlin",
-  android: "android",
-  apple: "apple",
-  windows: "windows",
   ubuntu: "ubuntu",
   neovim: "neovim",
   vim: "vim",
@@ -95,68 +103,118 @@ export const SKILL_ICON_SLUGS: Record<string, string> = {
   ".net": "dotnet",
 };
 
-/** Map of default shields.io tech badge colors */
+/** Map of shields.io tech badge colors */
 export const TECH_BADGE_COLORS: Record<string, string> = {
-  C: "00599C&logo=c&logoColor=white",
-  CSS3: "1572B6&logo=css3&logoColor=white",
-  Dart: "0175C2&logo=dart&logoColor=white",
-  HTML5: "E34F26&logo=html5&logoColor=white",
-  Java: "ED8B00&logo=openjdk&logoColor=white",
-  JavaScript: "F7DF1E&logo=javascript&logoColor=black",
-  PHP: "777BB4&logo=php&logoColor=white",
-  Python: "3776AB&logo=python&logoColor=white",
-  TypeScript: "3178C6&logo=typescript&logoColor=white",
-  "Windows Terminal": "4D4D4D&logo=windows-terminal&logoColor=white",
-  Firebase: "FFCA28&logo=firebase&logoColor=black",
-  Render: "000000&logo=render&logoColor=white",
-  Vercel: "000000&logo=vercel&logoColor=white",
-  Bootstrap: "7952B3&logo=bootstrap&logoColor=white",
-  EJS: "B4CA65&logo=javascript&logoColor=black",
-  "Express.js": "000000&logo=express&logoColor=white",
-  FastAPI: "009688&logo=fastapi&logoColor=white",
-  Flask: "000000&logo=flask&logoColor=white",
-  Flutter: "02569B&logo=flutter&logoColor=white",
-  JWT: "000000&logo=json-web-tokens&logoColor=white",
-  "Node.js": "339933&logo=nodedotjs&logoColor=white",
-  Nodemon: "76D04B&logo=nodemon&logoColor=white",
-  React: "20232A&logo=react&logoColor=61DAFB",
-  "Socket.io": "010101&logo=socketdotio&logoColor=white",
-  TailwindCSS: "06B6D4&logo=tailwindcss&logoColor=white",
-  Nginx: "009639&logo=nginx&logoColor=white",
-  Supabase: "3ECF8E&logo=supabase&logoColor=white",
-  MySQL: "4479A1&logo=mysql&logoColor=white",
-  MongoDB: "47A248&logo=mongodb&logoColor=white",
-  SQLite: "003B57&logo=sqlite&logoColor=white",
-  Canva: "00C4CC&logo=canva&logoColor=white",
-  Figma: "F24E1E&logo=figma&logoColor=white",
-  NumPy: "013243&logo=numpy&logoColor=white",
-  Matplotlib: "11557C&logo=python&logoColor=white",
-  Git: "F05032&logo=git&logoColor=white",
-  GitHub: "181717&logo=github&logoColor=white",
-  Jest: "C21325&logo=jest&logoColor=white",
-  Notion: "000000&logo=notion&logoColor=white",
-  Postman: "FF6C37&logo=postman&logoColor=white",
-  "Raspberry Pi": "A22846&logo=raspberry-pi&logoColor=white",
-  "Next.js": "000000&logo=nextdotjs&logoColor=white",
-  Vue: "4FC08D&logo=vuedotjs&logoColor=white",
-  Angular: "DD0031&logo=angular&logoColor=white",
-  Go: "00ADD8&logo=go&logoColor=white",
-  Rust: "000000&logo=rust&logoColor=white",
-  "C++": "00599C&logo=cplusplus&logoColor=white",
-  Docker: "2496ED&logo=docker&logoColor=white",
-  Kubernetes: "326CE5&logo=kubernetes&logoColor=white",
-  AWS: "232F3E&logo=amazonwebservices&logoColor=white",
-  GCP: "4285F4&logo=googlecloud&logoColor=white",
-  PostgreSQL: "4169E1&logo=postgresql&logoColor=white",
-  Redis: "DC382D&logo=redis&logoColor=white",
-  GraphQL: "E10098&logo=graphql&logoColor=white",
-  Linux: "FCC624&logo=linux&logoColor=black",
-  PyTorch: "EE4C2C&logo=pytorch&logoColor=white",
-  TensorFlow: "FF6F00&logo=tensorflow&logoColor=white",
+  C: "00599C?logo=c&logoColor=white",
+  CSS3: "1572B6?logo=css3&logoColor=white",
+  Dart: "0175C2?logo=dart&logoColor=white",
+  HTML5: "E34F26?logo=html5&logoColor=white",
+  Java: "ED8B00?logo=openjdk&logoColor=white",
+  JavaScript: "F7DF1E?logo=javascript&logoColor=black",
+  Kotlin: "7F52FF?logo=kotlin&logoColor=white",
+  Android: "3DDC84?logo=android&logoColor=black",
+  "Jetpack Compose": "4285F4?logo=jetpackcompose&logoColor=white",
+  Python: "3776AB?logo=python&logoColor=white",
+  TypeScript: "3178C6?logo=typescript&logoColor=white",
+  Go: "00ADD8?logo=go&logoColor=white",
+  Rust: "181717?logo=rust&logoColor=white",
+  React: "20232A?logo=react&logoColor=61DAFB",
+  "Next.js": "000000?logo=nextdotjs&logoColor=white",
+  TailwindCSS: "06B6D4?logo=tailwindcss&logoColor=white",
+  "Node.js": "339933?logo=nodedotjs&logoColor=white",
+  FastAPI: "009688?logo=fastapi&logoColor=white",
+  MongoDB: "47A248?logo=mongodb&logoColor=white",
+  PostgreSQL: "4169E1?logo=postgresql&logoColor=white",
+  Redis: "DC382D?logo=redis&logoColor=white",
+  Docker: "2496ED?logo=docker&logoColor=white",
+  Kubernetes: "326CE5?logo=kubernetes&logoColor=white",
+  Linux: "181717?logo=linux&logoColor=FCC624",
+  Bash: "121011?logo=gnubash&logoColor=white",
+  Neovim: "57A143?logo=neovim&logoColor=white",
+  PyTorch: "EE4C2C?logo=pytorch&logoColor=white",
+  TensorFlow: "FF6F00?logo=tensorflow&logoColor=white",
+  Git: "F05032?logo=git&logoColor=white",
+  GitHub: "181717?logo=github&logoColor=white",
+  Gradle: "02303A?logo=gradle&logoColor=white",
 };
 
-/** Get default section items for a given template */
-export function getDefaultSections(template = "developer-tech-stack"): GithubReadmeSection[] {
+/** Resolve active visual elements merged with doc overrides */
+export function resolveVisualElements(doc: Partial<GithubReadme>): ReadmeVisualElement[] {
+  const templateId = doc.template || "shady-creation-backend";
+  const defaults = getDefaultVisualElements(templateId, {
+    bannerUrl: doc.bannerUrl,
+    gifUrl: doc.gifUrl,
+  });
+  const saved = Array.isArray(doc.visualElements) ? doc.visualElements : [];
+  if (saved.length === 0) return defaults;
+
+  const byId = new Map(saved.map((el) => [el.id, el]));
+  const merged = defaults.map((def) => {
+    const custom = byId.get(def.id);
+    if (!custom) return def;
+    return {
+      ...def,
+      ...custom,
+      defaultUrl: custom.defaultUrl || def.defaultUrl,
+      capabilities: { ...def.capabilities, ...(custom.capabilities || {}) },
+    };
+  });
+  // Include any user-added extra visual elements not in defaults
+  saved.forEach((el) => {
+    if (!defaults.some((d) => d.id === el.id)) merged.push(el);
+  });
+  return merged;
+}
+
+function getVisualElement(elements: ReadmeVisualElement[], id: string): ReadmeVisualElement | undefined {
+  return elements.find((el) => el.id === id);
+}
+
+function normalizeDimAttr(val?: string): string {
+  if (!val) return "";
+  const trimmed = val.trim();
+  if (/^\d+px$/i.test(trimmed)) return trimmed.slice(0, -2);
+  return trimmed;
+}
+
+function renderVisualImgTag(el: ReadmeVisualElement | undefined, interactiveIds?: boolean): string {
+  if (!el || el.visible === false || !el.url) return "";
+  const attrs: string[] = [`src="${el.url}"`];
+  const wAttr = normalizeDimAttr(el.width);
+  const hAttr = normalizeDimAttr(el.height);
+  if (wAttr) attrs.push(`width="${wAttr}"`);
+  if (hAttr && hAttr !== "auto") attrs.push(`height="${hAttr}"`);
+  attrs.push(`alt="${(el.alt || el.label || "Visual").replace(/"/g, "&quot;")}"`);
+
+  const styles: string[] = [];
+  if (typeof el.opacity === "number" && el.opacity < 100) {
+    styles.push(`opacity:${(el.opacity / 100).toFixed(2)}`);
+  }
+  if (el.background) {
+    styles.push(`background-color:${el.background}`, "border-radius:8px", "padding:4px");
+  }
+  if (el.spacing === "compact") styles.push("margin:2px 0");
+  if (el.spacing === "relaxed") styles.push("margin:16px 0");
+  if (styles.length > 0) attrs.push(`style="${styles.join(";")}"`);
+
+  const imgHtml = `<img ${attrs.join(" ")} />`;
+  if (interactiveIds) {
+    return `<span data-visual-id="${el.id}" data-visual-label="${(el.label || el.id).replace(/"/g, "&quot;")}">${imgHtml}</span>`;
+  }
+  return imgHtml;
+}
+
+function renderVisualBlock(el: ReadmeVisualElement | undefined, interactiveIds?: boolean): string[] {
+  if (!el || el.visible === false || !el.url) return [];
+  const align = el.align || "center";
+  const imgTag = renderVisualImgTag(el, interactiveIds);
+  const out = [`<div align="${align}">`, `  ${imgTag}`, `</div>`];
+  if (el.spacing === "relaxed") out.push("");
+  return out;
+}
+
+/** Default section items for each template */
+export function getDefaultSections(template = "shady-creation-backend"): GithubReadmeSection[] {
   if (template === "shady-creation-backend") {
     return [
       { id: "sec_header", type: "header", title: "Profile Header", enabled: true },
@@ -165,14 +223,7 @@ export function getDefaultSections(template = "developer-tech-stack"): GithubRea
       { id: "sec_skills", type: "skills", title: "Tech Stack", enabled: true },
       { id: "sec_stats", type: "stats", title: "GitHub Stats", enabled: true },
       { id: "sec_graph", type: "graph", title: "Activity Graph", enabled: true },
-      { id: "sec_trophies", type: "trophies", title: "GitHub Trophies", enabled: false },
-      { id: "sec_top_langs", type: "top_langs", title: "Most Used Languages", enabled: false },
       { id: "sec_projects", type: "projects", title: "Featured Projects", enabled: false },
-      { id: "sec_experience", type: "experience", title: "Work Experience", enabled: false },
-      { id: "sec_education", type: "education", title: "Education", enabled: false },
-      { id: "sec_certifications", type: "certifications", title: "Certifications", enabled: false },
-      { id: "sec_achievements", type: "achievements", title: "Achievements", enabled: false },
-      { id: "sec_competitive", type: "competitive", title: "Competitive Programming", enabled: false },
     ];
   }
 
@@ -190,41 +241,56 @@ export function getDefaultSections(template = "developer-tech-stack"): GithubRea
         type: "custom",
         title: "Philosophy",
         enabled: true,
-        customMarkdown:
-          '"If you have a procedure with 10 parameters, you probably missed some."\n— Alan Perlis',
+        customMarkdown: '"If you have a procedure with 10 parameters, you probably missed some."\n— Alan Perlis',
       },
       { id: "sec_projects", type: "projects", title: "Featured Projects", enabled: false },
-      { id: "sec_trophies", type: "trophies", title: "GitHub Trophies", enabled: false },
-      { id: "sec_experience", type: "experience", title: "Work Experience", enabled: false },
-      { id: "sec_education", type: "education", title: "Education", enabled: false },
-      { id: "sec_certifications", type: "certifications", title: "Certifications", enabled: false },
-      { id: "sec_achievements", type: "achievements", title: "Achievements", enabled: false },
-      { id: "sec_competitive", type: "competitive", title: "Competitive Programming", enabled: false },
     ];
   }
 
-  const isMinimal = template === "minimal-aesthetic" || template === "midnight-shady";
-  const isGamerOrAnime = template === "anime-gaming" || template === "anime-tokyo-ghoul";
-  const isDashboard = template === "modern-dashboard" || template === "hugo-starry-cyber";
-  const isSahil = template === "sahil-dev-stack" || template === "developer-tech-stack";
-  const isJoshua = template === "joshua-lofi-city" || template === "student";
+  if (template === "kkyago-manga-noir") {
+    return [
+      { id: "sec_header", type: "header", title: "Hero Banner", enabled: true },
+      { id: "sec_about", type: "about", title: "Know About Me", enabled: true },
+      { id: "sec_projects", type: "projects", title: "Top Projects (built to avoid manual labor)", enabled: true },
+      { id: "sec_skills", type: "skills", title: "Tech Stack", enabled: true },
+      { id: "sec_socials", type: "socials", title: "Connect", enabled: true },
+      { id: "sec_graph", type: "graph", title: "Contribution", enabled: true },
+    ];
+  }
+
+  if (template === "mohabbat-tokyo-ghoul") {
+    return [
+      { id: "sec_header", type: "header", title: "Kaneki Banner & Greeting", enabled: true },
+      { id: "sec_about", type: "about", title: "About me", enabled: true },
+      { id: "sec_stats", type: "stats", title: "Stats & Companion", enabled: true },
+      { id: "sec_graph", type: "graph", title: "3D Calendar & Graph", enabled: true },
+      { id: "sec_skills", type: "skills", title: "Languages-Frameworks-Tools", enabled: true },
+      { id: "sec_competitive", type: "competitive", title: "Competitive programming", enabled: true },
+    ];
+  }
+
+  if (template === "edson-persona-crimson") {
+    return [
+      { id: "sec_header", type: "header", title: "Persona Banner", enabled: true },
+      { id: "sec_about", type: "about", title: "Who Am I?", enabled: true },
+      { id: "sec_socials", type: "socials", title: "You can Click here", enabled: true },
+      { id: "sec_graph", type: "graph", title: "My Contributions", enabled: true },
+      { id: "sec_skills", type: "skills", title: "My Tech Stack", enabled: true },
+      { id: "sec_projects", type: "projects", title: "Pinned Showcase", enabled: true },
+    ];
+  }
 
   return [
     { id: "sec_header", type: "header", title: "Profile Header", enabled: true },
     { id: "sec_about", type: "about", title: "About Me", enabled: true },
-    { id: "sec_skills", type: "skills", title: "Skills & Tech Stack", enabled: !isDashboard },
-    { id: "sec_stats", type: "stats", title: isDashboard ? "Languages and Activity" : "GitHub Statistics", enabled: true },
-    { id: "sec_trophies", type: "trophies", title: "GitHub Trophies", enabled: isSahil || isGamerOrAnime },
-    { id: "sec_top_langs", type: "top_langs", title: "Most Used Languages", enabled: !isDashboard && !isMinimal },
-    { id: "sec_graph", type: "graph", title: "Contribution Graph", enabled: isDashboard || isGamerOrAnime || isMinimal },
-    { id: "sec_projects", type: "projects", title: "Featured Projects", enabled: !isJoshua && !isDashboard },
-    { id: "sec_socials", type: "socials", title: "Social Links", enabled: isSahil || isMinimal },
-    { id: "sec_contact", type: "contact", title: "Contact Information", enabled: isDashboard || isJoshua },
+    { id: "sec_skills", type: "skills", title: "Skills & Tech Stack", enabled: true },
+    { id: "sec_projects", type: "projects", title: "Featured Projects", enabled: true },
+    { id: "sec_stats", type: "stats", title: "GitHub Statistics", enabled: true },
+    { id: "sec_graph", type: "graph", title: "Contribution Graph", enabled: true },
+    { id: "sec_socials", type: "socials", title: "Social Links", enabled: true },
     { id: "sec_experience", type: "experience", title: "Work Experience", enabled: false },
     { id: "sec_education", type: "education", title: "Education", enabled: false },
-    { id: "sec_certifications", type: "certifications", title: "Certifications", enabled: false },
-    { id: "sec_achievements", type: "achievements", title: "Achievements", enabled: isSahil },
-    { id: "sec_competitive", type: "competitive", title: "Competitive Programming", enabled: isGamerOrAnime },
+    { id: "sec_custom", type: "custom", title: "Notes / Philosophy", enabled: false },
   ];
 }
 
@@ -235,8 +301,14 @@ export function renderSkillBadge(name: string, style = "for-the-badge", fallback
   );
   const colorAndLogo = matchKey
     ? TECH_BADGE_COLORS[matchKey]
-    : `${fallbackColor}&logo=code&logoColor=white`;
+    : `${fallbackColor}?logo=code&logoColor=white`;
   return `<img src="https://img.shields.io/badge/${encodeURIComponent(name)}-${colorAndLogo}&style=${style}" alt="${name}" />`;
+}
+
+/** Render monochrome dark shield matching Kkyago reference */
+function renderMonochromeShield(name: string, bgHex = "161b22"): string {
+  const slug = SKILL_ICON_SLUGS[name.toLowerCase().trim()] || name.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return `<img src="https://img.shields.io/badge/${encodeURIComponent(name.toUpperCase())}-${bgHex}?style=for-the-badge&logo=${encodeURIComponent(slug)}&logoColor=white" alt="${name}" />`;
 }
 
 /** Render skillicons.dev squircle icon row */
@@ -249,20 +321,51 @@ export function renderSkillIconsUrl(skills: GithubReadmeSkill[], theme = "dark",
   return `https://skillicons.dev/icons?i=${unique}&theme=${theme}&perline=${perLine}`;
 }
 
-/** Compiles full GitHub-compatible markdown from state */
-export function compileReadmeToMarkdown(doc: Partial<GithubReadme>): string {
+/** Build interactive 2-column split table honoring element position (left/right) */
+function renderSplitTable(
+  textHtml: string,
+  visualEl: ReadmeVisualElement | undefined,
+  textWidth = "64%",
+  artWidth = "36%",
+  interactiveIds?: boolean,
+): string[] {
+  const hasArt = visualEl && visualEl.visible !== false && Boolean(visualEl.url);
+  if (!hasArt) {
+    return [textHtml, ""];
+  }
+  const imgTag = renderVisualImgTag(visualEl, interactiveIds);
+  const artCell = `    <td width="${artWidth}" align="${visualEl.align || "center"}" valign="middle">\n      ${imgTag}\n    </td>`;
+  const textCell = `    <td width="${textWidth}" valign="middle" align="left">\n      ${textHtml}\n    </td>`;
+  const isLeft = visualEl.position === "left";
+  return [
+    `<table border="0" data-layout="borderless" width="100%">`,
+    `  <tr>`,
+    isLeft ? artCell : textCell,
+    isLeft ? textCell : artCell,
+    `  </tr>`,
+    `</table>`,
+    "",
+  ];
+}
+
+/** Compiles full GitHub-compatible markdown from state and visual elements */
+export function compileReadmeToMarkdown(
+  doc: Partial<GithubReadme>,
+  options: CompileReadmeOptions = {},
+): string {
+  const { interactiveIds = false } = options;
   const profile = doc.profile || { name: "", headline: "", bio: "", githubUsername: "octocat" };
   const stats = doc.statsConfig || {
     showGithubStats: true,
     showStreakStats: true,
     showTopLangs: true,
-    showTrophies: true,
+    showTrophies: false,
     showActivityGraph: true,
-    statsTheme: "tokyonight",
+    statsTheme: "github_dark",
   };
   const settings: GithubReadmeSettings = doc.settings || {
-    headerStyle: "wave",
-    layout: "standard",
+    headerStyle: "minimal",
+    layout: "centered",
     badgesStyle: "for-the-badge",
   };
   const skills = Array.isArray(doc.skills) ? doc.skills : [];
@@ -272,341 +375,274 @@ export function compileReadmeToMarkdown(doc: Partial<GithubReadme>): string {
   const education = Array.isArray(doc.education) ? doc.education : [];
   const certifications = Array.isArray(doc.certifications) ? doc.certifications : [];
   const achievements = Array.isArray(doc.achievements) ? doc.achievements : [];
-  const competitive = doc.competitive || {};
-  const sections = Array.isArray(doc.sections) && doc.sections.length > 0
-    ? doc.sections
-    : getDefaultSections(doc.template || "developer-tech-stack");
+  const sections =
+    Array.isArray(doc.sections) && doc.sections.length > 0
+      ? doc.sections
+      : getDefaultSections(doc.template || "shady-creation-backend");
+
+  const visuals = resolveVisualElements(doc);
+  const bannerEl = getVisualElement(visuals, "banner");
+  const mascotEl = getVisualElement(visuals, "mascot");
+  const secondaryEl = getVisualElement(visuals, "secondary_art");
+  const dividerEl = getVisualElement(visuals, "divider");
+  const footerEl = getVisualElement(visuals, "footer_art");
 
   const name = profile.name || "Developer";
-  const headline = profile.headline || "Full-Stack Software Engineer & Open Source Enthusiast";
+  const headline = profile.headline || "Full-Stack Software Engineer";
   const githubUser = profile.githubUsername || "octocat";
-  const statsTheme = stats.statsTheme || (doc.template === "modern-dashboard" ? "nord" : doc.template === "anime-gaming" ? "radical" : "tokyonight");
+  const statsTheme = stats.statsTheme || "github_dark";
   const badgeStyle = settings.badgesStyle || "for-the-badge";
-  const templateId = doc.template || "developer-tech-stack";
+  const accentHex = (settings.accentColor || "#38BDF8").replace(/^#/, "");
+  const templateId = doc.template || "shady-creation-backend";
+  const spacingSpacer = settings.sectionSpacing === "relaxed" ? ["<br/>"] : [];
 
   const lines: string[] = [];
 
-  // Iterate over active sections in user-defined order
   sections.forEach((sec) => {
     if (!sec.enabled) return;
 
     switch (sec.type) {
-      // ---------------------------------------------
+      // =================================================
       // HEADER
-      // ---------------------------------------------
+      // =================================================
       case "header": {
         if (templateId === "shady-creation-backend") {
-          const bannerSrc = doc.bannerUrl || "/readme-assets/shady-creation-banner.png";
-          const greetingName = name === "Imma Shady" ? "Imma Shady" : name;
+          lines.push(...renderVisualBlock(bannerEl, interactiveIds), "");
           lines.push(
-            `<div align="center">`,
-            `  <img src="${bannerSrc}" width="92%" alt="Creation of Adam Header" />`,
-            `</div>`,
-            "",
-            `<h1 align="center">Hi 👋, ${greetingName}</h1>`,
+            `<h1 align="center">Hi 👋, ${name === "Imma Shady" ? "Imma Shady" : name}</h1>`,
             `<p align="center"><b>${profile.currentRole || "Backend Developer"}</b></p>`,
             `<p align="center"><code data-style="plain">${profile.headline || "Just Code Nig"}</code></p>`,
             `<p align="center">${profile.currentWork || "Building reliable backend systems with clean architecture and scalable solutions."}</p>`,
             "",
           );
           break;
-        } else if (templateId === "anandhan-monochrome") {
-          const bannerSrc = doc.bannerUrl || "/readme-assets/anandhan-eyes-banner.png";
+        }
+
+        if (templateId === "anandhan-monochrome") {
           const headingText = name === "Anandhan" ? "Howdy,I'm Anandhan" : `Howdy, I'm ${name}`;
+          lines.push(...renderVisualBlock(bannerEl, interactiveIds), "");
           lines.push(
-            `<div align="center">`,
-            `  <img src="${bannerSrc}" width="88%" alt="Monochrome Eyes Header" />`,
-            `</div>`,
-            "",
             `<h1 align="center">${headingText}</h1>`,
             `<p align="center"><b>${profile.currentRole || "Forward Deployed Engineer"}</b></p>`,
             `<p align="center"><em style="font-size:15px;letter-spacing:0.02em;">${profile.headline || "It laughs lo"}</em></p>`,
             `<p align="center"><sub><em>${profile.currentWork || "I don't build projects — I unleash them, and the stars weep as they burn."}</em></sub></p>`,
-            `<div align="center">`,
-            `  <img src="/readme-assets/anandhan-wave-divider.svg" width="100%" alt="Wave Divider" />`,
-            `</div>`,
+          );
+          lines.push(...renderVisualBlock(dividerEl, interactiveIds), "");
+          break;
+        }
+
+        if (templateId === "kkyago-manga-noir") {
+          lines.push(...renderVisualBlock(bannerEl, interactiveIds), "");
+          lines.push(
+            `<p align="center">`,
+            `  <img src="https://img.shields.io/badge/STARS-13-0d1117?style=for-the-badge&logo=github&logoColor=white" alt="Stars" />`,
+            `  <img src="https://img.shields.io/badge/FORKS-0-0d1117?style=for-the-badge&logo=git&logoColor=white" alt="Forks" />`,
+            `  <img src="https://img.shields.io/badge/FOLLOWERS-2-0d1117?style=for-the-badge&logo=github&logoColor=white" alt="Followers" />`,
+            `</p>`,
             "",
           );
           break;
         }
 
-        if (doc.bannerUrl) {
+        if (templateId === "mohabbat-tokyo-ghoul") {
+          lines.push(...renderVisualBlock(bannerEl, interactiveIds), "");
           lines.push(
-            `<div align="center">`,
-            `  <img src="${doc.bannerUrl}" width="100%" alt="Header Banner" />`,
-            `</div>`,
-            "",
-          );
-        } else if (templateId === "hugo-starry-cyber" || templateId === "modern-dashboard") {
-          // Dev Hugo Yannt reference: Starry night gothic pixel castle banner with pixel font
-          lines.push(
-            `<div align="center">`,
-            `  <img src="https://capsule-render.vercel.app/api?type=rect&color=0:050811,40:0d1527,100:03060d&height=210&section=header&text=Dev+${encodeURIComponent(
-              name,
-            )}&fontSize=42&fontColor=ffffff&fontAlignY=45&desc=${encodeURIComponent(headline)}&descAlignY=66&descAlign=50" width="100%" alt="Dev Header" />`,
-            `</div>`,
-            "",
+            `<h1 align="center">🤖 Hi, I'm <span style="color:#3b82f6;">${name}!</span></h1>`,
             `<p align="center">`,
-            `  <code>📍 ${profile.location || "Brazil 🇧🇷"}</code> &nbsp;•&nbsp; <code>he/him</code>`,
+          );
+          socialLinks.slice(0, 6).forEach((s) => {
+            const pSlug = s.platform.toLowerCase().replace(/[^a-z0-9]/g, "");
+            lines.push(
+              `  <a href="${s.url}" target="_blank"><img src="https://img.shields.io/badge/${encodeURIComponent(s.platform)}-1a1b27?style=flat-square&logo=${encodeURIComponent(pSlug)}&logoColor=70a5fd" alt="${s.platform}" /></a>`,
+            );
+          });
+          lines.push(`</p>`, "");
+          break;
+        }
+
+        if (templateId === "edson-persona-crimson") {
+          lines.push(...renderVisualBlock(bannerEl, interactiveIds), "");
+          lines.push(
+            `<p align="center">`,
+            `  <img src="https://img.shields.io/badge/%E2%98%86%20STARS-29-dc2626?style=for-the-badge&labelColor=b91c1c" alt="Stars" />`,
+            `  <img src="https://img.shields.io/badge/%E2%92%AF%20FORKS-4-dc2626?style=for-the-badge&labelColor=b91c1c" alt="Forks" />`,
+            `  <img src="https://img.shields.io/badge/FOLLOWERS-32-dc2626?style=for-the-badge&labelColor=b91c1c" alt="Followers" />`,
             `</p>`,
             "",
           );
-        } else if (templateId === "sahil-dev-stack" || templateId === "developer-tech-stack" || templateId === "developer") {
-          // Sahil Raut reference:
+          break;
+        }
+
+        if (templateId === "claude-data-wave") {
+          lines.push(...renderVisualBlock(bannerEl, interactiveIds), "");
           lines.push(
-            `### 💻 Hi 👋, I'm ${name}`,
-            "",
-            `> ✉️ Email me at [${profile.email || "sahilraut200619@gmail.com"}](mailto:${profile.email || "sahilraut200619@gmail.com"}) for collaboration, projects, or anything else 🙃`,
-            "",
-          );
-        } else if (templateId === "anime-tokyo-ghoul" || templateId === "anime-gaming" || templateId === "cyberpunk") {
-          // Mohabbat / Tokyo Ghoul reference: Kaneki splatter dark banner + social badges
-          lines.push(
-            `<div align="center">`,
-            `  <img src="https://capsule-render.vercel.app/api?type=slice&color=0:1e1b4b,50:4c0519,100:09090b&height=220&section=header&text=✦+Hi%2C+I'm+${encodeURIComponent(
-              name,
-            )}!+✦&fontSize=42&fontColor=ffffff&desc=⚔️+${encodeURIComponent(headline)}&descAlignY=64" width="100%" alt="Tokyo Ghoul Banner" />`,
-            `</div>`,
-            "",
             `<p align="center">`,
-            `  <a href="https://discord.com"><img src="https://img.shields.io/badge/DISCORD-5865F2?style=for-the-badge&logo=discord&logoColor=white" /></a>&nbsp;`,
-            `  <a href="https://linkedin.com"><img src="https://img.shields.io/badge/LINKEDIN-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" /></a>&nbsp;`,
-            `  <a href="https://twitter.com"><img src="https://img.shields.io/badge/TWITTER-1DA1F2?style=for-the-badge&logo=x&logoColor=white" /></a>`,
+            `  <img src="https://img.shields.io/badge/%F0%9F%8E%B5_${encodeURIComponent(name)}-${encodeURIComponent(profile.currentRole || "AI_Builder")}-0a192f?style=for-the-badge&labelColor=0f172a" alt="Now Building" />`,
+            `  <img src="https://img.shields.io/badge/%5B_Surfing_the_Data--Wave_%5D-${accentHex}?style=for-the-badge" alt="Data Wave" />`,
             `</p>`,
             "",
-          );
-        } else if (templateId === "midnight-shady" || templateId === "minimal-aesthetic" || templateId === "minimal") {
-          // Midnight Shady reference: Creation of Adam browser window + centered text
-          lines.push(
-            `<div align="center">`,
-            `  <img src="https://capsule-render.vercel.app/api?type=rect&color=0:09090b,50:18181b,100:09090b&height=180&section=header&text=✦+Creation+of+Code+✦&fontSize=32&fontColor=71717a&desc=Connecting+the+Digital+Consciousness&descAlignY=65" width="100%" alt="Creation of Adam Header" />`,
-            `</div>`,
-            "",
-            `<h2 align="center">Hi 👋, Imma ${name}</h2>`,
-            `<p align="center"><b>${profile.currentRole || "Backend Developer"}</b></p>`,
-            `<p align="center"><code>${profile.currentWork || "Building reliable backend systems with clean architecture and scalable solutions."}</code></p>`,
-            "",
-            `---`,
+            `<h1 align="center">${name}</h1>`,
+            `<p align="center"><b>${headline}</b></p>`,
             "",
           );
-        } else if (templateId === "joshua-lofi-city" || templateId === "student" || templateId === "creative") {
-          // Joshua Thadi reference: Lo-Fi rooftop cityscape banner with terminal poem & Namaste
-          lines.push(
-            `<div align="center">`,
-            `  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:18181b,50:27272a,100:09090b&height=200&section=header&text=Namaste+🙏+I'm+${encodeURIComponent(name)}&fontSize=38&fontAlignY=42&desc=${encodeURIComponent(headline)}&descAlignY=68" width="100%" alt="Lo-Fi Cityscape Header" />`,
-            `</div>`,
-            "",
-            `> **Heaven on earth. Nature's masterpiece!** Serenity in every view...  `,
-            `> \`Life = love; for(life in love): print(alive) else: print(!live)\``,
-            "",
-          );
-        } else if (settings.headerStyle === "typing") {
+          lines.push(...renderVisualBlock(dividerEl, interactiveIds), "");
+          break;
+        }
+
+        if (templateId === "crimson-code-matrix") {
+          lines.push(...renderVisualBlock(bannerEl, interactiveIds), "");
           lines.push(
             `<h1 align="center">${name}</h1>`,
-            `<p align="center">`,
-            `  <a href="https://github.com/${githubUser}">`,
-            `    <img src="https://readme-typing-svg.herokuapp.com?font=Fira+Code&pause=1000&color=6366F1&center=true&vCenter=true&width=450&lines=${encodeURIComponent(
-              headline,
-            )};Passionate+builder;Clean+architecture" alt="Typing SVG" />`,
-            `  </a>`,
-            `</p>`,
+            `<p align="center"><b>${profile.currentRole || "QA Automation & Systems Engineer"}</b></p>`,
+            `<p align="center"><code>${headline}</code></p>`,
             "",
           );
-        } else {
-          lines.push(
-            `<div align="center">`,
-            `  <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=24,14,10&height=200&section=header&text=${encodeURIComponent(
-              name,
-            )}&fontSize=48&fontAlignY=36&desc=${encodeURIComponent(headline)}&descAlignY=58&descAlign=50" width="100%" alt="Header Banner" />`,
-            `</div>`,
-            "",
-          );
+          lines.push(...renderVisualBlock(dividerEl, interactiveIds), "");
+          break;
         }
 
-        // Visitor counter & Follower badges row (unless minimal aesthetic)
-        if (templateId !== "minimal-aesthetic") {
+        if (templateId === "dore-void-rice") {
+          lines.push(...renderVisualBlock(bannerEl, interactiveIds), "");
           lines.push(
-            `<p align="center">`,
-            `  <img src="https://komarev.com/ghpvc/?username=${githubUser}&label=PROFILE+VIEWS&color=0e75b6&style=flat-square" alt="Profile Views" />`,
-            `  <img src="https://img.shields.io/github/followers/${githubUser}?label=Followers&style=flat-square&color=238636" alt="Followers" />`,
-            `</p>`,
+            `<h1 align="center">${name}</h1>`,
+            `<p align="center"><code data-style="plain">${profile.location || "void@linux"} ~ % ${headline}</code></p>`,
             "",
           );
+          break;
         }
 
-        if (doc.gifUrl) {
-          lines.push(`<p align="center"><img src="${doc.gifUrl}" width="300" alt="Animated Mascot" /></p>`, "");
+        if (templateId === "gruvbox-eva-telemetry") {
+          const neofetchText = [
+            `<p><code><strong style="color:#fabd2f;">${githubUser}@unit01</strong></code></p>`,
+            `<p><strong>Role:</strong> ${profile.currentRole || "Systems Engineer"}<br/>`,
+            `<strong>Host:</strong> ${profile.location || "Arch Linux x86_64"}<br/>`,
+            `<strong>Focus:</strong> ${profile.currentWork || "Performance & Telemetry"}<br/>`,
+            `<strong>Stack:</strong> ${profile.learning || "Rust, Go, Linux, Neovim"}</p>`,
+            `<p>${profile.bio || ""}</p>`,
+          ].join("\n      ");
+          lines.push(
+            `<h1 align="center">⚡ ${name} — ${headline}</h1>`,
+            ...renderSplitTable(neofetchText, mascotEl, "58%", "42%", interactiveIds),
+            ...renderVisualBlock(secondaryEl, interactiveIds),
+            "",
+          );
+          break;
         }
+
+        // pixel-skull-hacker & generic custom fallback
+        lines.push(...renderVisualBlock(bannerEl, interactiveIds), "");
+        lines.push(
+          `<h1 align="center">${name}</h1>`,
+          `<p align="center"><b>${headline}</b></p>`,
+          profile.location ? `<p align="center"><code>📍 ${profile.location}</code></p>` : "",
+          "",
+        );
         break;
       }
 
-      // ---------------------------------------------
+      // =================================================
       // ABOUT / INTRO
-      // ---------------------------------------------
+      // =================================================
       case "about":
       case "intro": {
         if (templateId === "shady-creation-backend") {
-          const paragraphs = (profile.bio || "")
-            .split(/\n{2,}/)
-            .map((p) => p.trim())
-            .filter(Boolean);
+          const paragraphs = (profile.bio || "").split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
           const bodyHtml = paragraphs.length
-            ? paragraphs
-                .map((p) => `<p>${p.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")}</p>`)
-                .join("\n      ")
+            ? paragraphs.map((p) => `<p>${p.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")}</p>`).join("\n      ")
             : `<p><strong>${name}</strong>, Here — focused on backend systems and scalable architecture.</p>`;
-          const mascot = doc.gifUrl || "/readme-assets/shady-astronaut.png";
-
-          lines.push(
-            `<h3 align="center">🚀 ${sec.title || "About Me"}</h3>`,
-            `<table border="0" data-layout="borderless" width="100%">`,
-            `  <tr>`,
-            `    <td width="60%" valign="middle" align="left">`,
-            `      ${bodyHtml}`,
-            `    </td>`,
-            `    <td width="40%" align="center" valign="middle">`,
-            `      <img src="${mascot}" width="235" alt="Pixel Astronaut" />`,
-            `    </td>`,
-            `  </tr>`,
-            `</table>`,
-            "",
-          );
+          lines.push(`<h3 align="center">🚀 ${sec.title || "About Me"}</h3>`, ...renderSplitTable(bodyHtml, mascotEl, "60%", "40%", interactiveIds));
           break;
         }
 
         if (templateId === "anandhan-monochrome") {
-          const paragraphs = (profile.bio || "")
-            .split(/\n{2,}/)
-            .map((p) => p.trim())
-            .filter(Boolean);
+          const paragraphs = (profile.bio || "").split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
           const bodyHtml = paragraphs.length
-            ? paragraphs
-                .map((p) => `<p>${p.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")}</p>`)
-                .join("\n      ")
-            : `<p>${name}, Here — building resilient systems and software that lasts.</p>`;
-          const dragonfly = doc.gifUrl || "/readme-assets/anandhan-dragonfly.png";
+            ? paragraphs.map((p) => `<p>${p.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")}</p>`).join("\n      ")
+            : `<p>${name}, Here — building resilient systems that last.</p>`;
+          lines.push(`<h3 align="center">${sec.title || "About Me"}</h3>`, ...renderSplitTable(bodyHtml, mascotEl, "66%", "34%", interactiveIds));
+          break;
+        }
 
+        if (templateId === "kkyago-manga-noir") {
+          const bioHtml = [
+            `<h3>Hey there! I'm ${name}</h3>`,
+            `<p>${profile.bio || "Information Systems student & Android Interface builder."}</p>`,
+          ].join("\n      ");
+          lines.push(`<h2 align="center">${sec.title || "Know About Me"}</h2>`, ...renderSplitTable(bioHtml, mascotEl, "68%", "32%", interactiveIds));
+          break;
+        }
+
+        if (templateId === "mohabbat-tokyo-ghoul") {
+          const infoRows = [
+            `<tr><td>🎓 <strong>${profile.currentRole || "CSE Student"}</strong></td></tr>`,
+            `<tr><td>📍 <strong>Location:</strong> ${profile.location || "Dhaka, Bangladesh"}</td></tr>`,
+            `<tr><td>⚡ <strong>Core:</strong> ${profile.askMeAbout || "Open-source contributor"}</td></tr>`,
+            `<tr><td>🦀 <strong>Currently building:</strong> ${profile.currentWork || "Rust tools"}</td></tr>`,
+            `<tr><td>💻 <strong>Environment:</strong> ${profile.learning || "Arch Linux • Hyprland"}</td></tr>`,
+            `<tr><td>💙 <strong>Note:</strong> ${profile.funFact || "Code • Sleep • Sing"}</td></tr>`,
+          ].join("\n        ");
+          const tableCard = `<table width="100%">\n        ${infoRows}\n      </table>`;
+          lines.push(`### ${sec.title || "About me"}`, ...renderSplitTable(tableCard, mascotEl, "72%", "28%", interactiveIds));
+          break;
+        }
+
+        if (templateId === "edson-persona-crimson") {
+          const paragraphs = (profile.bio || "").split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+          const formatted = paragraphs
+            .map((p) => `<p>${p.replace(/`([^`]+)`/g, "<code>$1</code>")}</p>`)
+            .join("\n      ");
+          const rightBio = `<h3 align="center">${sec.title || "Who Am I?"}</h3>\n      ${formatted}`;
+          lines.push(...renderSplitTable(rightBio, mascotEl, "62%", "38%", interactiveIds));
+          break;
+        }
+
+        if (templateId === "dore-void-rice") {
+          const leftTerm = [
+            `<p><code>Host......... ${githubUser}@void</code><br/>`,
+            `<code>Role......... ${profile.currentRole || "Systems Engineer"}</code><br/>`,
+            `<code>Shell........ zsh / nvim</code><br/>`,
+            `<code>Location..... ${profile.location || "Global"}</code><br/>`,
+            `<code>Focus........ ${profile.currentWork || "Minimalist systems"}</code></p>`,
+          ].join("");
+          const rightTree = `<p><strong>// manifesto.txt</strong></p><p>${profile.bio || ""}</p>`;
           lines.push(
-            `<h3 align="center">${sec.title || "About Me"}</h3>`,
-            `<table border="0" data-layout="borderless" width="100%">`,
-            `  <tr>`,
-            `    <td width="66%" valign="middle" align="left">`,
-            `      ${bodyHtml}`,
-            `    </td>`,
-            `    <td width="34%" align="center" valign="middle">`,
-            `      <img src="${dragonfly}" width="180" alt="Dragonfly Ink Illustration" />`,
-            `    </td>`,
-            `  </tr>`,
-            `</table>`,
+            `### > whoami`,
+            `<table border="0" data-layout="borderless" width="100%"><tr><td width="48%" valign="top">${leftTerm}</td><td width="52%" valign="top">${rightTree}</td></tr></table>`,
             "",
           );
           break;
         }
 
-        const heading = sec.title || (sec.type === "intro" ? "Introduction" : "About Me");
-        lines.push(`### 👨‍💻 ${heading}`);
-
-        const facts: string[] = [];
-        if (profile.currentRole) facts.push(`- 💼 **Current Role:** ${profile.currentRole}`);
-        if (profile.currentWork) facts.push(`- 🚀 **Building now:** ${profile.currentWork}`);
-        if (profile.learning) facts.push(`- 🌱 **Currently learning:** ${profile.learning}`);
-        if (profile.askMeAbout) facts.push(`- 💬 **Ask me about:** ${profile.askMeAbout}`);
-        if (profile.location) facts.push(`- 📍 **Location:** ${profile.location}`);
-        if (profile.funFact) facts.push(`- ⚡ **Fun fact:** ${profile.funFact}`);
-        if (profile.email) facts.push(`- 📫 **Reach me at:** [${profile.email}](mailto:${profile.email})`);
-
-        // Check for companion illustrations / mascots (Anime / Minimal Astronaut / Dev at desk)
-        const hasCompanionMascot =
-          templateId === "anime-tokyo-ghoul" ||
-          templateId === "anime-gaming" ||
-          templateId === "midnight-shady" ||
-          templateId === "minimal-aesthetic" ||
-          templateId === "joshua-lofi-city" ||
-          templateId === "student" ||
-          templateId === "creative";
-
-        const companionImgUrl =
-          doc.gifUrl ||
-          (templateId === "anime-tokyo-ghoul" || templateId === "anime-gaming"
-            ? "https://media.giphy.com/media/unQ3IJU2RG7DO/giphy.gif"
-            : templateId === "midnight-shady" || templateId === "minimal-aesthetic"
-            ? "https://media.giphy.com/media/L1R1tvI9svkIWwpVYr/giphy.gif"
-            : "https://media.giphy.com/media/qgQUggAC3Pfv687qPC/giphy.gif");
-
-        if (templateId === "hugo-starry-cyber" || templateId === "modern-dashboard") {
-          lines.push(
-            profile.bio || "I'm in my final semester of Information Systems, and I love turning technology into income.",
-            "",
-            `- 🚀 **Building now:** ${profile.currentWork || "Fluxo, my own app currently in development"}`,
-            `- 🎯 **Goal:** ${profile.learning || "to move abroad and work in Cybersecurity"}`,
-            `- 💛 **Open to:** ${profile.askMeAbout || "internships & freelance work"}`,
-            `- 💬 **Any questions?** ${profile.funFact || "Feel free to reach out!"}`,
-            "",
-          );
-        } else if (templateId === "sahil-dev-stack" || templateId === "developer-tech-stack") {
-          lines.push(
-            `- 🔭 **I'm Open To Work**`,
-            `- 🌱 **I'm currently learning:** ${profile.learning || "Backend Development (Node.js / Express)"}`,
-            `- 📫 **How to reach me:** [${profile.email || "sahilraut200619@gmail.com"}](mailto:${profile.email || "sahilraut200619@gmail.com"})`,
-            `- ⚡ **Pronouns:** He/Him`,
-            `- 🐛 **Fun fact:** ${profile.funFact || "99 little bugs in the code, take one down, patch it around, 127 little bugs in the code 🐛"}`,
-            "",
-          );
-        } else if (hasCompanionMascot) {
-          const bioContent = [
-            profile.bio ? `<p>${profile.bio}</p>` : "",
-            facts.length > 0 ? `<ul>${facts.map((f) => `<li>${f.replace(/^- /, "")}</li>`).join("")}</ul>` : "",
-          ].join("\n");
-
-          lines.push(
-            `<table>`,
-            `  <tr>`,
-            `    <td valign="top" width="68%">`,
-            `      ${bioContent}`,
-            `    </td>`,
-            `    <td align="center" valign="middle" width="32%">`,
-            `      <img src="${companionImgUrl}" width="160" alt="Companion Illustration" />`,
-            `    </td>`,
-            `  </tr>`,
-            `</table>`,
-            "",
-          );
-        } else {
-          if (profile.bio) lines.push(profile.bio, "");
-          if (facts.length > 0) lines.push(...facts, "");
+        if (templateId === "gruvbox-eva-telemetry") {
+          break; // already rendered alongside Eva-01 in header split
         }
+
+        lines.push(`### 👨‍💻 ${sec.title || "About Me"}`);
+        if (profile.bio) lines.push(profile.bio, "");
+        const facts: string[] = [];
+        if (profile.currentRole) facts.push(`- 💼 **Role:** ${profile.currentRole}`);
+        if (profile.currentWork) facts.push(`- 🚀 **Building:** ${profile.currentWork}`);
+        if (profile.learning) facts.push(`- 🌱 **Learning:** ${profile.learning}`);
+        if (profile.location) facts.push(`- 📍 **Location:** ${profile.location}`);
+        if (profile.email) facts.push(`- 📫 **Contact:** [${profile.email}](mailto:${profile.email})`);
+        if (facts.length > 0) lines.push(...facts, "");
         break;
       }
 
-      // ---------------------------------------------
+      // =================================================
       // SKILLS & TECH STACK
-      // ---------------------------------------------
+      // =================================================
       case "skills": {
         if (templateId === "shady-creation-backend") {
-          const slugs = skills
-            .map((s) => SKILL_ICON_SLUGS[s.name.toLowerCase().trim()])
-            .filter(Boolean);
-          const uniqueSlugs = Array.from(
-            new Set(
-              slugs.length > 0
-                ? slugs
-                : ["py", "fastapi", "postgres", "flask", "docker", "git", "github", "vscode", "html", "css", "c", "aws", "nix", "prisma", "redux", "tensorflow", "pytorch", "sklearn", "gcp"],
-            ),
-          );
-          // Render 12-per-line rows separately so Row 2 is horizontally centered matching Reference 1
+          const slugs = skills.map((s) => SKILL_ICON_SLUGS[s.name.toLowerCase().trim()]).filter(Boolean);
+          const uniqueSlugs = Array.from(new Set(slugs.length > 0 ? slugs : ["py", "fastapi", "postgres", "flask", "docker", "git", "github", "vscode", "html", "css", "c", "aws"]));
           const row1 = uniqueSlugs.slice(0, 12);
           const restRows: string[][] = [];
-          for (let i = 12; i < uniqueSlugs.length; i += 12) {
-            restRows.push(uniqueSlugs.slice(i, i + 12));
-          }
+          for (let i = 12; i < uniqueSlugs.length; i += 12) restRows.push(uniqueSlugs.slice(i, i + 12));
           lines.push(`<h3 align="center">💻 ${sec.title || "Tech Stack"}</h3>`);
           [row1, ...restRows].forEach((row) => {
             lines.push(
-              `<p align="center">`,
-              `  <a href="https://skillicons.dev">`,
-              `    <img src="https://skillicons.dev/icons?i=${row.join(",")}&theme=dark&perline=${row.length}" alt="Tech Stack Icons" />`,
-              `  </a>`,
-              `</p>`,
+              `<p align="center"><a href="https://skillicons.dev"><img src="https://skillicons.dev/icons?i=${row.join(",")}&theme=dark&perline=${row.length}" alt="Tech Stack Icons" /></a></p>`,
             );
           });
           lines.push("");
@@ -614,9 +650,7 @@ export function compileReadmeToMarkdown(doc: Partial<GithubReadme>): string {
         }
 
         if (templateId === "anandhan-monochrome") {
-          const slugs = skills
-            .map((s) => SKILL_ICON_SLUGS[s.name.toLowerCase().trim()])
-            .filter(Boolean);
+          const slugs = skills.map((s) => SKILL_ICON_SLUGS[s.name.toLowerCase().trim()]).filter(Boolean);
           const uniqueSlugs = Array.from(
             new Set(
               slugs.length > 0
@@ -626,7 +660,6 @@ export function compileReadmeToMarkdown(doc: Partial<GithubReadme>): string {
           );
           lines.push(`<h3 align="center">💻 ${sec.title || "Tech Stack"}</h3>`);
           if (uniqueSlugs.length >= 25) {
-            // Exact Reference 2 wing / hollow diamond arrangement (10 -> 9 -> 3+gap+3 -> 3+gap+1)
             const row1 = uniqueSlugs.slice(0, 10);
             const row2 = uniqueSlugs.slice(10, 19);
             const row3Left = uniqueSlugs.slice(19, 22);
@@ -634,147 +667,176 @@ export function compileReadmeToMarkdown(doc: Partial<GithubReadme>): string {
             const row4Left = uniqueSlugs.slice(25, 28);
             const row4Right = uniqueSlugs.slice(28);
             lines.push(
-              `<p align="center">`,
-              `  <img src="https://skillicons.dev/icons?i=${row1.join(",")}&theme=dark&perline=${row1.length}" alt="Tech Stack Row 1" />`,
-              `</p>`,
-              `<p align="center">`,
-              `  <img src="https://skillicons.dev/icons?i=${row2.join(",")}&theme=dark&perline=${row2.length}" alt="Tech Stack Row 2" />`,
-              `</p>`,
-              `<p align="center">`,
-              `  <img src="https://skillicons.dev/icons?i=${row3Left.join(",")}&theme=dark&perline=${row3Left.length}" alt="Tech Stack Row 3 Left" />`,
-              `  <span style="display:inline-block;width:96px;">&nbsp;</span>`,
-              `  <img src="https://skillicons.dev/icons?i=${row3Right.join(",")}&theme=dark&perline=${row3Right.length}" alt="Tech Stack Row 3 Right" />`,
-              `</p>`,
+              `<p align="center"><img src="https://skillicons.dev/icons?i=${row1.join(",")}&theme=dark&perline=${row1.length}" alt="Tech Stack Row 1" /></p>`,
+              `<p align="center"><img src="https://skillicons.dev/icons?i=${row2.join(",")}&theme=dark&perline=${row2.length}" alt="Tech Stack Row 2" /></p>`,
+              `<p align="center"><img src="https://skillicons.dev/icons?i=${row3Left.join(",")}&theme=dark&perline=${row3Left.length}" alt="Tech Stack Row 3 Left" /><span style="display:inline-block;width:96px;">&nbsp;</span><img src="https://skillicons.dev/icons?i=${row3Right.join(",")}&theme=dark&perline=${row3Right.length}" alt="Tech Stack Row 3 Right" /></p>`,
+              `<p align="center"><img src="https://skillicons.dev/icons?i=${row4Left.join(",")}&theme=dark&perline=${row4Left.length}" alt="Tech Stack Row 4 Left" />${row4Right.length > 0 ? `<span style="display:inline-block;width:180px;">&nbsp;</span><img src="https://skillicons.dev/icons?i=${row4Right.join(",")}&theme=dark&perline=${row4Right.length}" alt="Tech Stack Row 4 Right" />` : ""}</p>`,
             );
-            if (row4Left.length > 0) {
-              lines.push(
-                `<p align="center">`,
-                `  <img src="https://skillicons.dev/icons?i=${row4Left.join(",")}&theme=dark&perline=${row4Left.length}" alt="Tech Stack Row 4 Left" />`,
-                ...(row4Right.length > 0
-                  ? [
-                      `  <span style="display:inline-block;width:180px;">&nbsp;</span>`,
-                      `  <img src="https://skillicons.dev/icons?i=${row4Right.join(",")}&theme=dark&perline=${row4Right.length}" alt="Tech Stack Row 4 Right" />`,
-                    ]
-                  : []),
-                `</p>`,
-              );
-            }
           } else {
-            const rowSizes = [10, 8, 5, 2];
-            const rows: string[][] = [];
-            let cursor = 0;
-            for (const size of rowSizes) {
-              if (cursor >= uniqueSlugs.length) break;
-              rows.push(uniqueSlugs.slice(cursor, cursor + size));
-              cursor += size;
-            }
-            if (cursor < uniqueSlugs.length) {
-              rows.push(uniqueSlugs.slice(cursor));
-            }
-            rows.forEach((row) => {
-              lines.push(
-                `<p align="center">`,
-                `  <img src="https://skillicons.dev/icons?i=${row.join(",")}&theme=dark&perline=${row.length}" alt="Tech Stack Row" />`,
-                `</p>`,
-              );
-            });
+            lines.push(`<p align="center"><img src="https://skillicons.dev/icons?i=${uniqueSlugs.join(",")}&theme=dark&perline=8" alt="Tech Stack" /></p>`);
           }
           lines.push("");
           break;
         }
 
-        lines.push(`### 💻 ${sec.title || "Tech Stack"}`);
+        if (templateId === "kkyago-manga-noir") {
+          const grouped = new Map<string, GithubReadmeSkill[]>();
+          skills.forEach((sk) => {
+            const cat = sk.category || "Tools";
+            if (!grouped.has(cat)) grouped.set(cat, []);
+            grouped.get(cat)!.push(sk);
+          });
+          lines.push(`<h2 align="center">${sec.title || "Tech Stack"}</h2>`, `<table width="100%">`);
+          grouped.forEach((items, cat) => {
+            const badges = items.map((i) => renderMonochromeShield(i.name, "161b22")).join(" ");
+            lines.push(`  <tr><td width="18%" align="center"><strong>${cat}</strong></td><td align="left">${badges}</td></tr>`);
+          });
+          lines.push(`</table>`, "");
+          break;
+        }
 
-        const useSkillIcons =
-          templateId === "anime-tokyo-ghoul" ||
-          templateId === "anime-gaming" ||
-          templateId === "midnight-shady" ||
-          templateId === "minimal-aesthetic" ||
-          templateId === "joshua-lofi-city" ||
-          templateId === "student";
-
-        if (useSkillIcons) {
-          const iconTheme = templateId === "minimal-aesthetic" || templateId === "midnight-shady" ? "dark" : "dark";
-          const iconsUrl = renderSkillIconsUrl(skills, iconTheme, 12);
+        if (templateId === "mohabbat-tokyo-ghoul") {
+          const iconsUrl = renderSkillIconsUrl(skills, "dark", 7);
           lines.push(
-            `<p align="center">`,
-            `  <a href="https://skillicons.dev">`,
-            `    <img src="${iconsUrl}" alt="Tech Stack Icons" />`,
-            `  </a>`,
-            `</p>`,
+            `<h3 align="center">⚔ ${sec.title || "Languages-Frameworks-Tools"} ⚔</h3>`,
+            `<table width="100%"><tr><td align="center"><img src="${iconsUrl}" alt="Languages Frameworks Tools" /></td></tr></table>`,
             "",
           );
-        } else if (skills.length > 0) {
-          // Categorized / dense shields as in Sahil Raut reference
-          lines.push('<p align="left">');
-          skills.forEach((sk) => {
-            lines.push(`  ${renderSkillBadge(sk.name, badgeStyle)}`);
-          });
-          lines.push("</p>", "");
-        } else {
-          lines.push("`TypeScript` • `React` • `Node.js` • `Python` • `Docker` • `AWS`", "");
+          break;
         }
+
+        if (templateId === "edson-persona-crimson") {
+          const iconsUrl = renderSkillIconsUrl(skills, "dark", 6);
+          const leftCol = [
+            `<div align="center"><img src="/readme-assets/edson-ribbon-stack.svg" width="230" alt="My Tech Stack" /></div>`,
+            `<p align="center"><img src="${iconsUrl}" alt="Tech Stack Grid" /></p>`,
+          ].join("\n      ");
+          const rightCol = `<div align="center"><img src="/readme-assets/edson-stats-combo.svg" width="96%" alt="Pinned Project & Streak" /></div>`;
+          lines.push(
+            `<table border="0" data-layout="borderless" width="100%">`,
+            `  <tr>`,
+            `    <td width="48%" valign="top" align="center">${leftCol}</td>`,
+            `    <td width="52%" valign="top" align="center">${rightCol}</td>`,
+            `  </tr>`,
+            `</table>`,
+            "",
+          );
+          break;
+        }
+
+        // Creative templates Tech Stack
+        lines.push(`<h3 align="center">🛠️ ${sec.title || "Tech Stack"}</h3>`, `<p align="center">`);
+        if (templateId === "dore-void-rice" || templateId === "pixel-skull-hacker") {
+          skills.forEach((sk) => lines.push(`  ${renderMonochromeShield(sk.name, "0d1117")}`));
+        } else if (templateId === "gruvbox-eva-telemetry") {
+          skills.forEach((sk) => lines.push(`  ${renderSkillBadge(sk.name, "flat-square", "D79921")}`));
+        } else {
+          skills.forEach((sk) => lines.push(`  ${renderSkillBadge(sk.name, badgeStyle, accentHex)}`));
+        }
+        lines.push(`</p>`, "");
         break;
       }
 
-      // ---------------------------------------------
-      // SOCIAL LINKS / CONTACTS
-      // ---------------------------------------------
-      case "socials": {
+      // =================================================
+      // SOCIALS
+      // =================================================
+      case "socials":
+      case "contact": {
         if (templateId === "shady-creation-backend" || templateId === "anandhan-monochrome") {
-          const links =
-            socialLinks.length > 0
-              ? socialLinks
-              : [
-                  { platform: "GitHub", url: `https://github.com/${githubUser}` },
-                  { platform: "LinkedIn", url: "https://linkedin.com" },
-                  { platform: "Gmail", url: `mailto:${profile.email || "hello@example.com"}` },
-                ];
+          const iconMap: Record<string, string> = {
+            github: "/readme-assets/icon-github.svg",
+            linkedin: "/readme-assets/icon-linkedin.svg",
+            gmail: "/readme-assets/icon-gmail.svg",
+            email: "/readme-assets/icon-gmail.svg",
+          };
           lines.push(`<h3 align="center">🤝 ${sec.title || "Connect"}</h3>`, `<p align="center">`);
-          links.forEach((s) => {
-            const p = s.platform.toLowerCase();
-            if (p.includes("github")) {
-              lines.push(`  <a href="${s.url}" target="_blank"><img src="/readme-assets/icon-github.svg" width="42" height="42" alt="GitHub" /></a>&nbsp;`);
-            } else if (p.includes("linkedin")) {
-              lines.push(`  <a href="${s.url}" target="_blank"><img src="/readme-assets/icon-linkedin.svg" width="42" height="42" alt="LinkedIn" /></a>&nbsp;`);
-            } else if (p.includes("gmail") || p.includes("mail")) {
-              lines.push(`  <a href="${s.url}" target="_blank"><img src="/readme-assets/icon-gmail.svg" width="42" height="42" alt="Gmail" /></a>&nbsp;`);
+          socialLinks.forEach((s) => {
+            const key = s.platform.toLowerCase().trim();
+            const iconPath = iconMap[key];
+            if (iconPath) {
+              lines.push(`  <a href="${s.url}" target="_blank"><img src="${iconPath}" width="42" height="42" alt="${s.platform}" /></a>&nbsp;`);
             } else {
-              lines.push(`  <a href="${s.url}" target="_blank"><img src="https://skillicons.dev/icons?i=${encodeURIComponent(p)}&theme=dark" height="42" alt="${s.platform}" /></a>&nbsp;`);
+              lines.push(`  <a href="${s.url}" target="_blank"><img src="https://img.shields.io/badge/${encodeURIComponent(s.platform)}-161B22?style=flat-square&logo=${encodeURIComponent(key)}&logoColor=white" alt="${s.platform}" /></a>&nbsp;`);
             }
           });
           lines.push(`</p>`, "");
           break;
         }
 
-        if (socialLinks.length > 0) {
-          lines.push(`### 🌐 ${sec.title || "Socials & Connect"}`, '<p align="left">');
+        if (templateId === "edson-persona-crimson") {
+          lines.push(`<p align="center"><strong>${sec.title || "You can Click here"}</strong></p>`, `<p align="center">`);
           socialLinks.forEach((s) => {
-            const platformLower = s.platform.toLowerCase();
-            let color = "0A66C2";
-            if (platformLower.includes("insta")) color = "E4405F";
-            else if (platformLower.includes("gmail") || platformLower.includes("mail")) color = "D14836";
-            else if (platformLower.includes("discord")) color = "5865F2";
-            else if (platformLower.includes("whatsapp")) color = "25D366";
-            else if (platformLower.includes("twitter") || platformLower.includes("x")) color = "1DA1F2";
-            else if (platformLower.includes("github")) color = "181717";
-
-            lines.push(
-              `  <a href="${s.url}" target="_blank"><img src="https://img.shields.io/badge/${encodeURIComponent(
-                s.platform.toUpperCase(),
-              )}-${color}?style=${badgeStyle}&logo=${encodeURIComponent(
-                platformLower,
-              )}&logoColor=white" alt="${s.platform}" /></a>`,
-            );
+            const slug = s.platform.toLowerCase().replace(/[^a-z0-9]/g, "");
+            lines.push(`  <a href="${s.url}" target="_blank"><img src="https://img.shields.io/badge/${encodeURIComponent(s.platform.toUpperCase())}-dc2626?style=for-the-badge&logo=${encodeURIComponent(slug)}&logoColor=white" alt="${s.platform}" /></a>`);
           });
-          lines.push("</p>", "");
+          lines.push(`</p>`, "");
+
+          // Caution box + right Comic Dagger matching Reference 3!
+          const cautionText = (profile.currentWork || "Code is never finished, it only gets better.\nWhat you see here is built with practice, curiosity, and persistence.")
+            .split("\n")
+            .join("<br/><br/>");
+          const cautionHtml = `<blockquote class="gh-readme-blockquote" style="border-left-color:#dc2626;background:rgba(220,38,38,0.08);"><strong style="color:#ef4444;">⚠ Caution</strong><br/><br/>${cautionText}</blockquote>`;
+          lines.push(...renderSplitTable(cautionHtml, secondaryEl, "74%", "26%", interactiveIds));
+          break;
         }
+
+        if (templateId === "kkyago-manga-noir") {
+          lines.push(`<h2 align="center">${sec.title || "Connect"}</h2>`, `<p align="center">`);
+          socialLinks.forEach((s) => {
+            lines.push(`  <a href="${s.url}" target="_blank">${renderMonochromeShield(s.platform, "161b22")}</a>`);
+          });
+          lines.push(`</p>`, "");
+          break;
+        }
+
+        lines.push(`<h3 align="center">📬 ${sec.title || "Connect"}</h3>`, `<p align="center">`);
+        socialLinks.forEach((s) => {
+          const slug = s.platform.toLowerCase().replace(/[^a-z0-9]/g, "");
+          const color = templateId === "gruvbox-eva-telemetry" ? "D79921" : "181717";
+          lines.push(`  <a href="${s.url}" target="_blank"><img src="https://img.shields.io/badge/${encodeURIComponent(s.platform)}-${color}?style=${badgeStyle}&logo=${encodeURIComponent(slug)}&logoColor=white" alt="${s.platform}" /></a>`);
+        });
+        lines.push(`</p>`, "");
         break;
       }
 
-      // ---------------------------------------------
-      // GITHUB STATS
-      // ---------------------------------------------
+      // =================================================
+      // PROJECTS
+      // =================================================
+      case "projects": {
+        if (templateId === "edson-persona-crimson") {
+          break; // Pinned repo already inside Bottom Bento in Edson reference
+        }
+
+        if (templateId === "kkyago-manga-noir") {
+          const itemsHtml = [
+            `<p align="left"><strong>${sec.title || "Top Projects"}</strong></p>`,
+            ...projects.map((p) => {
+              const titleBadge = renderMonochromeShield(p.title, "161b22");
+              const linkPrefix = p.link ? `<a href="${p.link}" target="_blank">${titleBadge}</a>` : titleBadge;
+              return `<p>${linkPrefix} &nbsp; ${p.description || ""}</p>`;
+            }),
+          ].join("\n      ");
+          lines.push(...renderSplitTable(itemsHtml, secondaryEl, "78%", "22%", interactiveIds));
+          break;
+        }
+
+        if (projects.length === 0) break;
+        lines.push(
+          `### 📦 ${sec.title || "Featured Projects"}`,
+          `| Repository | Overview | Stack |`,
+          `| :--- | :--- | :--- |`,
+        );
+        projects.forEach((p) => {
+          const link = p.link ? `[**${p.title}**](${p.link})` : `**${p.title}**`;
+          lines.push(`| ${link} | ${p.description || "—"} | \`${p.tech || "Code"}\` |`);
+        });
+        lines.push("");
+        break;
+      }
+
+      // =================================================
+      // STATS
+      // =================================================
       case "stats": {
         if (templateId === "shady-creation-backend") {
           const usePresetStats = !githubUser || githubUser === "midnightshady" || githubUser === "octocat";
@@ -783,9 +845,7 @@ export function compileReadmeToMarkdown(doc: Partial<GithubReadme>): string {
             : `https://streak-stats.demolab.com/?user=${githubUser}&theme=github_dark&hide_border=true`;
           lines.push(
             `<h3 align="center">📊 ${sec.title || "GitHub Stats"}</h3>`,
-            `<p align="center">`,
-            `  <img src="${statsSrc}" width="460" alt="GitHub Stats" />`,
-            `</p>`,
+            `<p align="center"><img src="${statsSrc}" width="460" alt="GitHub Stats" /></p>`,
             "",
           );
           break;
@@ -795,272 +855,153 @@ export function compileReadmeToMarkdown(doc: Partial<GithubReadme>): string {
           const usePresetStats = !githubUser || githubUser === "Anandhan-project" || githubUser === "octocat";
           const statsSrc = usePresetStats
             ? "/readme-assets/anandhan-stats-card.svg"
-            : `https://streak-stats.demolab.com/?user=${githubUser}&theme=github_dark&ring=fbbf24&fire=fbbf24&currStreakNum=ffffff&currStreakLabel=fbbf24`;
+            : `https://streak-stats.demolab.com/?user=${githubUser}&theme=github_dark&ring=fbbf24&fire=fbbf24`;
           lines.push(
             `<h3 align="center">📊 ${sec.title || "GitHub Stats"}</h3>`,
-            `<p align="center">`,
-            `  <img src="${statsSrc}" width="460" alt="GitHub Stats" />`,
-            `</p>`,
+            `<p align="center"><img src="${statsSrc}" width="495" alt="GitHub Stats" /></p>`,
             "",
           );
           break;
         }
 
-        lines.push(`### 📊 ${sec.title || "GitHub Analytics"}`);
-
-        if (templateId === "hugo-starry-cyber" || templateId === "modern-dashboard") {
-          // Inspired by Hugo Yannt: Language Donut + GitHub Stats + 4-Metric table
-          lines.push(
-            `<p align="center">`,
-            `  <img src="https://github-readme-stats.vercel.app/api/top-langs/?username=${githubUser}&layout=donut&theme=${statsTheme}&hide_border=false" height="185" alt="Radar de linguagens" />`,
-            `  <img src="https://github-readme-stats.vercel.app/api?username=${githubUser}&show_icons=true&theme=${statsTheme}&hide_border=false" height="185" alt="Principais linguagens" />`,
-            `</p>`,
-            "",
-            `<table width="100%">`,
-            `  <tr>`,
-            `    <td align="center" width="25%"><b>Repositórios</b><br/><code>12 Active</code></td>`,
-            `    <td align="center" width="25%"><b>Commits no último ano</b><br/><code>450+</code></td>`,
-            `    <td align="center" width="25%"><b>Pull requests</b><br/><code>28</code></td>`,
-            `    <td align="center" width="25%"><b>Estrelas recebidas</b><br/><code>15+</code></td>`,
-            `  </tr>`,
-            `</table>`,
-            "",
-          );
-        } else if (templateId === "anime-tokyo-ghoul") {
-          lines.push(
-            `<p align="center">`,
-            `  <img src="https://komarev.com/ghpvc/?username=${githubUser}&label=PROFILE+VIEWS&color=ec4899&style=for-the-badge" alt="Profile Views" />`,
-            `</p>`,
-            "",
-            `<p align="center">`,
-            `  <img src="https://github-readme-stats.vercel.app/api?username=${githubUser}&show_icons=true&theme=tokyonight&hide_border=true" height="165" alt="Mohabbat Stats" />`,
-            `  <img src="https://streak-stats.demolab.com/?user=${githubUser}&theme=tokyonight&hide_border=true" height="165" alt="Streak Stats" />`,
-            `</p>`,
-            "",
-            `### 📅 3D Contribution Calendar`,
-            `<p align="center">`,
-            `  <img src="https://github-profile-summary-cards.vercel.app/api/cards/profile-details?username=${githubUser}&theme=tokyonight" width="95%" alt="Isometric 3D Calendar" />`,
-            `</p>`,
-            "",
-          );
-        } else if (templateId === "midnight-shady") {
-          lines.push(
-            `<p align="center">`,
-            `  <img src="https://streak-stats.demolab.com/?user=${githubUser}&theme=github_dark&hide_border=true" height="175" alt="Streak & Contributions" />`,
-            `</p>`,
-            "",
-          );
-        } else {
-          lines.push(
-            `<p align="center">`,
-            `  <img src="https://github-readme-stats.vercel.app/api?username=${githubUser}&show_icons=true&theme=${statsTheme}&hide_border=true&count_private=true" height="165" alt="GitHub Stats" />`,
-            `  <img src="https://streak-stats.demolab.com/?user=${githubUser}&theme=${statsTheme}&hide_border=true" height="165" alt="GitHub Streak" />`,
-            `</p>`,
-            "",
-          );
+        if (templateId === "mohabbat-tokyo-ghoul") {
+          const usePreset = !githubUser || githubUser === "Andrew-Velox" || githubUser === "octocat";
+          const statsPanel = usePreset
+            ? `<img src="/readme-assets/mohabbat-stats-stack.svg" width="380" alt="Mohabbat GitHub Stats" />`
+            : `<img src="https://streak-stats.demolab.com/?user=${githubUser}&theme=tokyonight&hide_border=false" width="380" alt="Streak Stats" />`;
+          lines.push(...renderSplitTable(statsPanel, secondaryEl, "60%", "40%", interactiveIds));
+          break;
         }
-        break;
-      }
 
-      // ---------------------------------------------
-      // TROPHIES
-      // ---------------------------------------------
-      case "trophies": {
         lines.push(
-          `### 🏆 ${sec.title || "GitHub Trophies"}`,
-          `<div align="center">`,
-          `  <img src="https://github-profile-trophy.vercel.app/?username=${githubUser}&theme=onedark&no-frame=false&no-bg=true&margin-w=4" alt="Trophies" />`,
-          `</div>`,
+          `<h3 align="center">📊 ${sec.title || "GitHub Stats"}</h3>`,
+          `<p align="center">`,
+          `  <img src="https://streak-stats.demolab.com/?user=${githubUser}&background=0d1117&border=30363d&stroke=21262d&ring=${accentHex}&fire=${accentHex}&currStreakLabel=${accentHex}&currStreakNum=ffffff&sideNums=ffffff&sideLabels=c9d1d9&dates=8b949e" width="460" alt="GitHub Streak Stats" />`,
+          `</p>`,
           "",
         );
         break;
       }
 
-      // ---------------------------------------------
+      // =================================================
       // TOP LANGUAGES
-      // ---------------------------------------------
+      // =================================================
       case "top_langs": {
         if (templateId === "anandhan-monochrome") {
-          lines.push(
-            `<p align="center">`,
-            `  <img src="/readme-assets/anandhan-top-langs.svg" width="350" alt="Most Used Languages" />`,
-            `</p>`,
-            "",
-          );
+          lines.push(`<p align="center"><img src="/readme-assets/anandhan-top-langs.svg" width="350" alt="Most Used Languages" /></p>`, "");
           break;
         }
-
-        if (templateId !== "modern-dashboard") {
-          lines.push(
-            `### 📈 ${sec.title || "Most Used Languages"}`,
-            `<p align="center">`,
-            `  <img src="https://github-readme-stats.vercel.app/api/top-langs/?username=${githubUser}&layout=compact&theme=${statsTheme}&hide_border=true" height="165" alt="Top Languages" />`,
-            `</p>`,
-            "",
-          );
-        }
+        lines.push(
+          `<h3 align="center">📈 ${sec.title || "Most Used Languages"}</h3>`,
+          `<p align="center"><img src="/readme-assets/anandhan-top-langs.svg" width="350" alt="Most Used Languages" /></p>`,
+          "",
+        );
         break;
       }
 
-      // ---------------------------------------------
+      // =================================================
       // CONTRIBUTION GRAPH
-      // ---------------------------------------------
+      // =================================================
       case "graph": {
         if (templateId === "shady-creation-backend") {
-          const usePresetGraph = !githubUser || githubUser === "midnightshady" || githubUser === "octocat";
-          const graphSrc = usePresetGraph
+          const usePreset = !githubUser || githubUser === "midnightshady" || githubUser === "octocat";
+          const graphSrc = usePreset
             ? "/readme-assets/shady-activity-graph.svg"
             : `https://github-readme-activity-graph.vercel.app/graph?username=${githubUser}&theme=github-compact&hide_border=true`;
-          lines.push(
-            `<h3 align="center">📈 ${sec.title || "Activity Graph"}</h3>`,
-            `<div align="center">`,
-            `  <img src="${graphSrc}" width="94%" alt="Activity Graph" />`,
-            `</div>`,
-            "",
-          );
+          lines.push(`<h3 align="center">📈 ${sec.title || "Activity Graph"}</h3>`, `<div align="center"><img src="${graphSrc}" width="94%" alt="Activity Graph" /></div>`, "");
           break;
         }
 
         if (templateId === "anandhan-monochrome") {
+          lines.push(`<h3 align="center">⚔️ ${sec.title || "Commit Activity"}</h3>`, `<div align="center"><img src="/readme-assets/anandhan-snake-grid.svg" width="96%" alt="Commit Activity Grid" /></div>`, "");
+          break;
+        }
+
+        if (templateId === "kkyago-manga-noir") {
+          lines.push(`<h2 align="center">${sec.title || "Contribution"}</h2>`, `<div align="center"><img src="/readme-assets/kkyago-contrib-grid.svg" width="96%" alt="Contribution Graph" /></div>`, "");
+          break;
+        }
+
+        if (templateId === "mohabbat-tokyo-ghoul") {
+          lines.push(`<div align="center"><img src="/readme-assets/mohabbat-contrib-hub.svg" width="96%" alt="3D Calendar and Graph" /></div>`, "");
+          break;
+        }
+
+        if (templateId === "edson-persona-crimson") {
           lines.push(
-            `<h3 align="center">⚔️ ${sec.title || "Commit Activity"}</h3>`,
-            `<div align="center">`,
-            `  <img src="/readme-assets/anandhan-snake-grid.svg" width="96%" alt="Commit Activity Grid" />`,
-            `</div>`,
+            `<div align="center"><img src="/readme-assets/edson-ribbon-contrib.svg" width="260" alt="My Contributions" /></div>`,
+            `<div align="center"><img src="/readme-assets/edson-contrib-graph.svg" width="96%" alt="My Contributions Curve" /></div>`,
             "",
           );
           break;
         }
 
+        if (templateId === "dore-void-rice") {
+          lines.push(`<h3 align="center">${sec.title || "Activity Grid"}</h3>`, `<div align="center"><img src="/readme-assets/kkyago-contrib-grid.svg" width="95%" alt="Contribution Matrix" /></div>`, "");
+          break;
+        }
+
+        const useSampleCurve = !githubUser || githubUser === "midnightshady" || githubUser === "octocat";
+        const curveSrc = useSampleCurve
+          ? templateId === "crimson-code-matrix"
+            ? "/readme-assets/edson-contrib-graph.svg"
+            : "/readme-assets/shady-activity-graph.svg"
+          : `https://github-readme-activity-graph.vercel.app/graph?username=${githubUser}&theme=${statsTheme === "radical" ? "react-dark" : "github-compact"}&hide_border=true`;
         lines.push(
-          `### 📅 ${sec.title || "Contribution Graph"}`,
-          `<div align="center">`,
-          `  <img src="https://github-readme-activity-graph.vercel.app/graph?username=${githubUser}&theme=${
-            templateId === "minimal-aesthetic" ? "github-compact" : "tokyo-night"
-          }&hide_border=true" width="95%" alt="Activity Graph" />`,
-          `</div>`,
+          `<h3 align="center">📈 ${sec.title || "Activity Graph"}</h3>`,
+          `<div align="center"><img src="${curveSrc}" width="94%" alt="Activity Graph" /></div>`,
           "",
         );
         break;
       }
 
-      // ---------------------------------------------
-      // PROJECTS
-      // ---------------------------------------------
-      case "projects": {
-        lines.push(`### 🚀 ${sec.title || "Featured Projects"}`);
-        if (projects.length > 0) {
-          lines.push(`| Project | Description | Stack | Stars |`, `| :--- | :--- | :--- | :---: |`);
-          projects.forEach((p) => {
-            const titleLink = p.link ? `[**${p.title}**](${p.link})` : `**${p.title}**`;
-            lines.push(`| ${titleLink} | ${p.description || "—"} | \`${p.tech || "Full Stack"}\` | ⭐ ${p.stars || "0"} |`);
-          });
-          lines.push("");
-        } else {
-          lines.push(`- **[Awesome Project](https://github.com/${githubUser})** — Scalable web application built with modern architecture.`, "");
-        }
-        break;
-      }
-
-      // ---------------------------------------------
-      // WORK EXPERIENCE
-      // ---------------------------------------------
-      case "experience": {
-        lines.push(`### 💼 ${sec.title || "Work Experience"}`);
-        if (experience.length > 0) {
-          experience.forEach((exp) => {
-            lines.push(`- **${exp.role}** @ *${exp.company}* (${exp.period})`, `  ${exp.description}`, "");
-          });
-        } else {
-          lines.push(`- **Senior Software Engineer** @ *Tech Corp* (2023 - Present)`, `  Architecting distributed cloud systems and frontend infrastructure.`, "");
-        }
-        break;
-      }
-
-      // ---------------------------------------------
-      // EDUCATION
-      // ---------------------------------------------
-      case "education": {
-        lines.push(`### 🎓 ${sec.title || "Education"}`);
-        if (education.length > 0) {
-          education.forEach((edu) => {
-            lines.push(`- **${edu.degree}** — *${edu.institution}* (${edu.year})`);
-          });
-        } else {
-          lines.push(`- **B.S. in Computer Science** — *University* (2020 - 2024)`);
-        }
-        lines.push("");
-        break;
-      }
-
-      // ---------------------------------------------
-      // CERTIFICATIONS
-      // ---------------------------------------------
-      case "certifications": {
-        lines.push(`### 📜 ${sec.title || "Certifications & Credentials"}`);
-        if (certifications.length > 0) {
-          certifications.forEach((cert) => lines.push(`- 🛡️ ${cert}`));
-        } else {
-          lines.push(`- 🛡️ AWS Certified Solutions Architect`, `- 🛡️ Certified Kubernetes Administrator (CKA)`);
-        }
-        lines.push("");
-        break;
-      }
-
-      // ---------------------------------------------
-      // ACHIEVEMENTS / OPEN SOURCE CONTRIBUTIONS
-      // ---------------------------------------------
-      case "achievements": {
-        lines.push(`### 🌟 ${sec.title || "Achievements & Open Source"}`);
-        if (achievements.length > 0) {
-          achievements.forEach((ach) => lines.push(`- 🏅 ${ach}`));
-        } else {
-          lines.push(
-            `- 🏅 **Hacktoberfest Super Contributor** — Completed challenges and earned Super Contributor rank`,
-            `- 🛠️ **Open Source Bug Fixes** — Contributed to popular open-source repositories and verified test coverage`,
-            `- 🏅 **GitHub Arctic Code Vault Contributor**`,
-          );
-        }
-        lines.push("");
-        break;
-      }
-
-      // ---------------------------------------------
-      // COMPETITIVE PROGRAMMING
-      // ---------------------------------------------
+      // =================================================
+      // COMPETITIVE / WORK / EDU / CUSTOM
+      // =================================================
       case "competitive": {
-        const lc = competitive.leetcodeUsername || githubUser;
-        lines.push(
-          `### 🧠 ${sec.title || "Competitive Programming"}`,
-          `<p align="center">`,
-          `  <img src="https://leetcard.jacoblin.cool/${lc}?theme=nord&font=Karma" alt="LeetCode Stats" />`,
-          `</p>`,
-          "",
-        );
+        if (templateId === "mohabbat-tokyo-ghoul") {
+          lines.push(
+            `<h3 align="center">💻 ${sec.title || "Competitive programming"} 💻</h3>`,
+            `<div align="center"><img src="/readme-assets/mohabbat-cp-card.svg" width="92%" alt="Competitive Programming Stats" /></div>`,
+            "",
+          );
+          break;
+        }
         break;
       }
 
-      // ---------------------------------------------
-      // CONTACT
-      // ---------------------------------------------
-      case "contact": {
-        lines.push(
-          `### 📬 ${sec.title || "Contacts"}`,
-          `<p align="center">`,
-          `  <a href="mailto:${profile.email || "hello@example.com"}"><img src="https://img.shields.io/badge/GMAIL-D14836?style=for-the-badge&logo=gmail&logoColor=white" /></a>`,
-          profile.portfolioUrl
-            ? `  <a href="${profile.portfolioUrl}" target="_blank"><img src="https://img.shields.io/badge/PORTFOLIO-2563EB?style=for-the-badge&logo=googlechrome&logoColor=white" /></a>`
-            : "",
-          `  <a href="https://github.com/${githubUser}" target="_blank"><img src="https://img.shields.io/badge/GITHUB-181717?style=for-the-badge&logo=github&logoColor=white" /></a>`,
-          `</p>`,
-          "",
-        );
+      case "experience": {
+        if (experience.length === 0) break;
+        lines.push(`### 💼 ${sec.title || "Work Experience"}`);
+        experience.forEach((e) => lines.push(`- **${e.role}** @ ${e.company} (${e.period})${e.description ? ` — ${e.description}` : ""}`));
+        lines.push("");
         break;
       }
 
-      // ---------------------------------------------
-      // CUSTOM SECTION
-      // ---------------------------------------------
+      case "education": {
+        if (education.length === 0) break;
+        lines.push(`### 🎓 ${sec.title || "Education"}`);
+        education.forEach((e) => lines.push(`- **${e.degree}**, ${e.institution} (${e.year})`));
+        lines.push("");
+        break;
+      }
+
+      case "certifications": {
+        if (certifications.length === 0) break;
+        lines.push(`### 📜 ${sec.title || "Certifications"}`);
+        certifications.forEach((c) => lines.push(`- ${c}`));
+        lines.push("");
+        break;
+      }
+
+      case "achievements": {
+        if (achievements.length === 0) break;
+        lines.push(`### 🏆 ${sec.title || "Achievements"}`);
+        achievements.forEach((a) => lines.push(`- ${a}`));
+        lines.push("");
+        break;
+      }
+
       case "custom": {
         if (templateId === "anandhan-monochrome") {
           const rawQuote = (sec.customMarkdown || profile.funFact || '"If you have a procedure with 10 parameters, you probably missed some."\n— Alan Perlis').trim();
@@ -1069,70 +1010,39 @@ export function compileReadmeToMarkdown(doc: Partial<GithubReadme>): string {
           const authorLine = quoteParts[1] || "- Alan Perlis";
           lines.push(
             `<h3 align="center">⚔️ ${sec.title || "Philosophy"}</h3>`,
-            `<table border="0" data-layout="philosophy-box">`,
-            `  <tr>`,
-            `    <td align="left">`,
-            `      <p><em>${quoteLine}</em></p>`,
-            `      <p align="right"><span style="color:#f43f5e;font-style:italic;font-size:13px;">${authorLine.replace(/^—\s*/, "- ")}</span></p>`,
-            `    </td>`,
-            `  </tr>`,
-            `</table>`,
+            `<table border="0" data-layout="philosophy-box"><tr><td align="left"><p><em>${quoteLine}</em></p><p align="right"><span style="color:#f43f5e;font-style:italic;font-size:13px;">${authorLine.replace(/^—\s*/, "- ")}</span></p></td></tr></table>`,
             "",
           );
           break;
         }
+        lines.push(`### 📌 ${sec.title || "Custom Section"}`, sec.customMarkdown || "Custom section content...", "");
+        break;
+      }
 
-        lines.push(`### 📌 ${sec.title || "Custom Section"}`, sec.customMarkdown || "Your custom markdown content here...", "");
+      case "trophies": {
+        lines.push(`<h3 align="center">🏆 ${sec.title || "GitHub Trophies"}</h3>`, `<div align="center"><img src="https://github-profile-trophy.vercel.app/?username=${githubUser}&theme=onedark&no-bg=true" alt="Trophies" /></div>`, "");
         break;
       }
     }
+
+    if (spacingSpacer.length) lines.push(...spacingSpacer);
   });
 
-  // Footer banners for creative / aesthetic templates
-  if (templateId === "hugo-starry-cyber" || templateId === "modern-dashboard") {
+  // Template footers
+  if (templateId === "anandhan-monochrome" || templateId === "dore-void-rice" || templateId === "pixel-skull-hacker") {
+    lines.push(...renderVisualBlock(footerEl, interactiveIds), "");
+  }
+  if (templateId === "mohabbat-tokyo-ghoul") {
+    lines.push(`<p align="center">Made with 💙 by <a href="https://github.com/${githubUser}">${name}</a></p>`, "");
+  }
+  if (templateId === "gruvbox-eva-telemetry") {
     lines.push(
-      `### 💬 Contacts`,
-      `<p align="center">`,
-      `  <a href="https://instagram.com" target="_blank"><img src="https://img.shields.io/badge/INSTAGRAM-000000?style=for-the-badge&logo=instagram&logoColor=00E5FF" /></a>&nbsp;`,
-      `  <a href="mailto:${profile.email || "dev@example.com"}"><img src="https://img.shields.io/badge/GMAIL-000000?style=for-the-badge&logo=gmail&logoColor=00E5FF" /></a>&nbsp;`,
-      `  <a href="https://linkedin.com" target="_blank"><img src="https://img.shields.io/badge/LINKEDIN-000000?style=for-the-badge&logo=linkedin&logoColor=00E5FF" /></a>&nbsp;`,
-      `  <a href="https://whatsapp.com" target="_blank"><img src="https://img.shields.io/badge/WHATSAPP-000000?style=for-the-badge&logo=whatsapp&logoColor=00E5FF" /></a>&nbsp;`,
-      `  <a href="https://discord.com" target="_blank"><img src="https://img.shields.io/badge/DISCORD-000000?style=for-the-badge&logo=discord&logoColor=00E5FF" /></a>`,
-      `</p>`,
-      "",
-      `<div align="center">`,
-      `  <img src="https://capsule-render.vercel.app/api?type=slice&color=0:00e5ff,50:090d16,100:00e5ff&height=180&section=footer&text=愛&fontSize=70&fontColor=00e5ff&desc=✦+Passionate+Engineering+•+Cybersecurity+•+Aesthetics+✦&descAlignY=72" width="100%" alt="Kanji Love Art" />`,
-      `</div>`,
-      "",
-    );
-  } else if (templateId === "joshua-lofi-city" || templateId === "student" || templateId === "creative") {
-    lines.push(
-      `### ☕ Support Me`,
-      `<p align="center">`,
-      `  <a href="https://www.buymeacoffee.com" target="_blank"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy Me A Coffee" /></a>`,
-      `</p>`,
-      "",
-      `<div align="center">`,
-      `  <img src="https://capsule-render.vercel.app/api?type=rect&color=0:064e3b,50:047857,100:064e3b&height=100&section=footer&text=⛩️+Aesthetic+Torii+Shrine+•+Peaceful+Coding+⛩️&fontSize=18&fontColor=a7f3d0" width="100%" alt="Footer Banner" />`,
-      `</div>`,
-      "",
-    );
-  } else if (templateId === "anandhan-monochrome") {
-    lines.push(
-      `<div align="center">`,
-      `  <img src="/readme-assets/anandhan-great-wave.png" width="100%" alt="The Great Wave Monochrome Art" />`,
-      `</div>`,
-      "",
-    );
-  } else if (templateId === "anime-tokyo-ghoul") {
-    lines.push(
-      `<p align="center">`,
-      `  Made with 🖤 by <a href="https://github.com/${githubUser}">${name}</a>`,
-      `</p>`,
+      `<p align="center"><code>[ NORMAL ] | ${githubUser}/README.md | utf-8 | unix</code></p>`,
       "",
     );
   }
 
   return lines.join("\n").trim() + "\n";
 }
+
 export default compileReadmeToMarkdown;
