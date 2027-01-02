@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useParams, useNavigate } from "react-router";
 import {
   ArrowLeft,
@@ -9,6 +9,7 @@ import {
   ExternalLink,
   FileCode,
   FolderGit2,
+  Image as ImageIcon,
   Laptop,
   Layers,
   Layout,
@@ -35,12 +36,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { useGithubReadmeStore } from "@/stores/githubReadme";
 import { SectionListPanel } from "@/components/githubReadme/editor/SectionListPanel";
 import { PropertiesPanel } from "@/components/githubReadme/editor/PropertiesPanel";
+import { VisualElementsPanel } from "@/components/githubReadme/editor/VisualElementsPanel";
 import { AiAssistantDialog } from "@/components/githubReadme/editor/AiAssistantDialog";
 import { GithubIntegrationModal } from "@/components/githubReadme/GithubIntegrationModal";
 import { ExportPublishDialog } from "@/components/githubReadme/editor/ExportPublishDialog";
 import { ReadmeTemplateSwitcher } from "@/components/githubReadme/ReadmeTemplateSwitcher";
 import { ReadmeMarkdownPreview } from "@/components/githubReadme/ReadmeMarkdownPreview";
-import { compileReadmeToMarkdown, getDefaultSections } from "@/components/githubReadme/compiler";
+import { compileReadmeToMarkdown, getDefaultSections, resolveVisualElements } from "@/components/githubReadme/compiler";
+import { makeGithubPortableMarkdown } from "@/components/githubReadme/exportValidation";
+import { getDefaultVisualElements } from "@/components/githubReadme/templates/assetsCatalog";
 import { README_TEMPLATES, getTemplatePreset } from "@/components/githubReadme/templates/registry";
 import type {
   GithubReadme,
@@ -49,7 +53,7 @@ import type {
   GithubReadmeTemplateId,
 } from "@/types";
 
-type EditorTab = "content" | "sections" | "design";
+type EditorTab = "content" | "sections" | "visuals" | "design";
 
 export function GithubReadmeEditorPage() {
   const { id } = useParams<{ id: string }>();
@@ -61,7 +65,7 @@ export function GithubReadmeEditorPage() {
   // Primary Document State
   const [doc, setDoc] = useState<Partial<GithubReadme>>({
     title: "My GitHub Profile README",
-    template: "developer-tech-stack",
+    template: "shady-creation-backend",
     content: "",
     profile: {
       name: "Developer",
@@ -73,10 +77,10 @@ export function GithubReadmeEditorPage() {
     statsConfig: {
       showGithubStats: true,
       showStreakStats: true,
-      showTopLangs: true,
-      showTrophies: true,
+      showTopLangs: false,
+      showTrophies: false,
       showActivityGraph: true,
-      statsTheme: "tokyonight",
+      statsTheme: "github_dark",
     },
     skills: [
       { name: "TypeScript", category: "Languages" },
@@ -86,17 +90,19 @@ export function GithubReadmeEditorPage() {
     ],
     socialLinks: [],
     projects: [],
-    sections: getDefaultSections("developer-tech-stack"),
+    sections: getDefaultSections("shady-creation-backend"),
+    visualElements: getDefaultVisualElements("shady-creation-backend"),
     settings: {
-      headerStyle: "wave",
-      layout: "standard",
-      badgesStyle: "for-the-badge",
+      headerStyle: "minimal",
+      layout: "centered",
+      badgesStyle: "flat-square",
     },
   });
 
   // Editor View State
   const [editorTab, setEditorTab] = useState<EditorTab>("content");
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>("sec_header");
+  const [selectedVisualId, setSelectedVisualId] = useState<string | null>("banner");
   const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">("desktop");
   const [viewMode, setViewMode] = useState<"preview" | "raw">("preview");
   const [githubTheme, setGithubTheme] = useState<"dark" | "light">("dark");
@@ -136,12 +142,14 @@ export function GithubReadmeEditorPage() {
       const mergedDoc: Partial<GithubReadme> = {
         ...activeReadme,
         sections: initialSections,
+        visualElements: resolveVisualElements(activeReadme),
         content: activeReadme.content || compileReadmeToMarkdown({ ...activeReadme, sections: initialSections }),
       };
 
       setDoc(mergedDoc);
       setHistory([mergedDoc]);
       setHistoryIndex(0);
+      setSelectedVisualId(mergedDoc.visualElements?.[0]?.id || "banner");
       setSaveStatus("saved");
     }
   }, [activeReadme]);
@@ -293,6 +301,7 @@ export function GithubReadmeEditorPage() {
         socialLinks: doc.socialLinks,
         projects: doc.projects,
         sections: doc.sections,
+        visualElements: doc.visualElements,
         experience: doc.experience,
         education: doc.education,
         certifications: doc.certifications,
@@ -302,6 +311,9 @@ export function GithubReadmeEditorPage() {
         gifUrl: doc.gifUrl,
         settings: doc.settings,
       });
+      try {
+        localStorage.removeItem(`rb_readme_preview_draft:${id}`);
+      } catch {}
       setSaveStatus("saved");
       toast.success("README saved successfully!");
     } catch {
@@ -311,6 +323,41 @@ export function GithubReadmeEditorPage() {
       setIsSaving(false);
     }
   }, [id, doc, updateReadme]);
+
+  // Sync live draft snapshot to localStorage so "Open in new tab" mirrors the exact live Editor state
+  const writePreviewDraft = useCallback(() => {
+    if (!id) return;
+    try {
+      const liveDoc: Partial<GithubReadme> = {
+        ...doc,
+        content: viewMode === "raw" ? doc.content || "" : compileReadmeToMarkdown(doc),
+      };
+      localStorage.setItem(
+        `rb_readme_preview_draft:${id}`,
+        JSON.stringify({
+          doc: liveDoc,
+          theme: githubTheme,
+          device: previewDevice,
+          ts: Date.now(),
+        }),
+      );
+    } catch {
+      // Ignore storage quota issues cleanly
+    }
+  }, [id, doc, viewMode, githubTheme, previewDevice]);
+
+  useEffect(() => {
+    if (saveStatus === "unsaved") {
+      writePreviewDraft();
+    }
+  }, [saveStatus, writePreviewDraft]);
+
+  const handleOpenInNewTab = () => {
+    if (!id) return;
+    writePreviewDraft();
+    const previewWin = window.open(`/github-readme/${id}/preview?draft=1`, "_blank");
+    if (previewWin) previewWin.opener = null;
+  };
 
   // Duplicate current project
   const handleDuplicate = async () => {
@@ -326,7 +373,7 @@ export function GithubReadmeEditorPage() {
 
   // Reset to template defaults
   const handleResetToTemplate = () => {
-    const templateId = doc.template || "developer-tech-stack";
+    const templateId = doc.template || "shady-creation-backend";
     const preset = getTemplatePreset(templateId);
     if (!preset) return;
 
@@ -342,12 +389,14 @@ export function GithubReadmeEditorPage() {
       skills: preset.skills,
       settings: preset.settings,
       sections: getDefaultSections(templateId),
+      visualElements: getDefaultVisualElements(templateId),
       bannerUrl: preset.bannerUrl || "",
       gifUrl: preset.gifUrl || "",
     };
     resetDoc.content = compileReadmeToMarkdown(resetDoc);
     setDoc(resetDoc);
     pushToHistory(resetDoc);
+    setSelectedVisualId(resetDoc.visualElements?.[0]?.id || "banner");
     toast.success("Reset README to template default settings!");
   };
 
@@ -356,6 +405,7 @@ export function GithubReadmeEditorPage() {
     const preset = getTemplatePreset(newTemplateId);
     if (!preset) return;
 
+    const nextVisuals = getDefaultVisualElements(newTemplateId);
     const nextDoc: Partial<GithubReadme> = {
       ...doc,
       template: newTemplateId,
@@ -373,12 +423,14 @@ export function GithubReadmeEditorPage() {
         ...preset.settings,
       },
       sections: getDefaultSections(newTemplateId),
-      bannerUrl: preset.bannerUrl || doc.bannerUrl || "",
-      gifUrl: preset.gifUrl || doc.gifUrl || "",
+      visualElements: nextVisuals,
+      bannerUrl: preset.bannerUrl || "",
+      gifUrl: preset.gifUrl || "",
     };
     nextDoc.content = compileReadmeToMarkdown(nextDoc);
     setDoc(nextDoc);
     pushToHistory(nextDoc);
+    setSelectedVisualId(nextVisuals[0]?.id || "banner");
     setSaveStatus("unsaved");
     const tplName = README_TEMPLATES.find((t) => t.id === newTemplateId)?.name || newTemplateId;
     toast.success(`Switched to "${tplName}" template!`);
@@ -387,7 +439,7 @@ export function GithubReadmeEditorPage() {
   // Copy markdown to clipboard
   const handleCopyMarkdown = () => {
     if (!doc.content) return;
-    navigator.clipboard.writeText(doc.content);
+    navigator.clipboard.writeText(makeGithubPortableMarkdown(doc.content));
     setIsCopied(true);
     toast.success("Markdown copied to clipboard!");
     setTimeout(() => setIsCopied(false), 2000);
@@ -464,6 +516,11 @@ export function GithubReadmeEditorPage() {
   const sectionsList = doc.sections || [];
   const selectedSection =
     sectionsList.find((s) => s.id === selectedSectionId) || sectionsList[0] || null;
+  const interactiveMarkdown = useMemo(() => {
+    if (viewMode !== "preview") return doc.content || "";
+    const compiled = compileReadmeToMarkdown(doc, { interactiveIds: true });
+    return compiled;
+  }, [doc, viewMode]);
 
   if (loading && !activeReadme) {
     return <PageLoader fullScreen label="Loading README editor" />;
@@ -495,7 +552,7 @@ export function GithubReadmeEditorPage() {
           />
 
           <ReadmeTemplateSwitcher
-            currentTemplateId={(doc.template as GithubReadmeTemplateId) || "developer-tech-stack"}
+            currentTemplateId={(doc.template as GithubReadmeTemplateId) || "shady-creation-backend"}
             onSelectTemplate={handleSwitchTemplate}
           />
         </div>
@@ -666,11 +723,11 @@ export function GithubReadmeEditorPage() {
           }`}
         >
           {/* Main Category Tabs */}
-          <div className="p-2 border-b border-border/80 bg-card/60 grid grid-cols-3 gap-1 shrink-0 select-none">
+          <div className="p-2 border-b border-border/80 bg-card/60 grid grid-cols-4 gap-1 shrink-0 select-none">
             <button
               type="button"
               onClick={() => setEditorTab("content")}
-              className={`flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+              className={`flex items-center justify-center gap-1 py-1.5 px-2 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                 editorTab === "content"
                   ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
@@ -683,7 +740,7 @@ export function GithubReadmeEditorPage() {
             <button
               type="button"
               onClick={() => setEditorTab("sections")}
-              className={`flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+              className={`flex items-center justify-center gap-1 py-1.5 px-2 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                 editorTab === "sections"
                   ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
@@ -691,22 +748,35 @@ export function GithubReadmeEditorPage() {
             >
               <Layers className="h-3.5 w-3.5" />
               <span>Sections</span>
-              <span className="text-[10px] opacity-75 font-mono ml-0.5">
+              <span className="text-[10px] opacity-75 font-mono ml-0.5 hidden sm:inline">
                 ({sectionsList.filter((s) => s.enabled).length})
               </span>
             </button>
 
             <button
               type="button"
+              onClick={() => setEditorTab("visuals")}
+              className={`flex items-center justify-center gap-1 py-1.5 px-2 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                editorTab === "visuals"
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
+              }`}
+            >
+              <ImageIcon className="h-3.5 w-3.5" />
+              <span>Visuals</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setEditorTab("design")}
-              className={`flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+              className={`flex items-center justify-center gap-1 py-1.5 px-2 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                 editorTab === "design"
                   ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
               }`}
             >
               <Palette className="h-3.5 w-3.5" />
-              <span>Design & Style</span>
+              <span>Design</span>
             </button>
           </div>
 
@@ -784,7 +854,19 @@ export function GithubReadmeEditorPage() {
             </div>
           )}
 
-          {/* TAB 3: DESIGN & STYLE (Templates, Themes, Badges, Banners) */}
+          {/* TAB 3: VISUALS & OBJECTS (Banners, Companions, Dividers, Size, Align, Uploads) */}
+          {editorTab === "visuals" && (
+            <div className="flex-1 overflow-hidden min-h-0">
+              <VisualElementsPanel
+                doc={doc}
+                selectedVisualId={selectedVisualId}
+                onSelectVisualId={setSelectedVisualId}
+                onUpdateDoc={handleUpdateDoc}
+              />
+            </div>
+          )}
+
+          {/* TAB 4: DESIGN & STYLE (Templates, Themes, Badges, Colors, Spacing) */}
           {editorTab === "design" && (
             <div className="flex-1 overflow-y-auto min-h-0">
               <PropertiesPanel
@@ -905,9 +987,9 @@ export function GithubReadmeEditorPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => window.open(`/github-readme/${id}/preview`, "_blank")}
+                  onClick={handleOpenInNewTab}
                   className="h-7 text-xs gap-1.5 cursor-pointer text-primary border-primary/40 hover:bg-primary/10 font-medium"
-                  title="Open full preview in a new browser tab"
+                  title="Open exact live preview in a new browser tab"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   <span>Open in new tab</span>
@@ -961,21 +1043,35 @@ export function GithubReadmeEditorPage() {
                   }`}
                 >
                   <span className="flex items-center gap-2">
-                    <span className="font-semibold text-foreground">{username}</span>
+                    <span className={`font-semibold ${githubTheme === "dark" ? "text-[#e6edf3]" : "text-[#1f2328]"}`}>{username}</span>
                     <span>/</span>
-                    <span className="font-semibold text-foreground">README.md</span>
+                    <span className={`font-semibold ${githubTheme === "dark" ? "text-[#e6edf3]" : "text-[#1f2328]"}`}>README.md</span>
                   </span>
-                  <Badge variant="outline" className="text-[10px] font-mono">
+                  <Badge
+                    variant="outline"
+                    className={`text-[10px] font-mono ${
+                      githubTheme === "dark"
+                        ? "border-[#30363d] text-[#c9d1d9] bg-[#0d1117]"
+                        : "border-[#d0d7de] text-[#57606a] bg-white"
+                    }`}
+                  >
                     Public
                   </Badge>
                 </div>
 
                 {/* Rendered Markdown Body */}
                 <ReadmeMarkdownPreview
-                  markdown={doc.content || ""}
+                  markdown={interactiveMarkdown}
                   title={doc.title}
                   theme={githubTheme}
                   showToolbar={false}
+                  interactiveVisuals={true}
+                  selectedVisualId={selectedVisualId}
+                  onSelectVisual={(vid) => {
+                    setSelectedVisualId(vid);
+                    setEditorTab("visuals");
+                    setMobileMode("edit");
+                  }}
                   className="rounded-t-none border-t-0"
                 />
               </div>

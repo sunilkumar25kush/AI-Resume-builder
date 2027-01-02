@@ -1,5 +1,24 @@
 import type { GithubReadme, ValidationIssue, ValidationReport } from "@/types";
 
+const DEFAULT_PUBLIC_ORIGIN = "https://ai-resume-builder-client-three.vercel.app";
+
+/**
+ * Rewrites app-relative /readme-assets/ URLs into absolute HTTPS URLs when exporting
+ * standalone Markdown (Copy / Download README.md / Publish to GitHub) so all images
+ * render directly on GitHub without requiring manual asset uploads.
+ */
+export function makeGithubPortableMarkdown(markdown: string): string {
+  if (!markdown) return "";
+  const origin =
+    typeof window !== "undefined" &&
+    window.location?.origin &&
+    !window.location.origin.includes("localhost") &&
+    !window.location.origin.includes("127.0.0.1")
+      ? window.location.origin.replace(/\/$/, "")
+      : DEFAULT_PUBLIC_ORIGIN;
+  return markdown.replace(/(["'(\s])(\/readme-assets\/[a-zA-Z0-9._-]+)/g, `$1${origin}$2`);
+}
+
 /**
  * Validates a GitHub Profile README Markdown string and document model
  * ensuring full compatibility with GitHub's Markdown renderer and sanitizer.

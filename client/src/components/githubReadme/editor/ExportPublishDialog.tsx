@@ -31,7 +31,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { validateGithubReadme } from "../exportValidation";
+import { makeGithubPortableMarkdown, validateGithubReadme } from "../exportValidation";
 import { githubReadmeApi } from "@/api/githubReadme";
 import { toast } from "@/lib/toast";
 import type { GithubReadme, GithubRepoCheckResult } from "@/types";
@@ -89,7 +89,7 @@ export function ExportPublishDialog({
   // Handle Copy Markdown
   const handleCopyMarkdown = async () => {
     try {
-      await navigator.clipboard.writeText(doc.content || "");
+      await navigator.clipboard.writeText(makeGithubPortableMarkdown(doc.content || ""));
       setCopied(true);
       toast.success("README markdown copied to clipboard!");
       setTimeout(() => setCopied(false), 2000);
@@ -100,7 +100,7 @@ export function ExportPublishDialog({
 
   // Handle Download README.md
   const handleDownloadMarkdown = () => {
-    const raw = doc.content || "";
+    const raw = makeGithubPortableMarkdown(doc.content || "");
     const blob = new Blob([raw], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -190,7 +190,7 @@ export function ExportPublishDialog({
       const result = await githubReadmeApi.publishProfileReadme({
         username: targetUsername.trim(),
         token: githubToken.trim(),
-        content: doc.content || "",
+        content: makeGithubPortableMarkdown(doc.content || ""),
         commitMessage: commitMessage.trim() || "Update GitHub profile README.md",
         sha: repoStatus?.sha || null,
         createRepoIfMissing: !repoStatus?.repoExists,

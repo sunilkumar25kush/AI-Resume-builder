@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router";
+import { useParams, useNavigate, useSearchParams } from "react-router";
 import {
   ArrowLeft,
   Check,
@@ -22,22 +22,68 @@ import { useGithubReadmeStore } from "@/stores/githubReadme";
 import { ReadmeMarkdownPreview } from "@/components/githubReadme/ReadmeMarkdownPreview";
 import { ExportPublishDialog } from "@/components/githubReadme/editor/ExportPublishDialog";
 import { ReadmeTemplateSwitcher } from "@/components/githubReadme/ReadmeTemplateSwitcher";
-import { compileReadmeToMarkdown, getDefaultSections } from "@/components/githubReadme/compiler";
+import { compileReadmeToMarkdown, getDefaultSections, resolveVisualElements } from "@/components/githubReadme/compiler";
+import { makeGithubPortableMarkdown } from "@/components/githubReadme/exportValidation";
+import { getDefaultVisualElements } from "@/components/githubReadme/templates/assetsCatalog";
 import { README_TEMPLATES, getTemplatePreset } from "@/components/githubReadme/templates/registry";
 import type { GithubReadme, GithubReadmeTemplateId } from "@/types";
 
 export function GithubReadmePreviewPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const isDraftPreview = searchParams.get("draft") === "1";
 
   const { activeReadme, loading, fetchReadmeById, update: updateReadme } = useGithubReadmeStore();
 
   const [doc, setDoc] = useState<Partial<GithubReadme> | null>(null);
+  const [hydratedFromDraft, setHydratedFromDraft] = useState(false);
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [viewMode, setViewMode] = useState<"preview" | "raw">("preview");
   const [githubTheme, setGithubTheme] = useState<"dark" | "light">("dark");
   const [isCopied, setIsCopied] = useState(false);
   const [isPublishOpen, setIsPublishOpen] = useState(false);
+
+  // Hydrate exact unsaved live Editor snapshot immediately when opened from Editor ("Open in new tab")
+  useEffect(() => {
+    if (!id) return;
+    try {
+      const raw = localStorage.getItem(`rb_readme_preview_draft:${id}`);
+      if (!raw) {
+        setHydratedFromDraft(false);
+        return;
+      }
+      const parsed = JSON.parse(raw) as {
+        doc?: Partial<GithubReadme>;
+        theme?: "dark" | "light";
+        device?: "desktop" | "mobile";
+        ts?: number;
+      };
+      const isFresh = parsed?.ts && Date.now() - parsed.ts < 1000 * 60 * 60 * 6;
+      if ((isDraftPreview || isFresh) && parsed?.doc) {
+        const draftDoc = parsed.doc;
+        const initialSections =
+          Array.isArray(draftDoc.sections) && draftDoc.sections.length > 0
+            ? draftDoc.sections
+            : getDefaultSections(draftDoc.template);
+        const resolvedVisuals = resolveVisualElements(draftDoc);
+        const normalizedDraft: Partial<GithubReadme> = {
+          ...draftDoc,
+          sections: initialSections,
+          visualElements: resolvedVisuals,
+          content: draftDoc.content || compileReadmeToMarkdown({ ...draftDoc, sections: initialSections, visualElements: resolvedVisuals }),
+        };
+        setDoc(normalizedDraft);
+        if (parsed.theme === "dark" || parsed.theme === "light") setGithubTheme(parsed.theme);
+        if (parsed.device === "desktop" || parsed.device === "mobile") setDevice(parsed.device);
+        setHydratedFromDraft(true);
+      } else {
+        setHydratedFromDraft(false);
+      }
+    } catch {
+      setHydratedFromDraft(false);
+    }
+  }, [id, isDraftPreview]);
 
   // Switch template directly in preview mode
   const handleSwitchTemplateInPreview = async (newTemplateId: GithubReadmeTemplateId) => {
@@ -62,14 +108,25 @@ export function GithubReadmePreviewPage() {
         ...preset.settings,
       },
       sections: getDefaultSections(newTemplateId),
-      bannerUrl: preset.bannerUrl || doc.bannerUrl || "",
-      gifUrl: preset.gifUrl || doc.gifUrl || "",
+      visualElements: getDefaultVisualElements(newTemplateId),
+      bannerUrl: preset.bannerUrl || "",
+      gifUrl: preset.gifUrl || "",
     };
     updated.content = compileReadmeToMarkdown(updated);
     setDoc(updated);
+    setHydratedFromDraft(false);
+    try {
+      localStorage.setItem(
+        `rb_readme_preview_draft:${id}`,
+        JSON.stringify({ doc: updated, theme: githubTheme, device, ts: Date.now() }),
+      );
+    } catch {}
 
     try {
       await updateReadme(id, updated);
+      try {
+        localStorage.removeItem(`rb_readme_preview_draft:${id}`);
+      } catch {}
       const tplName = README_TEMPLATES.find((t) => t.id === newTemplateId)?.name || newTemplateId;
       toast.success(`Switched to "${tplName}" template!`);
     } catch {
@@ -85,23 +142,36 @@ export function GithubReadmePreviewPage() {
   }, [id, fetchReadmeById]);
 
   useEffect(() => {
-    if (activeReadme) {
+    if (activeReadme && !hydratedFromDraft) {
       const initialSections =
         Array.isArray(activeReadme.sections) && activeReadme.sections.length > 0
           ? activeReadme.sections
           : getDefaultSections(activeReadme.template);
+      const resolvedVisuals = resolveVisualElements(activeReadme);
+      const hasKnownActiveTemplate = README_TEMPLATES.some((t) => t.id === activeReadme.template);
+      const compiledContent =
+        hasKnownActiveTemplate && activeReadme.sourceOption !== "import"
+          ? activeReadme.content ||
+            compileReadmeToMarkdown({
+              ...activeReadme,
+              sections: initialSections,
+              visualElements: resolvedVisuals,
+            })
+          : activeReadme.content ||
+            compileReadmeToMarkdown({ ...activeReadme, sections: initialSections, visualElements: resolvedVisuals });
 
       setDoc({
         ...activeReadme,
         sections: initialSections,
-        content: activeReadme.content || compileReadmeToMarkdown({ ...activeReadme, sections: initialSections }),
+        visualElements: resolvedVisuals,
+        content: compiledContent,
       });
     }
-  }, [activeReadme]);
+  }, [activeReadme, hydratedFromDraft]);
 
   const handleCopy = () => {
     if (!doc?.content) return;
-    navigator.clipboard.writeText(doc.content);
+    navigator.clipboard.writeText(makeGithubPortableMarkdown(doc.content));
     setIsCopied(true);
     toast.success("Markdown copied to clipboard!");
     setTimeout(() => setIsCopied(false), 2000);
@@ -109,7 +179,7 @@ export function GithubReadmePreviewPage() {
 
   const handleDownload = () => {
     if (!doc?.content) return;
-    const blob = new Blob([doc.content], { type: "text/markdown;charset=utf-8" });
+    const blob = new Blob([makeGithubPortableMarkdown(doc.content)], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -151,7 +221,7 @@ export function GithubReadmePreviewPage() {
               {doc?.title || "GitHub Profile README"}
             </h1>
             <ReadmeTemplateSwitcher
-              currentTemplateId={(doc?.template as GithubReadmeTemplateId) || "developer-tech-stack"}
+              currentTemplateId={(doc?.template as GithubReadmeTemplateId) || "shady-creation-backend"}
               onSelectTemplate={handleSwitchTemplateInPreview}
             />
           </div>
