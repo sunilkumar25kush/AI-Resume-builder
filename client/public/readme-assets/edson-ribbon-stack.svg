@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="54" viewBox="0 0 300 54" fill="none">
+  <polygon points="14,12 286,4 272,44 6,50" fill="#ffffff"/>
+  <polygon points="20,16 278,9 266,40 12,46" fill="#09090b"/>
+  <text x="148" y="32" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif,system-ui,sans-serif" font-size="16" font-weight="900" letter-spacing="0.06em">My Tech Stack</text>
+</svg>

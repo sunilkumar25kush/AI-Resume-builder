@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="220" viewBox="0 0 840 220" fill="none">
+  <rect width="840" height="220" rx="6" fill="#1d2021" stroke="#d79921" stroke-width="1.5"/>
+  <!-- Left CPU / System Usage Panel -->
+  <g transform="translate(14, 14)">
+    <rect width="400" height="192" rx="4" fill="#282828" stroke="#d79921" stroke-opacity="0.7"/>
+    <text x="14" y="24" fill="#fabd2f" font-family="ui-monospace,monospace" font-size="12" font-weight="700">SYS::TELEMETRY</text>
+    <text x="14" y="54" fill="#ebdbb2" font-family="ui-monospace,monospace" font-size="11">CPU0  42%</text>
+    <rect x="105" y="44" width="275" height="8" rx="2" fill="#1d2021"/><rect x="105" y="44" width="116" height="8" rx="2" fill="#fabd2f"/>
+    <text x="14" y="80" fill="#ebdbb2" font-family="ui-monospace,monospace" font-size="11">MEM   68%</text>
+    <rect x="105" y="70" width="275" height="8" rx="2" fill="#1d2021"/><rect x="105" y="70" width="187" height="8" rx="2" fill="#fe8019"/>
+    <text x="14" y="106" fill="#ebdbb2" font-family="ui-monospace,monospace" font-size="11">TEMP  48°C</text>
+    <rect x="105" y="96" width="275" height="8" rx="2" fill="#1d2021"/><rect x="105" y="96" width="132" height="8" rx="2" fill="#b8bb26"/>
+    <!-- Simulated Amber Activity Sparkline -->
+    <path d="M14 176 L45 162 L85 168 L130 142 L175 154 L220 128 L270 146 L320 122 L380 134 L380 180 L14 180 Z" fill="#fabd2f" fill-opacity="0.2"/>
+    <path d="M14 176 L45 162 L85 168 L130 142 L175 154 L220 128 L270 146 L320 122 L380 134" stroke="#fabd2f" stroke-width="2" fill="none"/>
+  </g>
+  <!-- Right Clock & Audio Wave Panel -->
+  <g transform="translate(426, 14)">
+    <rect width="400" height="90" rx="4" fill="#282828" stroke="#d79921" stroke-opacity="0.7"/>
+    <text x="14" y="20" fill="#a89984" font-family="ui-monospace,monospace" font-size="10">UPTIME::ACTIVE</text>
+    <text x="200" y="64" text-anchor="middle" fill="#fabd2f" font-family="ui-monospace,monospace" font-size="38" font-weight="800" letter-spacing="0.08em">16:21</text>
+  </g>
+  <g transform="translate(426, 116)">
+    <rect width="400" height="90" rx="4" fill="#282828" stroke="#d79921" stroke-opacity="0.7"/>
+    <text x="14" y="20" fill="#a89984" font-family="ui-monospace,monospace" font-size="10">COMMIT::WAVEFORM</text>
+    <!-- Amber Equalizer Bars -->
+    <g fill="#fabd2f">
+      <rect x="44" y="54" width="12" height="16"/><rect x="64" y="42" width="12" height="28"/>
+      <rect x="84" y="34" width="12" height="36"/><rect x="104" y="48" width="12" height="22"/>
+      <rect x="124" y="26" width="12" height="44"/><rect x="144" y="38" width="12" height="32"/>
+      <rect x="164" y="22" width="12" height="48"/><rect x="184" y="32" width="12" height="38"/>
+      <rect x="204" y="28" width="12" height="42"/><rect x="224" y="44" width="12" height="26"/>
+      <rect x="244" y="36" width="12" height="34"/><rect x="264" y="50" width="12" height="20"/>
+      <rect x="284" y="30" width="12" height="40"/><rect x="304" y="40" width="12" height="30"/>
+      <rect x="324" y="52" width="12" height="18"/><rect x="344" y="58" width="12" height="12"/>
+    </g>
+  </g>
+</svg>

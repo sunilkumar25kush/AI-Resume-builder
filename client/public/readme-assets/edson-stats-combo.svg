@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="295" viewBox="0 0 440 295" fill="none">
+  <!-- Bright Crimson Pinned Repo Card Top -->
+  <rect x="0" y="0" width="440" height="122" rx="8" fill="#ef1d1d" stroke="#fca5a5" stroke-opacity="0.3"/>
+  <text x="20" y="30" fill="#ffffff" font-family="ui-sans-serif,system-ui,sans-serif" font-size="15" font-weight="800">📘 Lembra-Plus-note-app</text>
+  <text x="20" y="54" fill="#fee2e2" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11.5">Lembra+, a full-featured Kotlin application built for intuitive</text>
+  <text x="20" y="72" fill="#fee2e2" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11.5">note-taking, reminders, offline persistence &amp; Material UI.</text>
+  <circle cx="26" cy="100" r="5" fill="#a855f7"/><text x="38" y="104" fill="#ffffff" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11.5" font-weight="700">Kotlin  ★ 5</text>
+
+  <!-- Crimson & White 3-Column Streak Card Bottom -->
+  <g transform="translate(0, 140)">
+    <rect width="440" height="152" rx="8" fill="#09090b" stroke="#27272a" stroke-width="1.2"/>
+    <line x1="146" y1="22" x2="146" y2="130" stroke="#27272a"/>
+    <line x1="294" y1="22" x2="294" y2="130" stroke="#27272a"/>
+    <text x="73" y="64" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif,system-ui,sans-serif" font-size="26" font-weight="800">573</text>
+    <text x="73" y="88" text-anchor="middle" fill="#ef4444" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11" font-weight="700">Total Contributions</text>
+    <text x="73" y="108" text-anchor="middle" fill="#71717a" font-family="ui-sans-serif,system-ui,sans-serif" font-size="9.5">Sep 8, 2024 - Present</text>
+
+    <circle cx="220" cy="56" r="26" stroke="#ef4444" stroke-width="4" fill="none"/>
+    <text x="220" y="63" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif,system-ui,sans-serif" font-size="22" font-weight="800">2</text>
+    <text x="220" y="98" text-anchor="middle" fill="#ef4444" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11" font-weight="700">Current Streak</text>
+    <text x="220" y="116" text-anchor="middle" fill="#71717a" font-family="ui-sans-serif,system-ui,sans-serif" font-size="9.5">Jan 15 - Jan 16</text>
+
+    <text x="367" y="64" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif,system-ui,sans-serif" font-size="26" font-weight="800">42</text>
+    <text x="367" y="88" text-anchor="middle" fill="#ef4444" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11" font-weight="700">Longest Streak</text>
+    <text x="367" y="108" text-anchor="middle" fill="#71717a" font-family="ui-sans-serif,system-ui,sans-serif" font-size="9.5">Feb 1 - Mar 14, 2025</text>
+  </g>
+</svg>

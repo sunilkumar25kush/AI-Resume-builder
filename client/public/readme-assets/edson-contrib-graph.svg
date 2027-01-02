@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="260" viewBox="0 0 820 260" fill="none">
+  <rect width="820" height="260" rx="8" fill="#0d1117" stroke="#27272a"/>
+  <text x="410" y="28" text-anchor="middle" fill="#f4f4f5" font-family="ui-sans-serif,system-ui,sans-serif" font-size="13" font-weight="700">My Contributions</text>
+  <g stroke="#27272a" stroke-width="1">
+    <line x1="60" y1="55" x2="770" y2="55"/><line x1="60" y1="95" x2="770" y2="95"/>
+    <line x1="60" y1="135" x2="770" y2="135"/><line x1="60" y1="175" x2="770" y2="175"/>
+    <line x1="60" y1="215" x2="770" y2="215"/>
+  </g>
+  <path d="M60 205 C140 202, 220 198, 290 212 C370 215, 450 214, 520 195 C580 185, 620 205, 645 140 C665 60, 690 58, 725 182 C740 206, 755 212, 770 215 L770 215 L60 215 Z" fill="#dc2626" fill-opacity="0.22"/>
+  <path d="M60 205 C140 202, 220 198, 290 212 C370 215, 450 214, 520 195 C580 185, 620 205, 645 140 C665 60, 690 58, 725 182 C740 206, 755 212, 770 215" stroke="#ef4444" stroke-width="2.5" fill="none"/>
+  <circle cx="678" cy="64" r="4.5" fill="#ffffff" stroke="#ef4444" stroke-width="2"/>
+  <circle cx="520" cy="195" r="3.5" fill="#ef4444"/>
+  <circle cx="190" cy="198" r="3.5" fill="#ef4444"/>
+</svg>

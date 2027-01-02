@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="440" viewBox="0 0 380 440" fill="none">
+  <!-- Anime Visitor Digits Card (0 1 6 8 7) -->
+  <g transform="translate(30, 6)">
+    <rect x="0" y="0" width="56" height="84" rx="8" fill="#18181b" stroke="#ec4899" stroke-width="1.5"/>
+    <text x="28" y="28" text-anchor="middle" font-size="16">🎀</text>
+    <rect x="10" y="40" width="36" height="32" rx="6" fill="#0d1117" stroke="#30363d"/>
+    <text x="28" y="62" text-anchor="middle" fill="#f9a8d4" font-family="ui-monospace,monospace" font-size="20" font-weight="800">0</text>
+    <rect x="64" y="0" width="56" height="84" rx="8" fill="#18181b" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="92" y="28" text-anchor="middle" font-size="16">❄️</text>
+    <rect x="74" y="40" width="36" height="32" rx="6" fill="#0d1117" stroke="#30363d"/>
+    <text x="92" y="62" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace,monospace" font-size="20" font-weight="800">1</text>
+    <rect x="128" y="0" width="56" height="84" rx="8" fill="#18181b" stroke="#fb923c" stroke-width="1.5"/>
+    <text x="156" y="28" text-anchor="middle" font-size="16">🦊</text>
+    <rect x="138" y="40" width="36" height="32" rx="6" fill="#0d1117" stroke="#30363d"/>
+    <text x="156" y="62" text-anchor="middle" fill="#fdba74" font-family="ui-monospace,monospace" font-size="20" font-weight="800">6</text>
+    <rect x="192" y="0" width="56" height="84" rx="8" fill="#18181b" stroke="#facc15" stroke-width="1.5"/>
+    <text x="220" y="28" text-anchor="middle" font-size="16">⚡</text>
+    <rect x="202" y="40" width="36" height="32" rx="6" fill="#0d1117" stroke="#30363d"/>
+    <text x="220" y="62" text-anchor="middle" fill="#fde047" font-family="ui-monospace,monospace" font-size="20" font-weight="800">8</text>
+    <rect x="256" y="0" width="56" height="84" rx="8" fill="#18181b" stroke="#c084fc" stroke-width="1.5"/>
+    <text x="284" y="28" text-anchor="middle" font-size="16">✨</text>
+    <rect x="266" y="40" width="36" height="32" rx="6" fill="#0d1117" stroke="#30363d"/>
+    <text x="284" y="62" text-anchor="middle" fill="#d8b4fe" font-family="ui-monospace,monospace" font-size="20" font-weight="800">7</text>
+  </g>
+
+  <!-- TokyoNight GitHub Stats Card -->
+  <g transform="translate(8, 108)">
+    <rect width="364" height="172" rx="8" fill="#1a1b27" stroke="#414868" stroke-width="1.2"/>
+    <text x="20" y="28" fill="#70a5fd" font-family="ui-sans-serif,system-ui,sans-serif" font-size="15" font-weight="700">GitHub Stats</text>
+    <g font-family="ui-sans-serif,system-ui,sans-serif" font-size="12" fill="#38bdae" font-weight="600">
+      <text x="22" y="58">★ Total Stars Earned:</text><text x="195" y="58" fill="#c0caf5">73</text>
+      <text x="22" y="82">🕒 Total Commits:</text><text x="195" y="82" fill="#c0caf5">1.8k</text>
+      <text x="22" y="106">🔀 Total PRs:</text><text x="195" y="106" fill="#c0caf5">39</text>
+      <text x="22" y="130">ⓘ Total Issues:</text><text x="195" y="130" fill="#c0caf5">2</text>
+      <text x="22" y="154">📦 Contributed to (last year):</text><text x="195" y="154" fill="#c0caf5">5</text>
+    </g>
+    <circle cx="302" cy="96" r="34" stroke="#414868" stroke-width="6" fill="none"/>
+    <path d="M302 62 A34 34 0 1 1 271 112" stroke="#bf91f3" stroke-width="6" stroke-linecap="round" fill="none"/>
+    <text x="302" y="104" text-anchor="middle" fill="#bf91f3" font-family="ui-sans-serif,system-ui,sans-serif" font-size="24" font-weight="800">B</text>
+  </g>
+
+  <!-- Streak Stats Card -->
+  <g transform="translate(8, 294)">
+    <rect width="364" height="136" rx="8" fill="#1a1b27" stroke="#414868" stroke-width="1.2"/>
+    <line x1="121" y1="22" x2="121" y2="114" stroke="#414868" stroke-width="1"/>
+    <line x1="242" y1="22" x2="242" y2="114" stroke="#414868" stroke-width="1"/>
+    <text x="61" y="56" text-anchor="middle" fill="#bf91f3" font-family="ui-sans-serif,system-ui,sans-serif" font-size="22" font-weight="800">2,591</text>
+    <text x="61" y="78" text-anchor="middle" fill="#70a5fd" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11" font-weight="600">Total Contributions</text>
+    <text x="61" y="96" text-anchor="middle" fill="#565f89" font-family="ui-sans-serif,system-ui,sans-serif" font-size="9">Feb 8, 2022 - Present</text>
+
+    <circle cx="182" cy="52" r="24" stroke="#70a5fd" stroke-width="3.5" fill="none"/>
+    <text x="182" y="59" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif,system-ui,sans-serif" font-size="18" font-weight="800">4</text>
+    <text x="182" y="94" text-anchor="middle" fill="#70a5fd" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11" font-weight="700">Current Streak</text>
+    <text x="182" y="110" text-anchor="middle" fill="#565f89" font-family="ui-sans-serif,system-ui,sans-serif" font-size="9">Jun 18 - Jun 21</text>
+
+    <text x="303" y="56" text-anchor="middle" fill="#bf91f3" font-family="ui-sans-serif,system-ui,sans-serif" font-size="22" font-weight="800">43</text>
+    <text x="303" y="78" text-anchor="middle" fill="#70a5fd" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11" font-weight="600">Longest Streak</text>
+    <text x="303" y="96" text-anchor="middle" fill="#565f89" font-family="ui-sans-serif,system-ui,sans-serif" font-size="9">Nov 5, 2022 - Dec 17, 2022</text>
+  </g>
+</svg>

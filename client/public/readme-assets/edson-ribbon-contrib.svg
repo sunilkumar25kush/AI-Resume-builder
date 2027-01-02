@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="58" viewBox="0 0 320 58" fill="none">
+  <polygon points="18,14 298,4 282,46 8,54" fill="#ffffff"/>
+  <polygon points="24,18 290,9 276,42 15,49" fill="#09090b"/>
+  <polygon points="10,6 92,0 88,16 6,20" fill="#dc2626"/>
+  <text x="48" y="12" text-anchor="middle" fill="#ffffff" font-family="ui-monospace,monospace" font-size="8" font-weight="800">PHANTOM</text>
+  <text x="152" y="34" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif,system-ui,sans-serif" font-size="17" font-weight="900" letter-spacing="0.06em">My Contributions</text>
+</svg>
