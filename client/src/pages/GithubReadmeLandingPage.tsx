@@ -30,6 +30,7 @@ import {
 import { useGithubReadmeStore } from "@/stores/githubReadme";
 import { README_TEMPLATES, getTemplatePreset } from "@/components/githubReadme/templates/registry";
 import { compileReadmeToMarkdown, getDefaultSections } from "@/components/githubReadme/compiler";
+import { makeGithubPortableMarkdown } from "@/components/githubReadme/exportValidation";
 import { ReadmeTemplateCard } from "@/components/githubReadme/ReadmeTemplateCard";
 import { ReadmeMarkdownPreview } from "@/components/githubReadme/ReadmeMarkdownPreview";
 import { CreateReadmeDialog } from "@/components/githubReadme/CreateReadmeDialog";
@@ -43,7 +44,7 @@ export function GithubReadmeLandingPage() {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [initialCreateTab, setInitialCreateTab] = useState<"template" | "ai" | "scratch" | "import">("template");
-  const [selectedTemplateForCreate, setSelectedTemplateForCreate] = useState<GithubReadmeTemplateId>("developer-tech-stack");
+  const [selectedTemplateForCreate, setSelectedTemplateForCreate] = useState<GithubReadmeTemplateId>("shady-creation-backend");
 
   // Template Preview Dialog State
   const [previewTemplate, setPreviewTemplate] = useState<ReadmeTemplateMeta | null>(null);
@@ -64,9 +65,9 @@ export function GithubReadmeLandingPage() {
     return README_TEMPLATES.filter((tpl) => {
       const matchesCategory =
         activeCategory === "all" ||
-        tpl.category === activeCategory ||
-        (activeCategory === "developer" && (tpl.category === "developer" || tpl.id === "fullstack" || tpl.id === "backend")) ||
-        (activeCategory === "specialized" && (tpl.category === "specialized" || tpl.id === "ai-ml" || tpl.id === "cybersecurity" || tpl.id === "student" || tpl.id === "open-source"));
+        (activeCategory === "reference" && tpl.sourceType === "reference") ||
+        (activeCategory === "creative" && tpl.sourceType === "creative") ||
+        tpl.category === activeCategory;
 
       const matchesSearch =
         searchQuery.trim() === "" ||
@@ -102,7 +103,7 @@ export function GithubReadmeLandingPage() {
   // Copy Markdown of an existing project
   const handleCopyProjectMarkdown = async (readme: GithubReadme) => {
     try {
-      await navigator.clipboard.writeText(readme.content || "");
+      await navigator.clipboard.writeText(makeGithubPortableMarkdown(readme.content || ""));
       setCopiedId(readme._id);
       toast.success("Markdown copied to clipboard!");
       setTimeout(() => setCopiedId(null), 2000);
@@ -113,7 +114,7 @@ export function GithubReadmeLandingPage() {
 
   // Download Markdown file directly
   const handleDownloadProjectMarkdown = (readme: GithubReadme) => {
-    const blob = new Blob([readme.content || ""], { type: "text/markdown;charset=utf-8" });
+    const blob = new Blob([makeGithubPortableMarkdown(readme.content || "")], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -368,12 +369,11 @@ export function GithubReadmeLandingPage() {
             >
               <TabsList className="bg-muted/80 p-1 flex flex-wrap h-auto gap-1">
                 <TabsTrigger value="all" className="text-xs cursor-pointer">All Templates ({README_TEMPLATES.length})</TabsTrigger>
-                <TabsTrigger value="developer" className="text-xs cursor-pointer">Developers</TabsTrigger>
+                <TabsTrigger value="reference" className="text-xs cursor-pointer">Reference Replicas</TabsTrigger>
+                <TabsTrigger value="creative" className="text-xs cursor-pointer">Creative Studios</TabsTrigger>
+                <TabsTrigger value="minimal" className="text-xs cursor-pointer">Minimal & Monochrome</TabsTrigger>
+                <TabsTrigger value="gaming" className="text-xs cursor-pointer">Anime & Persona</TabsTrigger>
                 <TabsTrigger value="dashboard" className="text-xs cursor-pointer">Dashboards</TabsTrigger>
-                <TabsTrigger value="gaming" className="text-xs cursor-pointer">Anime & Gaming</TabsTrigger>
-                <TabsTrigger value="minimal" className="text-xs cursor-pointer">Minimal</TabsTrigger>
-                <TabsTrigger value="creative" className="text-xs cursor-pointer">Creative</TabsTrigger>
-                <TabsTrigger value="specialized" className="text-xs cursor-pointer">Specialized</TabsTrigger>
               </TabsList>
             </Tabs>
 

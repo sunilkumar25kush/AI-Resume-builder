@@ -6,14 +6,10 @@ import {
   LayoutDashboard,
   Feather,
   Shield,
-  Brain,
   Laptop,
-  GraduationCap,
   Sparkles,
   Search,
   Layers,
-  Code2,
-  Terminal,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -28,16 +24,15 @@ interface ReadmeTemplateSwitcherProps {
   triggerVariant?: "pill" | "button";
 }
 
-type CategoryFilter = "all" | "popular" | "developer" | "dashboard" | "gaming" | "minimal" | "specialized";
+type CategoryFilter = "all" | "reference" | "creative" | "minimal" | "gaming" | "dashboard";
 
 const CATEGORIES: Array<{ id: CategoryFilter; label: string }> = [
   { id: "all", label: "All Templates" },
-  { id: "popular", label: "Popular ★" },
-  { id: "developer", label: "Developer" },
-  { id: "dashboard", label: "Dashboard" },
-  { id: "gaming", label: "Gaming & Anime" },
-  { id: "minimal", label: "Minimal" },
-  { id: "specialized", label: "Specialized" },
+  { id: "reference", label: "Reference Replicas" },
+  { id: "creative", label: "Creative Studios" },
+  { id: "minimal", label: "Minimal & Monochrome" },
+  { id: "gaming", label: "Anime & Persona" },
+  { id: "dashboard", label: "Dashboards" },
 ];
 
 export function ReadmeTemplateSwitcher({
@@ -51,30 +46,27 @@ export function ReadmeTemplateSwitcher({
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>("all");
 
   const currentTemplate = useMemo(() => {
-    return README_TEMPLATES.find((t) => t.id === currentTemplateId) || README_TEMPLATES[0];
+    return (
+      README_TEMPLATES.find((t) => t.id === currentTemplateId) || {
+        id: currentTemplateId,
+        name: currentTemplateId === "custom" ? "Custom Markdown" : "Legacy / Custom",
+        category: "developer" as const,
+        description: "Custom README layout",
+        badge: "Custom",
+        headerStyle: "minimal" as const,
+        statsTheme: "github_dark",
+        badgesStyle: "for-the-badge" as const,
+      }
+    );
   }, [currentTemplateId]);
 
   const filteredTemplates = useMemo(() => {
     return README_TEMPLATES.filter((tpl) => {
-      // Category filter
-      if (selectedCategory === "popular" && !tpl.badge?.includes("Popular")) {
-        return false;
-      }
-      if (selectedCategory === "developer" && tpl.category !== "developer") {
-        return false;
-      }
-      if (selectedCategory === "dashboard" && tpl.category !== "dashboard") {
-        return false;
-      }
-      if (selectedCategory === "gaming" && tpl.category !== "gaming") {
-        return false;
-      }
-      if (selectedCategory === "minimal" && tpl.category !== "minimal") {
-        return false;
-      }
-      if (selectedCategory === "specialized" && !["specialized", "student", "security"].includes(tpl.category || "")) {
-        return false;
-      }
+      if (selectedCategory === "reference" && tpl.sourceType !== "reference") return false;
+      if (selectedCategory === "creative" && tpl.sourceType !== "creative") return false;
+      if (selectedCategory === "dashboard" && tpl.category !== "dashboard") return false;
+      if (selectedCategory === "gaming" && tpl.category !== "gaming") return false;
+      if (selectedCategory === "minimal" && tpl.category !== "minimal") return false;
 
       // Search keyword filter
       if (search.trim()) {
@@ -95,35 +87,19 @@ export function ReadmeTemplateSwitcher({
       case "shady-creation-backend":
         return <Feather className="h-4 w-4 text-sky-300" />;
       case "anandhan-monochrome":
-        return <Sparkles className="h-4 w-4 text-amber-300" />;
-      case "hugo-starry-cyber":
+      case "kkyago-manga-noir":
+      case "dore-void-rice":
+        return <Feather className="h-4 w-4 text-zinc-300" />;
+      case "mohabbat-tokyo-ghoul":
+      case "edson-persona-crimson":
+        return <Gamepad2 className="h-4 w-4 text-rose-400" />;
+      case "gruvbox-eva-telemetry":
+        return <LayoutDashboard className="h-4 w-4 text-amber-400" />;
+      case "crimson-code-matrix":
+        return <Shield className="h-4 w-4 text-rose-400" />;
+      case "claude-data-wave":
+      case "pixel-skull-hacker":
         return <Sparkles className="h-4 w-4 text-cyan-400" />;
-      case "sahil-dev-stack":
-        return <Laptop className="h-4 w-4 text-sky-400" />;
-      case "anime-tokyo-ghoul":
-        return <Gamepad2 className="h-4 w-4 text-rose-500" />;
-      case "midnight-shady":
-        return <Feather className="h-4 w-4 text-zinc-300" />;
-      case "joshua-lofi-city":
-        return <GraduationCap className="h-4 w-4 text-amber-400" />;
-      case "anime-gaming":
-        return <Gamepad2 className="h-4 w-4 text-pink-400" />;
-      case "modern-dashboard":
-        return <LayoutDashboard className="h-4 w-4 text-indigo-400" />;
-      case "minimal-aesthetic":
-        return <Feather className="h-4 w-4 text-zinc-300" />;
-      case "cyberpunk":
-      case "cybersecurity":
-        return <Shield className="h-4 w-4 text-emerald-400" />;
-      case "ai-ml":
-        return <Brain className="h-4 w-4 text-purple-400" />;
-      case "student":
-        return <GraduationCap className="h-4 w-4 text-cyan-400" />;
-      case "hacker-terminal":
-        return <Terminal className="h-4 w-4 text-emerald-500" />;
-      case "fullstack":
-      case "backend":
-        return <Code2 className="h-4 w-4 text-amber-400" />;
       default:
         return <Laptop className="h-4 w-4 text-blue-400" />;
     }

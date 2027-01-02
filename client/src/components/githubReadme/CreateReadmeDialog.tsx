@@ -38,6 +38,7 @@ import { Ring, TextDots } from "@/components/loading-ui";
 import { useGithubReadmeStore } from "@/stores/githubReadme";
 import { useResumesStore } from "@/stores/resumes";
 import { useAuthStore } from "@/stores/auth";
+import { compileReadmeToMarkdown, getDefaultSections } from "./compiler";
 import { README_TEMPLATES, getTemplatePreset } from "./templates/registry";
 import type { GithubReadmeTemplateId } from "@/types";
 
@@ -52,7 +53,7 @@ interface CreateReadmeDialogProps {
 export function CreateReadmeDialog({
   open,
   onOpenChange,
-  defaultTemplate = "developer",
+  defaultTemplate = "shady-creation-backend",
   selectedTemplateId,
   initialTab = "template",
 }: CreateReadmeDialogProps) {
@@ -87,8 +88,8 @@ export function CreateReadmeDialog({
 
   const filteredTemplates = useMemo(() => {
     return README_TEMPLATES.filter((tpl) => {
-      if (templateCategory === "popular" && !tpl.badge?.includes("Popular")) return false;
-      if (templateCategory === "developer" && tpl.category !== "developer") return false;
+      if (templateCategory === "reference" && tpl.sourceType !== "reference") return false;
+      if (templateCategory === "creative" && tpl.sourceType !== "creative") return false;
       if (templateCategory === "dashboard" && tpl.category !== "dashboard") return false;
       if (templateCategory === "gaming" && tpl.category !== "gaming") return false;
       if (templateCategory === "minimal" && tpl.category !== "minimal") return false;
@@ -137,16 +138,19 @@ export function CreateReadmeDialog({
 
   useEffect(() => {
     if (open) {
-      setSelectedTemplate(defaultTemplate);
+      setSelectedTemplate(selectedTemplateId || defaultTemplate);
       void fetchResumes();
     }
-  }, [open, defaultTemplate, fetchResumes]);
+  }, [open, defaultTemplate, selectedTemplateId, fetchResumes]);
 
   const handleCreateFromTemplate = async () => {
     setLoading(true);
     try {
       const preset = getTemplatePreset(selectedTemplate, githubUsername.trim() || "octocat");
+      const sections = getDefaultSections(selectedTemplate);
       preset.title = projectTitle.trim() || `${selectedTemplate} README`;
+      preset.sections = sections;
+      preset.content = compileReadmeToMarkdown({ ...preset, sections });
       const created = await createReadme(preset);
       toast.success("GitHub README project created!");
       onOpenChange(false);
@@ -340,11 +344,11 @@ export function CreateReadmeDialog({
               <div className="flex items-center gap-1 overflow-x-auto scrollbar-none pb-0.5">
                 {[
                   { id: "all", label: "All" },
-                  { id: "popular", label: "Popular ★" },
-                  { id: "developer", label: "Developer" },
-                  { id: "dashboard", label: "Dashboard" },
-                  { id: "gaming", label: "Gaming 🎮" },
+                  { id: "reference", label: "Reference" },
+                  { id: "creative", label: "Creative" },
                   { id: "minimal", label: "Minimal" },
+                  { id: "gaming", label: "Anime & Persona" },
+                  { id: "dashboard", label: "Dashboard" },
                 ].map((c) => (
                   <button
                     key={c.id}
@@ -456,47 +460,47 @@ export function CreateReadmeDialog({
                     setAiPrompt(
                       "I am a full-stack developer specializing in React, Node.js, MongoDB, and TypeScript. I want a modern dark-themed GitHub profile with animated elements, tech stack badges, and GitHub statistics.",
                     );
-                    setSelectedTemplate("developer-tech-stack");
+                    setSelectedTemplate("shady-creation-backend");
                   }}
                   className="text-[11px] px-2 py-0.5 rounded-full border border-border bg-muted/40 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                 >
-                  ⚡ Full-Stack Developer
+                  ⚡ Backend Developer
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     setAiPrompt(
-                      "I am a backend & systems engineer working with Go, Docker, and Kubernetes. I prefer a clean, minimal monochrome GitHub profile with repository metrics and system architecture.",
+                      "I am a systems & software engineer working with Python, FastAPI, Docker, and minimalist Linux workflows. I prefer a clean, monochrome editorial GitHub profile.",
                     );
-                    setSelectedTemplate("minimal-aesthetic");
+                    setSelectedTemplate("anandhan-monochrome");
                   }}
                   className="text-[11px] px-2 py-0.5 rounded-full border border-border bg-muted/40 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                 >
-                  🌱 Minimal Monochrome
+                  🌱 Monochrome Editorial
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     setAiPrompt(
-                      "I am an AI / ML engineer working with PyTorch, LLMs, and computer vision. I want a research-oriented GitHub README with model showcases, HuggingFace badges, and arXiv links.",
+                      "I am an AI / systems builder working with LLMs, TypeScript, FastAPI, and agentic developer tools. I want a modern creative AI surf README.",
                     );
-                    setSelectedTemplate("ai-ml");
+                    setSelectedTemplate("claude-data-wave");
                   }}
                   className="text-[11px] px-2 py-0.5 rounded-full border border-border bg-muted/40 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                 >
-                  🧠 AI / ML Researcher
+                  🤖 AI Data-Wave
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     setAiPrompt(
-                      "I am a creative software developer who loves gaming, anime aesthetics, and interactive web tools. I want a vibrant dark theme with GIF support and trophies.",
+                      "I am a creative software developer who loves anime aesthetics, bold contrast, and interactive web or mobile apps.",
                     );
-                    setSelectedTemplate("anime-gaming");
+                    setSelectedTemplate("mohabbat-tokyo-ghoul");
                   }}
                   className="text-[11px] px-2 py-0.5 rounded-full border border-border bg-muted/40 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                 >
-                  🎮 Anime & Gaming
+                  🩸 Anime & Persona
                 </button>
               </div>
 

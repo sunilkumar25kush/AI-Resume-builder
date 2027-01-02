@@ -45,12 +45,12 @@ const HEADER_STYLES = ["capsule", "wave", "typing", "slice", "minimal"] as const
 const BADGE_STYLES = ["for-the-badge", "flat-square", "flat", "plastic"] as const;
 
 const FEATURED_EXAMPLE_IDS: GithubReadmeTemplateId[] = [
-  "developer-tech-stack",
-  "modern-dashboard",
-  "minimal-aesthetic",
-  "hugo-starry-cyber",
-  "sahil-dev-stack",
-  "joshua-lofi-city",
+  "shady-creation-backend",
+  "anandhan-monochrome",
+  "kkyago-manga-noir",
+  "mohabbat-tokyo-ghoul",
+  "edson-persona-crimson",
+  "claude-data-wave",
 ];
 
 const README_GENERATOR_FAQS: PublicFaqItem[] = [
@@ -61,7 +61,7 @@ const README_GENERATOR_FAQS: PublicFaqItem[] = [
   },
   {
     question: "How many templates are included in the GitHub README Generator?",
-    answer: `All ${README_TEMPLATES.length} built-in templates are available directly in the studio, spanning Developer Tech Stack, Modern Dashboard, Minimal Aesthetic, Cyber Gothic, Retro Terminal, Lo-Fi Cityscape, Open Source, AI/ML, Student, and Cybersecurity layouts.`,
+    answer: `All ${README_TEMPLATES.length} built-in templates are available directly in the studio, spanning exact reference-inspired layouts (Creation of Adam, Monochrome Editorial, Manga Noir, Tokyo Ghoul, Persona Crimson) alongside original creative templates (Data-Wave AI, Crimson Code Matrix, Void Linux Rice, Gruvbox Telemetry, and Pixel Skull Studio).`,
   },
   {
     question: "What gets checked before downloading or publishing?",
@@ -84,7 +84,7 @@ export default function GithubReadmeGeneratorPublicPage() {
   const isAuthenticated = useAuthStore((state) => state.status === "authenticated");
 
   const [selectedTemplateId, setSelectedTemplateId] =
-    useState<GithubReadmeTemplateId>("developer-tech-stack");
+    useState<GithubReadmeTemplateId>("shady-creation-backend");
   const [sampleHandle, setSampleHandle] = useState<string>("octocat");
   const [debouncedHandle, setDebouncedHandle] = useState<string>("octocat");
   const [previewMode, setPreviewMode] = useState<"rendered" | "markdown">("rendered");
@@ -145,7 +145,7 @@ export default function GithubReadmeGeneratorPublicPage() {
             applicationCategory: "DeveloperApplication",
             operatingSystem: "Web",
             description:
-              "Visual GitHub Profile README generator and Markdown builder with 17 curated developer templates, validation, ZIP export, and direct GitHub API publishing.",
+              `Visual GitHub Profile README generator and Markdown builder with ${README_TEMPLATES.length} curated developer templates, editable visual objects, ZIP export, and direct GitHub API publishing.`,
           },
           {
             "@context": "https://schema.org",
@@ -308,7 +308,7 @@ export default function GithubReadmeGeneratorPublicPage() {
               <Layers className="h-5 w-5 text-primary" aria-hidden />
               <h2 className="text-lg font-semibold text-foreground">{README_TEMPLATES.length} Curated Templates</h2>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Covers Developer Tech Stack, Modern Dashboard, Minimal Aesthetic, Cyber Gothic, Lo-Fi Cityscape, Tokyo Ghoul, AI/ML, Open Source, Student, and Cybersecurity profiles.
+                Covers Reference Replicas (Shady Creation, Anandhan Noir, Kkyago Manga, Mohabbat Tokyo Ghoul, Edson Persona 5) and Creative Studios (Data-Wave AI, Void Linux Rice, Gruvbox Eva Telemetry, Crimson Code Matrix, and Pixel Skull).
               </p>
             </div>
             <div className="rounded-2xl border border-border/80 bg-card p-6 space-y-3">

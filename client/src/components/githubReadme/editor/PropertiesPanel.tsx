@@ -18,6 +18,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { githubReadmeApi } from "@/api/githubReadme";
 import { toast } from "@/lib/toast";
 import { ReadmeTemplateSwitcher } from "@/components/githubReadme/ReadmeTemplateSwitcher";
+import { resolveVisualElements } from "@/components/githubReadme/compiler";
 import type {
   GithubReadme,
   GithubReadmeSection,
@@ -127,12 +128,19 @@ export function PropertiesPanel({
 
     try {
       const res = await githubReadmeApi.uploadAsset(file);
+      const elements = resolveVisualElements(doc);
       if (target === "banner") {
-        onUpdateDoc({ bannerUrl: res.url });
+        onUpdateDoc({
+          bannerUrl: res.url,
+          visualElements: elements.map((el) => (el.id === "banner" ? { ...el, url: res.url, visible: true } : el)),
+        });
         toast.success("Banner image uploaded!");
       } else if (target === "gif") {
-        onUpdateDoc({ gifUrl: res.url });
-        toast.success("Mascot GIF uploaded!");
+        onUpdateDoc({
+          gifUrl: res.url,
+          visualElements: elements.map((el) => (el.id === "mascot" ? { ...el, url: res.url, visible: true } : el)),
+        });
+        toast.success("Mascot image uploaded!");
       } else if (target === "custom" && selectedSection) {
         const currentMd = selectedSection.customMarkdown || "";
         const inserted = `${currentMd}\n\n![${file.name.replace(/\.[^/.]+$/, "")}](${res.url})\n`;
@@ -272,7 +280,7 @@ export function PropertiesPanel({
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-foreground">README Template</span>
                   <ReadmeTemplateSwitcher
-                    currentTemplateId={(doc.template as GithubReadmeTemplateId) || "developer-tech-stack"}
+                    currentTemplateId={(doc.template as GithubReadmeTemplateId) || "shady-creation-backend"}
                     onSelectTemplate={onSelectTemplate}
                     triggerVariant="button"
                   />
@@ -324,6 +332,65 @@ export function PropertiesPanel({
               </Select>
             </div>
 
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Layout Alignment</Label>
+              <Select
+                value={settings.layout || "centered"}
+                onValueChange={(val: "standard" | "compact" | "centered" | "two-column") =>
+                  onUpdateDoc({ settings: { ...settings, layout: val } })
+                }
+              >
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="centered">Centered Editorial</SelectItem>
+                  <SelectItem value="standard">Standard GitHub Flow</SelectItem>
+                  <SelectItem value="two-column">Split Visual Tables</SelectItem>
+                  <SelectItem value="compact">Compact Density</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Section Spacing</Label>
+              <Select
+                value={settings.sectionSpacing || "normal"}
+                onValueChange={(val: "compact" | "normal" | "relaxed") =>
+                  onUpdateDoc({ settings: { ...settings, sectionSpacing: val } })
+                }
+              >
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="compact">Compact Spacing</SelectItem>
+                  <SelectItem value="normal">Normal Spacing</SelectItem>
+                  <SelectItem value="relaxed">Relaxed Editorial Spacing</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Accent Color</Label>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {["#79C0FF", "#FBBF24", "#EF4444", "#38BDF8", "#FABD2F", "#EC4899", "#E6EDF3"].map((hex) => (
+                  <button
+                    key={hex}
+                    type="button"
+                    onClick={() => onUpdateDoc({ settings: { ...settings, accentColor: hex } })}
+                    className={`h-6 w-6 rounded-full border cursor-pointer transition-transform hover:scale-110 ${
+                      (settings.accentColor || "").toUpperCase() === hex
+                        ? "ring-2 ring-primary ring-offset-2 ring-offset-background border-white"
+                        : "border-border"
+                    }`}
+                    style={{ backgroundColor: hex }}
+                    title={hex}
+                  />
+                ))}
+              </div>
+            </div>
+
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <Label className="text-xs font-semibold">Custom Banner Image</Label>
@@ -350,9 +417,75 @@ export function PropertiesPanel({
               <Input
                 placeholder="https://example.com/banner.png or upload above"
                 value={doc.bannerUrl || ""}
-                onChange={(e) => onUpdateDoc({ bannerUrl: e.target.value })}
+                onChange={(e) => {
+                  const url = e.target.value;
+                  const elements = resolveVisualElements(doc);
+                  onUpdateDoc({
+                    bannerUrl: url,
+                    visualElements: elements.map((el) => (el.id === "banner" ? { ...el, url, visible: Boolean(url) } : el)),
+                  });
+                }}
                 className="h-8 text-xs font-mono"
               />
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Layout Alignment</Label>
+              <Select
+                value={settings.layout || "centered"}
+                onValueChange={(val: "standard" | "compact" | "centered" | "two-column") =>
+                  onUpdateDoc({ settings: { ...settings, layout: val } })
+                }
+              >
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="centered">Centered Editorial</SelectItem>
+                  <SelectItem value="standard">Standard GitHub Flow</SelectItem>
+                  <SelectItem value="two-column">Split Visual Tables</SelectItem>
+                  <SelectItem value="compact">Compact Density</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Section Spacing</Label>
+              <Select
+                value={settings.sectionSpacing || "normal"}
+                onValueChange={(val: "compact" | "normal" | "relaxed") =>
+                  onUpdateDoc({ settings: { ...settings, sectionSpacing: val } })
+                }
+              >
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="compact">Compact Spacing</SelectItem>
+                  <SelectItem value="normal">Normal Spacing</SelectItem>
+                  <SelectItem value="relaxed">Relaxed Editorial Spacing</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Accent Color</Label>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {["#79C0FF", "#FBBF24", "#EF4444", "#38BDF8", "#FABD2F", "#EC4899", "#E6EDF3"].map((hex) => (
+                  <button
+                    key={hex}
+                    type="button"
+                    onClick={() => onUpdateDoc({ settings: { ...settings, accentColor: hex } })}
+                    className={`h-6 w-6 rounded-full border cursor-pointer transition-transform hover:scale-110 ${
+                      (settings.accentColor || "").toUpperCase() === hex
+                        ? "ring-2 ring-primary ring-offset-2 ring-offset-background border-white"
+                        : "border-border"
+                    }`}
+                    style={{ backgroundColor: hex }}
+                    title={hex}
+                  />
+                ))}
+              </div>
             </div>
 
             <div className="space-y-1.5">
@@ -381,7 +514,14 @@ export function PropertiesPanel({
               <Input
                 placeholder="https://media.giphy.com/.../giphy.gif or upload above"
                 value={doc.gifUrl || ""}
-                onChange={(e) => onUpdateDoc({ gifUrl: e.target.value })}
+                onChange={(e) => {
+                  const url = e.target.value;
+                  const elements = resolveVisualElements(doc);
+                  onUpdateDoc({
+                    gifUrl: url,
+                    visualElements: elements.map((el) => (el.id === "mascot" ? { ...el, url, visible: Boolean(url) } : el)),
+                  });
+                }}
                 className="h-8 text-xs font-mono"
               />
             </div>
@@ -627,7 +767,66 @@ export function PropertiesPanel({
                 </div>
 
                 {/* Links list */}
-                <div className="space-y-1.5">
+                <div className="space-y-1">
+              <Label className="text-xs font-semibold">Layout Alignment</Label>
+              <Select
+                value={settings.layout || "centered"}
+                onValueChange={(val: "standard" | "compact" | "centered" | "two-column") =>
+                  onUpdateDoc({ settings: { ...settings, layout: val } })
+                }
+              >
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="centered">Centered Editorial</SelectItem>
+                  <SelectItem value="standard">Standard GitHub Flow</SelectItem>
+                  <SelectItem value="two-column">Split Visual Tables</SelectItem>
+                  <SelectItem value="compact">Compact Density</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Section Spacing</Label>
+              <Select
+                value={settings.sectionSpacing || "normal"}
+                onValueChange={(val: "compact" | "normal" | "relaxed") =>
+                  onUpdateDoc({ settings: { ...settings, sectionSpacing: val } })
+                }
+              >
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="compact">Compact Spacing</SelectItem>
+                  <SelectItem value="normal">Normal Spacing</SelectItem>
+                  <SelectItem value="relaxed">Relaxed Editorial Spacing</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Accent Color</Label>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {["#79C0FF", "#FBBF24", "#EF4444", "#38BDF8", "#FABD2F", "#EC4899", "#E6EDF3"].map((hex) => (
+                  <button
+                    key={hex}
+                    type="button"
+                    onClick={() => onUpdateDoc({ settings: { ...settings, accentColor: hex } })}
+                    className={`h-6 w-6 rounded-full border cursor-pointer transition-transform hover:scale-110 ${
+                      (settings.accentColor || "").toUpperCase() === hex
+                        ? "ring-2 ring-primary ring-offset-2 ring-offset-background border-white"
+                        : "border-border"
+                    }`}
+                    style={{ backgroundColor: hex }}
+                    title={hex}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
                   {socialLinks.map((s, idx) => (
                     <div
                       key={idx}
@@ -761,7 +960,66 @@ export function PropertiesPanel({
                   </Button>
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-1">
+              <Label className="text-xs font-semibold">Layout Alignment</Label>
+              <Select
+                value={settings.layout || "centered"}
+                onValueChange={(val: "standard" | "compact" | "centered" | "two-column") =>
+                  onUpdateDoc({ settings: { ...settings, layout: val } })
+                }
+              >
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="centered">Centered Editorial</SelectItem>
+                  <SelectItem value="standard">Standard GitHub Flow</SelectItem>
+                  <SelectItem value="two-column">Split Visual Tables</SelectItem>
+                  <SelectItem value="compact">Compact Density</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Section Spacing</Label>
+              <Select
+                value={settings.sectionSpacing || "normal"}
+                onValueChange={(val: "compact" | "normal" | "relaxed") =>
+                  onUpdateDoc({ settings: { ...settings, sectionSpacing: val } })
+                }
+              >
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="compact">Compact Spacing</SelectItem>
+                  <SelectItem value="normal">Normal Spacing</SelectItem>
+                  <SelectItem value="relaxed">Relaxed Editorial Spacing</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Accent Color</Label>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {["#79C0FF", "#FBBF24", "#EF4444", "#38BDF8", "#FABD2F", "#EC4899", "#E6EDF3"].map((hex) => (
+                  <button
+                    key={hex}
+                    type="button"
+                    onClick={() => onUpdateDoc({ settings: { ...settings, accentColor: hex } })}
+                    className={`h-6 w-6 rounded-full border cursor-pointer transition-transform hover:scale-110 ${
+                      (settings.accentColor || "").toUpperCase() === hex
+                        ? "ring-2 ring-primary ring-offset-2 ring-offset-background border-white"
+                        : "border-border"
+                    }`}
+                    style={{ backgroundColor: hex }}
+                    title={hex}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
                   {projects.map((p, idx) => (
                     <div
                       key={idx}
@@ -823,7 +1081,66 @@ export function PropertiesPanel({
                   </Button>
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-1">
+              <Label className="text-xs font-semibold">Layout Alignment</Label>
+              <Select
+                value={settings.layout || "centered"}
+                onValueChange={(val: "standard" | "compact" | "centered" | "two-column") =>
+                  onUpdateDoc({ settings: { ...settings, layout: val } })
+                }
+              >
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="centered">Centered Editorial</SelectItem>
+                  <SelectItem value="standard">Standard GitHub Flow</SelectItem>
+                  <SelectItem value="two-column">Split Visual Tables</SelectItem>
+                  <SelectItem value="compact">Compact Density</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Section Spacing</Label>
+              <Select
+                value={settings.sectionSpacing || "normal"}
+                onValueChange={(val: "compact" | "normal" | "relaxed") =>
+                  onUpdateDoc({ settings: { ...settings, sectionSpacing: val } })
+                }
+              >
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="compact">Compact Spacing</SelectItem>
+                  <SelectItem value="normal">Normal Spacing</SelectItem>
+                  <SelectItem value="relaxed">Relaxed Editorial Spacing</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Accent Color</Label>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {["#79C0FF", "#FBBF24", "#EF4444", "#38BDF8", "#FABD2F", "#EC4899", "#E6EDF3"].map((hex) => (
+                  <button
+                    key={hex}
+                    type="button"
+                    onClick={() => onUpdateDoc({ settings: { ...settings, accentColor: hex } })}
+                    className={`h-6 w-6 rounded-full border cursor-pointer transition-transform hover:scale-110 ${
+                      (settings.accentColor || "").toUpperCase() === hex
+                        ? "ring-2 ring-primary ring-offset-2 ring-offset-background border-white"
+                        : "border-border"
+                    }`}
+                    style={{ backgroundColor: hex }}
+                    title={hex}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
                   {experience.map((exp, idx) => (
                     <div key={idx} className="flex items-center justify-between border border-border/80 rounded-md p-2 text-xs bg-card">
                       <div className="min-w-0 flex-1">
@@ -875,7 +1192,66 @@ export function PropertiesPanel({
                   </Button>
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-1">
+              <Label className="text-xs font-semibold">Layout Alignment</Label>
+              <Select
+                value={settings.layout || "centered"}
+                onValueChange={(val: "standard" | "compact" | "centered" | "two-column") =>
+                  onUpdateDoc({ settings: { ...settings, layout: val } })
+                }
+              >
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="centered">Centered Editorial</SelectItem>
+                  <SelectItem value="standard">Standard GitHub Flow</SelectItem>
+                  <SelectItem value="two-column">Split Visual Tables</SelectItem>
+                  <SelectItem value="compact">Compact Density</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Section Spacing</Label>
+              <Select
+                value={settings.sectionSpacing || "normal"}
+                onValueChange={(val: "compact" | "normal" | "relaxed") =>
+                  onUpdateDoc({ settings: { ...settings, sectionSpacing: val } })
+                }
+              >
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="compact">Compact Spacing</SelectItem>
+                  <SelectItem value="normal">Normal Spacing</SelectItem>
+                  <SelectItem value="relaxed">Relaxed Editorial Spacing</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Accent Color</Label>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {["#79C0FF", "#FBBF24", "#EF4444", "#38BDF8", "#FABD2F", "#EC4899", "#E6EDF3"].map((hex) => (
+                  <button
+                    key={hex}
+                    type="button"
+                    onClick={() => onUpdateDoc({ settings: { ...settings, accentColor: hex } })}
+                    className={`h-6 w-6 rounded-full border cursor-pointer transition-transform hover:scale-110 ${
+                      (settings.accentColor || "").toUpperCase() === hex
+                        ? "ring-2 ring-primary ring-offset-2 ring-offset-background border-white"
+                        : "border-border"
+                    }`}
+                    style={{ backgroundColor: hex }}
+                    title={hex}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
                   {education.map((edu, idx) => (
                     <div key={idx} className="flex items-center justify-between border border-border/80 rounded-md p-2 text-xs bg-card">
                       <div className="min-w-0 flex-1">

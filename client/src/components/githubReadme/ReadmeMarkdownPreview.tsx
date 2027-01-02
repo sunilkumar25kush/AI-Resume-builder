@@ -9,6 +9,9 @@ interface ReadmeMarkdownPreviewProps {
   className?: string;
   showToolbar?: boolean;
   theme?: "dark" | "light";
+  interactiveVisuals?: boolean;
+  selectedVisualId?: string | null;
+  onSelectVisual?: (visualId: string) => void;
 }
 
 /** Robust regex-based markdown and raw HTML parser tailored for GitHub Profile READMEs */
@@ -151,6 +154,9 @@ export function ReadmeMarkdownPreview({
   className = "",
   showToolbar = false,
   theme = "dark",
+  interactiveVisuals = false,
+  selectedVisualId = null,
+  onSelectVisual,
 }: ReadmeMarkdownPreviewProps) {
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<"preview" | "raw">("preview");
@@ -365,6 +371,27 @@ export function ReadmeMarkdownPreview({
           letter-spacing: 0.03em;
           color: ${isDark ? "#e6edf3" : "#1f2328"};
         }
+        ${interactiveVisuals ? `
+        .gh-readme-${uniqueId} [data-visual-id] {
+          display: inline-block;
+          position: relative;
+          border-radius: 8px;
+          cursor: pointer;
+          transition: outline-color 0.15s ease, box-shadow 0.15s ease;
+          outline: 2px dashed transparent;
+          outline-offset: 4px;
+        }
+        .gh-readme-${uniqueId} [data-visual-id]:hover {
+          outline-color: rgba(59, 130, 246, 0.75);
+        }
+        ` : ""}
+        ${interactiveVisuals && selectedVisualId ? `
+        .gh-readme-${uniqueId} [data-visual-id="${selectedVisualId.replace(/"/g, "")}"] {
+          outline: 2px solid #3b82f6 !important;
+          outline-offset: 4px;
+          box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.22);
+        }
+        ` : ""}
       `}</style>
 
       {/* Optional Standalone File Header bar (only when showToolbar is true) */}
@@ -459,6 +486,16 @@ export function ReadmeMarkdownPreview({
       {activeTab === "preview" ? (
         <div
           ref={previewContainerRef}
+          onClick={(e) => {
+            if (!interactiveVisuals || !onSelectVisual) return;
+            const target = (e.target as HTMLElement | null)?.closest("[data-visual-id]");
+            if (target) {
+              e.preventDefault();
+              e.stopPropagation();
+              const vid = target.getAttribute("data-visual-id");
+              if (vid) onSelectVisual(vid);
+            }
+          }}
           className={`p-6 sm:p-10 overflow-x-auto min-h-[400px] gh-readme-${uniqueId}`}
           dangerouslySetInnerHTML={{ __html: parsedHtml }}
         />
