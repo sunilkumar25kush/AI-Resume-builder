@@ -17,34 +17,34 @@ import {
 
 /** Map of default shields.io tech badge colors */
 const TECH_BADGE_COLORS = {
-  JavaScript: "F7DF1E&logo=javascript&logoColor=black",
-  TypeScript: "3178C6&logo=typescript&logoColor=white",
-  React: "20232A&logo=react&logoColor=61DAFB",
-  "Next.js": "000000&logo=nextdotjs&logoColor=white",
-  Nextjs: "000000&logo=nextdotjs&logoColor=white",
-  Vue: "4FC08D&logo=vuedotjs&logoColor=white",
-  "Node.js": "339933&logo=nodedotjs&logoColor=white",
-  Python: "3776AB&logo=python&logoColor=white",
-  Go: "00ADD8&logo=go&logoColor=white",
-  Rust: "000000&logo=rust&logoColor=white",
-  Java: "ED8B00&logo=openjdk&logoColor=white",
-  "C++": "00599C&logo=cplusplus&logoColor=white",
-  Docker: "2496ED&logo=docker&logoColor=white",
-  Kubernetes: "326CE5&logo=kubernetes&logoColor=white",
-  AWS: "232F3E&logo=amazonwebservices&logoColor=white",
-  GCP: "4285F4&logo=googlecloud&logoColor=white",
-  TailwindCSS: "06B6D4&logo=tailwindcss&logoColor=white",
-  PostgreSQL: "4169E1&logo=postgresql&logoColor=white",
-  MongoDB: "47A248&logo=mongodb&logoColor=white",
-  Redis: "DC382D&logo=redis&logoColor=white",
-  GraphQL: "E10098&logo=graphql&logoColor=white",
-  Git: "F05032&logo=git&logoColor=white",
-  Linux: "FCC624&logo=linux&logoColor=black",
-  PyTorch: "EE4C2C&logo=pytorch&logoColor=white",
-  TensorFlow: "FF6F00&logo=tensorflow&logoColor=white",
-  FastAPI: "009688&logo=fastapi&logoColor=white",
-  Figma: "F24E1E&logo=figma&logoColor=white",
-  KaliLinux: "557C94&logo=kalilinux&logoColor=white",
+  JavaScript: "F7DF1E?logo=javascript&logoColor=black",
+  TypeScript: "3178C6?logo=typescript&logoColor=white",
+  React: "20232A?logo=react&logoColor=61DAFB",
+  "Next.js": "000000?logo=nextdotjs&logoColor=white",
+  Nextjs: "000000?logo=nextdotjs&logoColor=white",
+  Vue: "4FC08D?logo=vuedotjs&logoColor=white",
+  "Node.js": "339933?logo=nodedotjs&logoColor=white",
+  Python: "3776AB?logo=python&logoColor=white",
+  Go: "00ADD8?logo=go&logoColor=white",
+  Rust: "181717?logo=rust&logoColor=white",
+  Java: "ED8B00?logo=openjdk&logoColor=white",
+  "C++": "00599C?logo=cplusplus&logoColor=white",
+  Docker: "2496ED?logo=docker&logoColor=white",
+  Kubernetes: "326CE5?logo=kubernetes&logoColor=white",
+  AWS: "232F3E?logo=amazonwebservices&logoColor=white",
+  GCP: "4285F4?logo=googlecloud&logoColor=white",
+  TailwindCSS: "06B6D4?logo=tailwindcss&logoColor=white",
+  PostgreSQL: "4169E1?logo=postgresql&logoColor=white",
+  MongoDB: "47A248?logo=mongodb&logoColor=white",
+  Redis: "DC382D?logo=redis&logoColor=white",
+  GraphQL: "E10098?logo=graphql&logoColor=white",
+  Git: "F05032?logo=git&logoColor=white",
+  Linux: "181717?logo=linux&logoColor=FCC624",
+  PyTorch: "EE4C2C?logo=pytorch&logoColor=white",
+  TensorFlow: "FF6F00?logo=tensorflow&logoColor=white",
+  FastAPI: "009688?logo=fastapi&logoColor=white",
+  Figma: "F24E1E?logo=figma&logoColor=white",
+  KaliLinux: "557C94?logo=kalilinux&logoColor=white",
 };
 
 /** Helper to render a badge */
@@ -54,7 +54,7 @@ function renderSkillBadge(name, style = "for-the-badge", fallbackColor = "6366F1
   );
   const colorAndLogo = matchKey
     ? TECH_BADGE_COLORS[matchKey]
-    : `${fallbackColor}&logo=code&logoColor=white`;
+    : `${fallbackColor}?logo=code&logoColor=white`;
   return `<img src="https://img.shields.io/badge/${encodeURIComponent(name)}-${colorAndLogo}&style=${style}" alt="${name}" />`;
 }
 
@@ -163,6 +163,50 @@ export function compileMarkdownFromReadme(data) {
       `<div align="center"><img src="/readme-assets/anandhan-great-wave.png" width="100%" alt="The Great Wave Monochrome Art" /></div>`,
       "",
     );
+  }
+
+  else if (
+    [
+      "kkyago-manga-noir",
+      "mohabbat-tokyo-ghoul",
+      "edson-persona-crimson",
+      "claude-data-wave",
+      "crimson-code-matrix",
+      "dore-void-rice",
+      "gruvbox-eva-telemetry",
+      "pixel-skull-hacker",
+    ].includes(template)
+  ) {
+    const visuals = Array.isArray(data.visualElements) ? data.visualElements : [];
+    const getVisualUrl = (id, fallback) => {
+      const hit = visuals.find((v) => v.id === id);
+      if (hit && hit.visible === false) return "";
+      return hit?.url || fallback;
+    };
+    const defaultBannerMap = {
+      "kkyago-manga-noir": "/readme-assets/kkyago-banner.png",
+      "mohabbat-tokyo-ghoul": "/readme-assets/mohabbat-kaneki-banner.png",
+      "edson-persona-crimson": "/readme-assets/edson-persona-banner.png",
+      "claude-data-wave": "/readme-assets/claude-data-wave.png",
+      "crimson-code-matrix": "/readme-assets/crimson-code-boy.png",
+      "dore-void-rice": "/readme-assets/dore-void-rice.png",
+      "gruvbox-eva-telemetry": "/readme-assets/eva-gruvbox-banner.png",
+      "pixel-skull-hacker": "/readme-assets/pixel-skull-drip.png",
+    };
+    const bannerSrc = getVisualUrl("banner", data.bannerUrl || defaultBannerMap[template]);
+    if (bannerSrc) {
+      lines.push(`<div align="center"><img src="${bannerSrc}" width="96%" alt="${name} Banner" /></div>`, "");
+    }
+    lines.push(
+      `<h1 align="center">${name}</h1>`,
+      headline ? `<p align="center"><b>${headline}</b></p>` : "",
+      profile.bio ? `\n### About Me\n${profile.bio}\n` : "",
+    );
+    if (skills.length > 0) {
+      lines.push(`### Tech Stack`, `<p align="center">`);
+      skills.forEach((sk) => lines.push(`  ${renderSkillBadge(sk.name, badgeStyle)}`));
+      lines.push(`</p>`, "");
+    }
   }
 
   // ----------------------------------------------------

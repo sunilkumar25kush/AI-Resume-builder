@@ -97,3 +97,40 @@ export async function uploadCmsAssetToCloudinary(filePath, folder = "cms") {
     publicId: result.public_id,
   };
 }
+
+/** Upload GitHub README visual asset (PNG, JPG, WebP, GIF, or SVG) to Cloudinary. */
+export async function uploadReadmeAssetToCloudinary(filePath, userId, mimetype) {
+  if (!isConfigured) {
+    throw new Error("Cloudinary credentials are not configured on the server.");
+  }
+
+  const isSvg = mimetype === "image/svg+xml";
+  const isGif = mimetype === "image/gif";
+  const uploadOpts = {
+    folder: `ai-resume-builder/readme-assets/${String(userId || "anon").replace(/[^a-z0-9_-]/gi, "")}`,
+    public_id: `readme_${Date.now()}_${Math.round(Math.random() * 1e6)}`,
+    resource_type: isSvg ? "raw" : "image",
+  };
+
+  if (!isSvg && !isGif) {
+    uploadOpts.transformation = [{ width: 1800, height: 1400, crop: "limit" }, { quality: "auto" }];
+  }
+
+  const result = await cloudinary.uploader.upload(filePath, uploadOpts);
+  return {
+    url: result.secure_url,
+    publicId: result.public_id,
+  };
+}
+
+/** Remove an uploaded README asset from Cloudinary when deleted by owner. */
+export async function deleteReadmeAssetFromCloudinary(publicId, mimetype) {
+  if (!isConfigured || !publicId) return;
+  try {
+    await cloudinary.uploader.destroy(publicId, {
+      resource_type: mimetype === "image/svg+xml" ? "raw" : "image",
+    });
+  } catch (err) {
+    console.warn(`[cloudinary] Failed to remove README asset ${publicId}:`, err.message);
+  }
+}

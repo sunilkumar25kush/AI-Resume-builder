@@ -225,3 +225,55 @@ export async function validateMemoryMagicBytes(file, allowedMime = RESUME_MIME, 
 
   return detected;
 }
+
+/**
+ * Validate uploaded GitHub README image assets (JPEG, PNG, WebP, GIF, and sanitized SVG).
+ * Returns { buffer, detectedMime } or deletes file and throws 400 on unsafe/spoofed content.
+ */
+export async function validateReadmeImageUpload(file) {
+  if (!file) throw ApiError.badRequest("No image file provided");
+  const cleanup = () => fs.promises.unlink(file.path).catch(() => {});
+  let buffer;
+  try {
+    buffer = await fs.promises.readFile(file.path);
+  } catch {
+    await cleanup();
+    throw ApiError.badRequest("Could not read uploaded image — please try again");
+  }
+
+  if (!buffer || buffer.length < 16) {
+    await cleanup();
+    throw ApiError.badRequest("Uploaded image is empty or corrupted");
+  }
+
+  if (file.mimetype === "image/svg+xml") {
+    const text = buffer.toString("utf8");
+    const hasSvgRoot = /<svg[\s>]/i.test(text);
+    const hasUnsafeMarkup =
+      /<\s*script\b/i.test(text) ||
+      /<\s*foreignObject\b/i.test(text) ||
+      /\bon[a-z]+\s*=/i.test(text) ||
+      /javascript\s*:/i.test(text);
+
+    if (!hasSvgRoot || hasUnsafeMarkup) {
+      await cleanup();
+      throw ApiError.badRequest("SVG contains unsupported scripts or malformed markup");
+    }
+    return { buffer, detectedMime: "image/svg+xml" };
+  }
+
+  let detected;
+  try {
+    detected = await fileTypeFromBuffer(buffer);
+  } catch {
+    await cleanup();
+    throw ApiError.badRequest("Could not verify image format — please upload PNG, JPG, WebP, GIF, or safe SVG");
+  }
+
+  if (!detected || !README_ASSET_MIME.has(detected.mime)) {
+    await cleanup();
+    throw ApiError.badRequest("Only JPEG, PNG, WebP, GIF, or SVG images are allowed");
+  }
+
+  return { buffer, detectedMime: detected.mime };
+}

@@ -20,6 +20,8 @@ import {
   publishProfileReadme,
   exportReadmeZip,
   uploadAsset,
+  listAssets,
+  deleteAsset,
 } from "../controllers/githubReadme.controller.js";
 import {
   createGithubReadmeSchema,
@@ -64,8 +66,10 @@ router.post("/github/publish", publishProfileReadme);
 router.post("/export-zip", exportReadmeZip);
 router.post("/:id/export-zip", exportReadmeZip);
 
-// Asset Upload endpoint
+// Asset Library & Upload endpoints (must sit before /:id wildcard)
+router.get("/assets", listAssets);
 router.post("/upload-asset", uploadReadmeAsset.single("image"), uploadAsset);
+router.delete("/assets/:assetId", deleteAsset);
 
 // Specific document endpoints
 router.get("/:id", getReadmeById);

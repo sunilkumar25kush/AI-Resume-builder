@@ -11,6 +11,7 @@ import type {
   GithubRepoCheckResult,
   PublishProfileReadmeInput,
   PublishProfileReadmeResult,
+  ReadmeAssetItem,
 } from "@/types";
 
 export const githubReadmeApi = {
@@ -142,17 +143,30 @@ export const githubReadmeApi = {
     URL.revokeObjectURL(url);
   },
 
+  /** List user's uploaded README image assets */
+  async listAssets(): Promise<ReadmeAssetItem[]> {
+    const res = await apiClient.get<ApiEnvelope<{ assets: ReadmeAssetItem[] }>>(
+      "/github-readme/assets",
+    );
+    return res.data?.data?.assets ?? [];
+  },
+
+  /** Delete a user-owned README image asset */
+  async deleteAsset(assetId: string): Promise<void> {
+    await apiClient.delete(`/github-readme/assets/${assetId}`);
+  },
+
   /** Upload an image or GIF asset for the README */
-  async uploadAsset(file: File): Promise<{ url: string; filename: string }> {
+  async uploadAsset(
+    file: File,
+  ): Promise<{ url: string; filename: string; deduplicated?: boolean; asset?: ReadmeAssetItem }> {
     const formData = new FormData();
     formData.append("image", file);
-    const res = await apiClient.post<ApiEnvelope<{ url: string; filename: string }>>(
-      "/github-readme/upload-asset",
-      formData,
-      {
-        headers: { "Content-Type": "multipart/form-data" },
-      },
-    );
+    const res = await apiClient.post<
+      ApiEnvelope<{ url: string; filename: string; deduplicated?: boolean; asset?: ReadmeAssetItem }>
+    >("/github-readme/upload-asset", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
     return res.data.data;
   },
 };

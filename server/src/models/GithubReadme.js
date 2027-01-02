@@ -91,23 +91,52 @@ const educationSchema = new mongoose.Schema(
   { _id: false },
 );
 
+const visualElementSchema = new mongoose.Schema(
+  {
+    id: { type: String, required: true, trim: true, maxlength: 80 },
+    label: { type: String, default: "", trim: true, maxlength: 120 },
+    kind: {
+      type: String,
+      enum: ["banner", "illustration", "divider", "footer", "badge_art"],
+      default: "illustration",
+    },
+    url: { type: String, default: "", trim: true, maxlength: 1200 },
+    defaultUrl: { type: String, default: "", trim: true, maxlength: 1200 },
+    alt: { type: String, default: "", trim: true, maxlength: 300 },
+    width: { type: String, default: "", trim: true, maxlength: 40 },
+    height: { type: String, default: "", trim: true, maxlength: 40 },
+    align: { type: String, enum: ["left", "center", "right"], default: "center" },
+    visible: { type: Boolean, default: true },
+    spacing: { type: String, enum: ["compact", "normal", "relaxed"], default: "normal" },
+    opacity: { type: Number, min: 10, max: 100, default: 100 },
+    background: { type: String, default: "", trim: true, maxlength: 40 },
+    position: { type: String, enum: ["top", "left", "center", "right", "bottom"], default: "center" },
+    capabilities: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
+  },
+  { _id: false },
+);
+
 const settingsSchema = new mongoose.Schema(
   {
     headerStyle: {
       type: String,
       enum: ["wave", "typing", "capsule", "minimal", "ascii", "badges", "slice"],
-      default: "wave",
+      default: "minimal",
     },
     layout: {
       type: String,
       enum: ["standard", "compact", "centered", "two-column"],
-      default: "standard",
+      default: "centered",
     },
     badgesStyle: {
       type: String,
       enum: ["flat", "flat-square", "for-the-badge", "plastic"],
       default: "for-the-badge",
     },
+    accentColor: { type: String, default: "", trim: true, maxlength: 30 },
+    fontScale: { type: String, enum: ["compact", "standard", "editorial"], default: "standard" },
+    sectionSpacing: { type: String, enum: ["compact", "normal", "relaxed"], default: "normal" },
+    canvasStyle: { type: String, enum: ["dark", "light"], default: "dark" },
   },
   { _id: false },
 );
@@ -135,8 +164,20 @@ const githubReadmeSchema = new mongoose.Schema(
     template: {
       type: String,
       enum: [
+        // 2 Kept Reference Templates from Yesterday
         "shady-creation-backend",
         "anandhan-monochrome",
+        // Category A: Exact Reference Replicas
+        "kkyago-manga-noir",
+        "mohabbat-tokyo-ghoul",
+        "edson-persona-crimson",
+        // Category B: Creative Templates
+        "claude-data-wave",
+        "crimson-code-matrix",
+        "dore-void-rice",
+        "gruvbox-eva-telemetry",
+        "pixel-skull-hacker",
+        // Legacy IDs preserved only so older saved DB documents never fail reads
         "hugo-starry-cyber",
         "sahil-dev-stack",
         "anime-tokyo-ghoul",
@@ -162,7 +203,7 @@ const githubReadmeSchema = new mongoose.Schema(
         "cybersecurity",
         "custom",
       ],
-      default: "developer-tech-stack",
+      default: "shady-creation-backend",
     },
     sourceOption: {
       type: String,
@@ -196,6 +237,10 @@ const githubReadmeSchema = new mongoose.Schema(
     },
     sections: {
       type: [sectionItemSchema],
+      default: [],
+    },
+    visualElements: {
+      type: [visualElementSchema],
       default: [],
     },
     experience: {

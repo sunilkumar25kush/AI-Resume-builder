@@ -48,9 +48,31 @@ const projectSchema = z.object({
 });
 
 const settingsSchema = z.object({
-  headerStyle: z.enum(["wave", "typing", "capsule", "minimal", "ascii", "badges", "slice"]).optional().default("wave"),
-  layout: z.enum(["standard", "compact", "centered", "two-column"]).optional().default("standard"),
+  headerStyle: z.enum(["wave", "typing", "capsule", "minimal", "ascii", "badges", "slice"]).optional().default("minimal"),
+  layout: z.enum(["standard", "compact", "centered", "two-column"]).optional().default("centered"),
   badgesStyle: z.enum(["flat", "flat-square", "for-the-badge", "plastic"]).optional().default("for-the-badge"),
+  accentColor: z.string().trim().max(30).optional().default(""),
+  fontScale: z.enum(["compact", "standard", "editorial"]).optional().default("standard"),
+  sectionSpacing: z.enum(["compact", "normal", "relaxed"]).optional().default("normal"),
+  canvasStyle: z.enum(["dark", "light"]).optional().default("dark"),
+});
+
+const visualElementSchema = z.object({
+  id: z.string().trim().min(1).max(80),
+  label: z.string().trim().max(120).optional().default(""),
+  kind: z.enum(["banner", "illustration", "divider", "footer", "badge_art"]).optional().default("illustration"),
+  url: z.string().trim().max(1200).optional().default(""),
+  defaultUrl: z.string().trim().max(1200).optional().default(""),
+  alt: z.string().trim().max(300).optional().default(""),
+  width: z.string().trim().max(40).optional().default(""),
+  height: z.string().trim().max(40).optional().default(""),
+  align: z.enum(["left", "center", "right"]).optional().default("center"),
+  visible: z.boolean().optional().default(true),
+  spacing: z.enum(["compact", "normal", "relaxed"]).optional().default("normal"),
+  opacity: z.number().min(10).max(100).optional().default(100),
+  background: z.string().trim().max(40).optional().default(""),
+  position: z.enum(["top", "left", "center", "right", "bottom"]).optional().default("center"),
+  capabilities: z.record(z.boolean()).optional().default({}),
 });
 
 const sectionItemSchema = z.object({
@@ -84,35 +106,20 @@ const competitiveSchema = z.object({
 export const README_TEMPLATES = [
   "shady-creation-backend",
   "anandhan-monochrome",
-  "hugo-starry-cyber",
-  "sahil-dev-stack",
-  "anime-tokyo-ghoul",
-  "midnight-shady",
-  "joshua-lofi-city",
-  "minimal",
-  "developer",
-  "cyberpunk",
-  "creative",
-  "academic",
-  "modern",
-  "developer-tech-stack",
-  "modern-dashboard",
-  "anime-gaming",
-  "minimal-aesthetic",
-  "professional",
-  "fullstack",
-  "frontend",
-  "backend",
-  "ai-ml",
-  "open-source",
-  "student",
-  "cybersecurity",
+  "kkyago-manga-noir",
+  "mohabbat-tokyo-ghoul",
+  "edson-persona-crimson",
+  "claude-data-wave",
+  "crimson-code-matrix",
+  "dore-void-rice",
+  "gruvbox-eva-telemetry",
+  "pixel-skull-hacker",
   "custom",
 ];
 
 export const createGithubReadmeSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(200).default("My GitHub Profile README"),
-  template: z.enum(README_TEMPLATES).optional().default("developer"),
+  template: z.enum(README_TEMPLATES).optional().default("shady-creation-backend"),
   sourceOption: z.enum(["template", "ai", "scratch", "import"]).optional().default("template"),
   content: z.string().max(500000).optional().default(""),
   profile: profileSchema.optional().default({}),
@@ -121,6 +128,7 @@ export const createGithubReadmeSchema = z.object({
   socialLinks: z.array(socialLinkSchema).max(50).optional().default([]),
   projects: z.array(projectSchema).max(50).optional().default([]),
   sections: z.array(sectionItemSchema).optional().default([]),
+  visualElements: z.array(visualElementSchema).max(30).optional().default([]),
   experience: z.array(experienceSchema).optional().default([]),
   education: z.array(educationSchema).optional().default([]),
   certifications: z.array(z.string()).optional().default([]),
@@ -142,6 +150,7 @@ export const updateGithubReadmeSchema = z.object({
   socialLinks: z.array(socialLinkSchema).max(50).optional(),
   projects: z.array(projectSchema).max(50).optional(),
   sections: z.array(sectionItemSchema).optional(),
+  visualElements: z.array(visualElementSchema).max(30).optional(),
   experience: z.array(experienceSchema).optional(),
   education: z.array(educationSchema).optional(),
   certifications: z.array(z.string()).optional(),
@@ -156,7 +165,7 @@ export const generateReadmeAiSchema = z.object({
   prompt: z.string().trim().max(2000).optional().default(""),
   resumeId: z.string().regex(OBJECT_ID_REGEX, "Invalid resume ID").optional(),
   githubUsername: z.string().trim().max(100).optional(),
-  template: z.enum(README_TEMPLATES).optional().default("developer"),
+  template: z.enum(README_TEMPLATES).optional().default("shady-creation-backend"),
   tone: z.enum(["professional", "creative", "minimal", "hacker"]).optional().default("professional"),
 });
 

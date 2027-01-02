@@ -1,5 +1,16 @@
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import * as githubReadmeService from "../services/githubReadme.service.js";
+import { validateReadmeImageUpload } from "../middlewares/upload.js";
+import {
+  isCloudinaryConfigured,
+  uploadReadmeAssetToCloudinary,
+  deleteReadmeAssetFromCloudinary,
+} from "../services/cloudinary.service.js";
+import { ReadmeAsset } from "../models/ReadmeAsset.js";
+import { ApiError } from "../utils/ApiError.js";
 
 /** Create a new README draft */
 export const createReadme = asyncHandler(async (req, res) => {
@@ -114,19 +125,96 @@ export const exportReadmeZip = asyncHandler(async (req, res) => {
   await githubReadmeService.exportReadmeZip(res, req.user.id, req.params.id, req.body);
 });
 
-/** Upload asset image or gif for README */
+/** List user's uploaded README image assets */
+export const listAssets = asyncHandler(async (req, res) => {
+  const assets = await ReadmeAsset.find({ userId: req.user.id })
+    .sort({ createdAt: -1 })
+    .limit(60)
+    .lean();
+  res.json({ success: true, data: { assets } });
+});
+
+/** Delete a user-owned README image asset */
+export const deleteAsset = asyncHandler(async (req, res) => {
+  const asset = await ReadmeAsset.findOneAndDelete({
+    _id: req.params.assetId,
+    userId: req.user.id,
+  });
+  if (!asset) {
+    throw ApiError.notFound("Asset not found");
+  }
+  if (asset.storage === "cloudinary" && asset.publicId) {
+    await deleteReadmeAssetFromCloudinary(asset.publicId, asset.mimetype);
+  } else if (asset.url && asset.url.startsWith("/uploads/readme-assets/")) {
+    const localFile = path.resolve("uploads/readme-assets", path.basename(asset.url));
+    fs.unlink(localFile, () => {});
+  }
+  res.json({ success: true, data: { deleted: true, id: req.params.assetId } });
+});
+
+/** Upload asset image or gif for README (validated, deduplicated, Cloudinary CDN backed) */
 export const uploadAsset = asyncHandler(async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ success: false, message: "No image file provided" });
   }
-  const cleanPath = `/${req.file.path.replace(/\\/g, "/")}`;
+
+  const { buffer, detectedMime } = await validateReadmeImageUpload(req.file);
+  const sha256 = crypto.createHash("sha256").update(buffer).digest("hex");
+
+  // Reuse existing CDN asset if this user already uploaded an identical file
+  const existing = await ReadmeAsset.findOne({ userId: req.user.id, sha256 }).lean();
+  if (existing) {
+    fs.unlink(req.file.path, () => {});
+    return res.status(200).json({
+      success: true,
+      data: {
+        url: existing.url,
+        filename: existing.filename,
+        size: existing.size,
+        mimetype: existing.mimetype,
+        deduplicated: true,
+        asset: existing,
+      },
+    });
+  }
+
+  let finalUrl = `/uploads/readme-assets/${req.file.filename}`;
+  let publicId = "";
+  let storage = "local";
+
+  if (isCloudinaryConfigured()) {
+    try {
+      const uploaded = await uploadReadmeAssetToCloudinary(req.file.path, req.user.id, detectedMime);
+      finalUrl = uploaded.url;
+      publicId = uploaded.publicId;
+      storage = "cloudinary";
+      fs.unlink(req.file.path, () => {});
+    } catch (err) {
+      console.warn("[github-readme] Cloudinary upload failed, falling back to local storage:", err.message);
+    }
+  }
+
+  const asset = await ReadmeAsset.create({
+    userId: req.user.id,
+    url: finalUrl,
+    publicId,
+    filename: req.file.filename,
+    originalName: req.file.originalname || req.file.filename,
+    mimetype: detectedMime,
+    size: req.file.size,
+    sha256,
+    storage,
+  });
+
   res.status(201).json({
     success: true,
     data: {
-      url: cleanPath,
-      filename: req.file.filename,
-      size: req.file.size,
-      mimetype: req.file.mimetype,
+      url: asset.url,
+      filename: asset.filename,
+      size: asset.size,
+      mimetype: asset.mimetype,
+      deduplicated: false,
+      asset,
     },
   });
 });

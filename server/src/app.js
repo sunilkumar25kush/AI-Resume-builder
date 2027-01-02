@@ -19,7 +19,7 @@ import { verifyToken } from "./utils/token.js";
 import routes from "./routes/index.js";
 
 // Ensure public upload dirs exist before serving them
-for (const dir of ["uploads/avatars", "uploads/templates", "uploads/cms"]) {
+for (const dir of ["uploads/avatars", "uploads/templates", "uploads/cms", "uploads/readme-assets"]) {
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
 }
 
@@ -184,6 +184,7 @@ app.get("/robots.txt", getRobotsTxt);
 app.use("/uploads/avatars", express.static(join("uploads", "avatars"), { maxAge: "7d" }));
 app.use("/uploads/templates", express.static(join("uploads", "templates"), { maxAge: "7d" }));
 app.use("/uploads/cms", express.static(join("uploads", "cms"), { maxAge: "7d" }));
+app.use("/uploads/readme-assets", express.static(join("uploads", "readme-assets"), { maxAge: "7d" }));
 
 
 // Production: serve the built client from this same service (single deploy).
